@@ -1,0 +1,45 @@
+This page covers goals, challenges, streaks and reading statistics.
+
+## Goals, Challenges & Streaks
+
+Goals live under **Stats → Goals**. BookShelf supports 6 types of reading challenge:
+
+- **Total Books Goal**: Read X books in a year (e.g., 52 books = one per week)
+- **Genre Challenge**: Read X books from specific genres
+- **Author Challenge**: Read X different authors or X books by one author
+- **Format Challenge**: Read X books in specific formats (e.g., 24 audiobooks)
+- **Page Count Goal**: Read X pages total (e.g., 15,000 pages)
+- **Monthly Challenge**: Read X books every month
+
+<!-- Keeps the goal types and the notes below as two separate lists. -->
+
+- Goals count your own finished books. An omnibus counts as the number of books it contains (the **Books Contained** field).
+- The year and month roll over at midnight in the server's timezone (`APP_TIMEZONE`), so finishing a book late on December 31 still counts for that year.
+- Your **current streak** counts consecutive days with reading activity, grouped by local day.
+- Managing goals is limited to admins and librarians; everyone sees their own progress on the dashboard and the stats page.
+
+### Goal Insights
+
+- **On Track** Green indicator when ahead of pace
+- **Behind** Yellow when slightly behind with catch-up suggestions
+- **At Risk** Red when significantly behind with suggested pace
+
+## Statistics
+
+Statistics, the dashboard and the heatmap show only your own reading and your own listening.
+
+### Reading Heatmap
+
+A contribution-style graph of your activity through the year. Each square is a day, coloured by minutes spent. An **All / Books / Listening** toggle switches between reading sessions, Audiobookshelf listening (once you've connected your own account), or both.
+
+### Dashboard
+
+- **Sections** you can turn on, off and reorder with the gear icon: Reading Goal, Currently Reading, Up Next in Series, a Smart Shelf, Recently Added, Recently Completed
+- **Up Next in Series** shows one card per series with your progress and the next book
+- **Quick Stats:** books this year, pages, average rating, top authors and narrators, DNF rate
+
+### Analytics
+
+- **Timeline:** Visual timeline of books read, grouped by month/year
+- **Genre, Author and Format** breakdowns
+- **DNF Tracking:** reason, page stopped and percentage read, with your DNF rate

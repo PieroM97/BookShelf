@@ -1,0 +1,94 @@
+This page covers your own library, adding books and organizing them.
+
+## Your Library
+
+Everyone on a BookShelf server has their own library. A book can be in several people's libraries at once, but your reading state is yours alone:
+
+- **Yours only:** status, rating, notes, reading dates, DNF details and reader position. Nobody else's state shows on a shared book, and you don't need catalog permissions to change your own.
+- **Shared by everyone who has the book:** the catalog record itself (title, authors, series, cover, files).
+- **What you see:** author, series and narrator pages, lists, totals, search, shelves, the e-reader catalog and exports all count only the books you can actually see.
+
+Opening a book's content (the web reader, downloads, OPDS, Kobo and KOReader) requires the book to be in your own library. A book you can see but haven't added offers **Add and read**.
+
+## Adding Books
+
+There are multiple ways to add books to your library:
+
+### Manual Entry
+
+Click **"+ Add Book"** to add a book with full details:
+
+- **Basic Info:** Title, authors (with roles), rating, status, Books Contained (for omnibus editions)
+- **Details:** ISBN, ASIN, publisher, page count, language
+- **Classification:** Genre, format, series and number, narrator, tags
+- **Dates:** Release date, start/completion dates
+- **Personal:** Summary, notes, DNF tracking
+- **Cover:** Upload image or provide URL (covers from a URL are downloaded for you)
+
+Pickers for authors, series, narrators and genres let you type a new name and click **Create**. The narrator picker recognizes near-duplicates: typing "AB Narrator" offers the existing "A. B. Narrator" instead of creating a second one.
+
+Leaving a form with unsaved changes asks "Discard changes?" first.
+
+### Lookup (Metadata Search)
+
+The **Lookup** button works the same on the Add Book window, the edit page, the book page and the Add to Library page:
+
+1. Search by title, author or ISBN
+2. Results come from the enabled providers: **Google Books, Open Library, Audible, Hardcover and ComicVine**
+3. Pick a result and tick the fields to apply
+4. Existing authors, series and genres are matched (including "A. B. Author" vs "A.B. Author"); missing ones are created
+5. The toast tells you how many fields were applied and names anything that couldn't be added
+
+Audible results can also fill the **narrator** (the first listed narrator, marked "first of N" when there are several). A provider's rating is saved as the book's community rating; your own star rating is never overwritten.
+
+### BookDrop Auto-Import
+
+Drop ebook files into a folder and have them queued for import:
+
+1. Open **Admin → BookDrop** and set it up
+2. Map a host folder to the watch folder (in Docker, e.g. `/app/bookdrop`)
+3. Drop EPUB, PDF or CBZ files into the folder
+4. Review the queue and import; imported books belong to the person who imported them
+
+!!! note "Tip"
+    For best results with BookDrop, name files like: `Title by Author.epub` or `Author - Title.epub`
+
+Viewers and guests cannot add, upload or import books.
+
+## Organizing Books
+
+### Statuses
+
+New installs start with these reading statuses (an upgraded library keeps whatever statuses it had):
+
+| Status | Description |
+|---|---|
+| **Current** | Books in progress |
+| **Next** | Queued up to read next; the dashboard's To Be Read count and random pick use this |
+| **On Hold** | Started but paused |
+| **Unread** | On your shelf, not started |
+| **Done** | Finished |
+| **DNF** | Did Not Finish, with reason, page stopped and percentage |
+
+Moving a book to Current or Done fills in the start or completion date if it is empty, using today's date in the server's timezone. Status and rating can be changed straight from a book card or the book page.
+
+### Genres, Formats and Tags
+
+- **Genres and formats** with custom colors and icons
+- **Tags** on books, authors and narrators, with colors and icons; click a tag to filter by it
+- **System tags** BookShelf adds for you: **Audiobook Shelf** (linked to Audiobookshelf) and **Auto-Added** (added by the Audiobookshelf sync)
+- **Bulk actions** change many books at once; books you aren't allowed to change are skipped and reported
+
+### Authors and Narrators
+
+- Books can have several authors with roles (Author, Co-Author, Editor, Translator, Illustrator), with one primary
+- Author and narrator pages have photos, bios (fetched from Wikipedia), dates and tags
+- **Narrator pages** list every book a narrator reads that you can see
+- **Personal notes** on any series, author or narrator you can see; only you can read your note
+
+### Browsing
+
+- **My Books, Series, Authors and Narrators** are in the main navigation, each with a grid or list view, sorting and a page-size picker. Your view and sort are remembered per page in this browser.
+- Sorts include Author, Recently Updated (includes reading activity), Series Order and Status (Current, Next, On Hold, Unread, Done, DNF). Unrated books always sort last.
+- Books with a future release date show a **Pre-release** banner until the date arrives.
+- **Media sources** ("Owned On" badges such as Kindle, Audible, Physical) record where you own a book. Admins manage the shared list; anyone can add private sources.
