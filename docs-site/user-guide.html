@@ -59,14 +59,23 @@
                     <nav class="toc">
                         <h4>On This Page</h4>
                         <ul>
+                            <li><a href="#your-library">Your Library</a></li>
                             <li><a href="#adding-books">Adding Books</a></li>
                             <li><a href="#organizing">Organizing Books</a></li>
-                            <li><a href="#smart-collections">Smart Collections</a></li>
+                            <li><a href="#series">Series</a></li>
+                            <li><a href="#public-library">Public Library &amp; Sharing</a></li>
+                            <li><a href="#smart-collections">Smart Shelves</a></li>
                             <li><a href="#reader">Ebook Reader</a></li>
-                            <li><a href="#goals">Reading Goals</a></li>
+                            <li><a href="#listening">Listening (Audiobookshelf)</a></li>
+                            <li><a href="#ereaders">E-Readers</a></li>
+                            <li><a href="#goals">Goals, Challenges &amp; Streaks</a></li>
                             <li><a href="#statistics">Statistics</a></li>
-                            <li><a href="#import-export">Import & Export</a></li>
+                            <li><a href="#widgets">Widgets</a></li>
+                            <li><a href="#notifications">Notifications</a></li>
+                            <li><a href="#import-export">Import &amp; Export</a></li>
+                            <li><a href="#members">Members and Roles</a></li>
                             <li><a href="#admin">Admin Settings</a></li>
+                            <li><a href="#data-cleanup">Data Cleanup</a></li>
                         </ul>
                     </nav>
                 </aside>
@@ -74,50 +83,54 @@
                 <!-- Main Content Area -->
                 <article class="content">
 
+                    <!-- Your Library Section -->
+                    <section id="your-library">
+                        <h2><i class="fas fa-user"></i> Your Library</h2>
+                        <p>Everyone on a BookShelf server has their own library. A book can be in several people's libraries at once, but your reading state is yours alone:</p>
+                        <ul>
+                            <li><strong>Yours only:</strong> status, rating, notes, reading dates, DNF details and reader position. Nobody else's state shows on a shared book, and you don't need catalog permissions to change your own.</li>
+                            <li><strong>Shared by everyone who has the book:</strong> the catalog record itself (title, authors, series, cover, files).</li>
+                            <li><strong>What you see:</strong> author, series and narrator pages, lists, totals, search, shelves, the e-reader catalog and exports all count only the books you can actually see.</li>
+                        </ul>
+                        <p>Opening a book's content (the web reader, downloads, OPDS, Kobo and KOReader) requires the book to be in your own library. A book you can see but haven't added offers <strong>Add and read</strong>.</p>
+                    </section>
+
                     <!-- Adding Books Section -->
                     <section id="adding-books">
                         <h2><i class="fas fa-plus-circle"></i> Adding Books</h2>
                         <p>There are multiple ways to add books to your library:</p>
 
                         <h3>Manual Entry</h3>
-                        <p>Click the <strong>"+ Add Book"</strong> button to add a book manually with full details:</p>
+                        <p>Click <strong>"+ Add Book"</strong> to add a book with full details:</p>
                         <ul>
-                            <li><strong>Basic Info:</strong> Title, authors (with roles), rating, status</li>
+                            <li><strong>Basic Info:</strong> Title, authors (with roles), rating, status, Books Contained (for omnibus editions)</li>
                             <li><strong>Details:</strong> ISBN, ASIN, publisher, page count, language</li>
-                            <li><strong>Classification:</strong> Genre, format, series, tags</li>
+                            <li><strong>Classification:</strong> Genre, format, series and number, narrator, tags</li>
                             <li><strong>Dates:</strong> Release date, start/completion dates</li>
                             <li><strong>Personal:</strong> Summary, notes, DNF tracking</li>
-                            <li><strong>Cover:</strong> Upload image or provide URL</li>
+                            <li><strong>Cover:</strong> Upload image or provide URL (covers from a URL are downloaded for you)</li>
                         </ul>
+                        <p>Pickers for authors, series, narrators and genres let you type a new name and click <strong>Create</strong>. The narrator picker recognizes near-duplicates: typing "RC Bray" offers the existing "R. C. Bray" instead of creating a second one.</p>
+                        <p>Leaving a form with unsaved changes asks "Discard changes?" first.</p>
 
-                        <h3>ISBN Lookup</h3>
-                        <p>Save time by looking up books by ISBN:</p>
+                        <h3>Lookup (Metadata Search)</h3>
+                        <p>The <strong>Lookup</strong> button works the same on the Add Book window, the edit page, the book page and the Add to Library page:</p>
                         <ol>
-                            <li>Click <strong>"+ Add Book"</strong></li>
-                            <li>Click the <strong>"ISBN Lookup"</strong> button</li>
-                            <li>Enter ISBN (10 or 13 digit)</li>
-                            <li>BookShelf searches multiple providers (Google Books, Open Library, Goodreads, Hardcover, Amazon, ComicVine)</li>
-                            <li>Review fetched metadata and select fields to include</li>
-                            <li>Save to create the book</li>
+                            <li>Search by title, author or ISBN</li>
+                            <li>Results come from the enabled providers: <strong>Google Books, Open Library, Audible, Hardcover and ComicVine</strong></li>
+                            <li>Pick a result and tick the fields to apply</li>
+                            <li>Existing authors, series and genres are matched (including "J. N. Chaney" vs "J.N. Chaney"); missing ones are created</li>
+                            <li>The toast tells you how many fields were applied and names anything that couldn't be added</li>
                         </ol>
-
-                        <h3>Search & Add</h3>
-                        <p>Search for books online without an ISBN:</p>
-                        <ol>
-                            <li>Click <strong>"Metadata Search"</strong></li>
-                            <li>Enter book title and/or author</li>
-                            <li>Browse results from multiple providers</li>
-                            <li>Click a result to preview metadata</li>
-                            <li>Add to your library</li>
-                        </ol>
+                        <p>Audible results can also fill the <strong>narrator</strong> (the first listed narrator, marked "first of N" when there are several). A provider's rating is saved as the book's community rating; your own star rating is never overwritten.</p>
 
                         <h3>BookDrop Auto-Import</h3>
-                        <p>Drop ebook files into a folder and have them automatically imported:</p>
+                        <p>Drop ebook files into a folder and have them queued for import:</p>
                         <ol>
-                            <li><strong>Enable BookDrop</strong> in Admin &rarr; BookDrop settings</li>
-                            <li><strong>Set watch folder</strong> (default: <code>/app/bookdrop</code> in Docker)</li>
-                            <li><strong>Drop files</strong> into the folder (EPUB, PDF, CBZ supported)</li>
-                            <li>BookShelf automatically detects, extracts metadata, creates entry, and moves file</li>
+                            <li>Open <strong>Admin &rarr; BookDrop</strong> and set it up</li>
+                            <li>Map a host folder to the watch folder (in Docker, e.g. <code>/app/bookdrop</code>)</li>
+                            <li>Drop EPUB, PDF or CBZ files into the folder</li>
+                            <li>Review the queue and import; imported books belong to the person who imported them</li>
                         </ol>
 
                         <div class="alert alert-info">
@@ -127,6 +140,8 @@
                                 <p>For best results with BookDrop, name files like: <code>Title by Author.epub</code> or <code>Author - Title.epub</code></p>
                             </div>
                         </div>
+
+                        <p>Viewers and guests cannot add, upload or import books.</p>
                     </section>
 
                     <!-- Organizing Section -->
@@ -134,88 +149,137 @@
                         <h2><i class="fas fa-folder-open"></i> Organizing Books</h2>
 
                         <h3>Statuses</h3>
-                        <p>Books can have different statuses:</p>
+                        <p>New installs start with these reading statuses (an upgraded library keeps whatever statuses it had):</p>
                         <div class="table-responsive">
                             <table class="data-table">
                                 <thead>
                                     <tr><th>Status</th><th>Description</th></tr>
                                 </thead>
                                 <tbody>
-                                    <tr><td><strong>Read</strong></td><td>Finished books</td></tr>
-                                    <tr><td><strong>Currently Reading</strong></td><td>Books in progress</td></tr>
-                                    <tr><td><strong>Want to Read</strong></td><td>Wishlist/TBR pile</td></tr>
-                                    <tr><td><strong>Next</strong></td><td>Queued up to read next</td></tr>
-                                    <tr><td><strong>Parked</strong></td><td>Started but paused</td></tr>
-                                    <tr><td><strong>DNF</strong></td><td>Did Not Finish</td></tr>
+                                    <tr><td><strong>Current</strong></td><td>Books in progress</td></tr>
+                                    <tr><td><strong>Next</strong></td><td>Queued up to read next; the dashboard's To Be Read count and random pick use this</td></tr>
+                                    <tr><td><strong>On Hold</strong></td><td>Started but paused</td></tr>
+                                    <tr><td><strong>Unread</strong></td><td>On your shelf, not started</td></tr>
+                                    <tr><td><strong>Done</strong></td><td>Finished</td></tr>
+                                    <tr><td><strong>DNF</strong></td><td>Did Not Finish, with reason, page stopped and percentage</td></tr>
                                 </tbody>
                             </table>
                         </div>
-                        <p>You can create custom statuses in <strong>Settings &rarr; Statuses</strong>.</p>
+                        <p>Moving a book to Current or Done fills in the start or completion date if it is empty, using today's date in the server's timezone. Status and rating can be changed straight from a book card or the book page.</p>
 
-                        <h3>Genres</h3>
-                        <p>Organize books by genre with custom colors and icons. Create custom genres beyond the built-in ones (Fiction, Non-Fiction, Fantasy, etc.).</p>
-
-                        <h3>Tags</h3>
-                        <p>Create flexible categorization with tags:</p>
+                        <h3>Genres, Formats and Tags</h3>
                         <ul>
-                            <li><strong>System Tags:</strong> Favorite, Wishlist (always available)</li>
-                            <li><strong>Custom Tags:</strong> Create your own with colors and icons</li>
-                            <li><strong>Bulk Tagging:</strong> Apply tags to multiple books at once</li>
-                        </ul>
-                        <p><strong>Example tags:</strong> "Beach Reads", "Book Club", "Library", "Gift", "2026 Challenge"</p>
-
-                        <h3>Series Tracking</h3>
-                        <p>Track reading order for series:</p>
-                        <ul>
-                            <li>Add books to series with book numbers (supports decimals like 2.5 for novellas)</li>
-                            <li>Book number ranges for omnibus editions</li>
-                            <li>Primary series designation for books in multiple series</li>
-                            <li>Series status tracking and gap detection</li>
+                            <li><strong>Genres and formats</strong> with custom colors and icons</li>
+                            <li><strong>Tags</strong> on books, authors and narrators, with colors and icons; click a tag to filter by it</li>
+                            <li><strong>System tags</strong> BookShelf adds for you: <strong>Audiobook Shelf</strong> (linked to Audiobookshelf) and <strong>Auto-Added</strong> (added by the Audiobookshelf sync)</li>
+                            <li><strong>Bulk actions</strong> change many books at once; books you aren't allowed to change are skipped and reported</li>
                         </ul>
 
-                        <h3>Multi-Author Support</h3>
-                        <p>Books can have multiple authors with different roles:</p>
+                        <h3>Authors and Narrators</h3>
                         <ul>
-                            <li>Author, Co-Author, Editor, Translator, Illustrator, Narrator</li>
-                            <li>Designate primary author for sorting and display</li>
+                            <li>Books can have several authors with roles (Author, Co-Author, Editor, Translator, Illustrator), with one primary</li>
+                            <li>Author and narrator pages have photos, bios (fetched from Wikipedia), dates and tags</li>
+                            <li><strong>Narrator pages</strong> list every book a narrator reads that you can see</li>
+                            <li><strong>Personal notes</strong> on any series, author or narrator you can see; only you can read your note</li>
                         </ul>
+
+                        <h3>Browsing</h3>
+                        <ul>
+                            <li><strong>My Books, Series, Authors and Narrators</strong> are in the main navigation, each with a grid or list view, sorting and a page-size picker. Your view and sort are remembered per page in this browser.</li>
+                            <li>Sorts include Author, Recently Updated (includes reading activity), Series Order and Status (Current, Next, On Hold, Unread, Done, DNF). Unrated books always sort last.</li>
+                            <li>Books with a future release date show a <strong>Pre-release</strong> banner until the date arrives.</li>
+                            <li><strong>Media sources</strong> ("Owned On" badges such as Kindle, Audible, Physical) record where you own a book. Admins manage the shared list; anyone can add private sources.</li>
+                        </ul>
+                    </section>
+
+                    <!-- Series Section -->
+                    <section id="series">
+                        <h2><i class="fas fa-layer-group"></i> Series</h2>
+                        <ul>
+                            <li>Book numbers support decimals (2.5 for a novella), ranges for omnibus editions, and book 0. A series can be saved without a number.</li>
+                            <li>Series cards show your progress out of the whole series, like <em>8 / 22 books</em>, using Audible's count when the series is matched.</li>
+                            <li><strong>Series notes</strong> on a book page include notes from the other books in the series.</li>
+                        </ul>
+
+                        <h3>Series Statuses</h3>
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr><th>Status</th><th>How it is set</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td><strong>Ongoing</strong></td><td>Automatically, while any of your books in the series is unread</td></tr>
+                                    <tr><td><strong>Finished</strong></td><td>Automatically, once you've read (or DNF'd) all of them</td></tr>
+                                    <tr><td><strong>Parked</strong></td><td>By you; kept until you change it, and left out of Up Next</td></tr>
+                                    <tr><td><strong>DNF</strong></td><td>By you; kept until you change it, and left out of Up Next</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <h3>What's Next on Audible and Next Up</h3>
+                        <ul>
+                            <li>Series pages show <strong>What's next on Audible</strong>: every book in the series you don't have yet, in order, with number, narrator, runtime and release date. Tap <strong>+</strong> to add one with the details filled in and the status set to Next (or Wishlist, if your library has it).</li>
+                            <li>The <strong>Next Up</strong> page (Series &rarr; Next Up, or Up Next in Series on the dashboard) shows one line per series you're reading, with the next book and any earlier books you're missing.</li>
+                            <li>The Audible check runs in the background on a schedule an admin sets in <strong>Admin &rarr; Settings &rarr; Integrations</strong> (Off by default).</li>
+                        </ul>
+                    </section>
+
+                    <!-- Public Library Section -->
+                    <section id="public-library">
+                        <h2><i class="fas fa-landmark"></i> Public Library &amp; Sharing</h2>
+                        <p>The public library is an optional shared shelf every user can browse. An admin can turn it off in <strong>Admin &rarr; Settings &rarr; General</strong> (<strong>Enable Public Library</strong>).</p>
+
+                        <h3>Promoting Books</h3>
+                        <ul>
+                            <li><strong>Share to public library</strong> sits at the top of a book's page for books that have an ebook or an Audiobookshelf link. The book keeps its owner; admins can see who shared it.</li>
+                            <li>Series, author and narrator pages have a <strong>Share to public library</strong> action that promotes every book there you may promote, after a confirm step that says how many books will change. Members share only their own books; admins can share everything.</li>
+                            <li>Only admins can un-promote (<strong>Un-share</strong>).</li>
+                        </ul>
+
+                        <h3>Adding Public Books to Your Library</h3>
+                        <ul>
+                            <li>Open a public book and click <strong>Add</strong> (or <strong>Add and read</strong>). You get your own status, rating and notes on it.</li>
+                            <li>Once a book is in your library it stays there. Un-sharing it later never takes it away from members who hold it. Only deleting the book, or removing it from your own library, removes it.</li>
+                        </ul>
+
+                        <h3>Sharing Your Library with Someone</h3>
+                        <p><strong>Account &rarr; Settings &rarr; Library Sharing</strong> lets you open your personal library to another user (View Only, Can Edit, or Full Access). Your personal books are not readable by others unless you share them this way or promote them. If a share is removed, the other person keeps their ratings and notes, but opening the file is refused until it is shared again.</p>
                     </section>
 
                     <!-- Smart Collections Section -->
                     <section id="smart-collections">
-                        <h2><i class="fas fa-magic"></i> Smart Collections (Magic Shelves)</h2>
-                        <p>Create dynamic collections that automatically update based on rules you set.</p>
+                        <h2><i class="fas fa-magic"></i> Smart Shelves (Magic Shelves)</h2>
+                        <p>Smart shelves fill themselves from rules you set, and only ever show books you can see.</p>
 
-                        <h3>Creating a Smart Collection</h3>
+                        <h3>Creating a Smart Shelf</h3>
                         <ol>
-                            <li>Go to <strong>Shelves</strong> &rarr; <strong>Create Smart Collection</strong></li>
+                            <li>Go to <strong>Shelves</strong> and create a new shelf</li>
                             <li>Name your shelf (e.g., "Recent Favorites")</li>
-                            <li>Add rules (Field, Operator, Value)</li>
+                            <li>Add rules (Field, Operator, Value). Date rules can use <strong>Today</strong> instead of a fixed date</li>
                             <li>Combine rules with AND/OR logic</li>
-                            <li>Set display options (sort order, max items, show on dashboard)</li>
+                            <li>Set display options (sort order, max items)</li>
                         </ol>
+                        <p>Any smart shelf can be shown on the dashboard, either as its own section or beside Currently Reading.</p>
 
-                        <h3>Example Smart Collections</h3>
+                        <h3>Example Smart Shelves</h3>
                         <div class="card-grid">
                             <div class="info-card">
-                                <h4>Recent Favorites</h4>
+                                <h4>Upcoming Books</h4>
                                 <ul>
-                                    <li>Rating &ge; 4.5 stars</li>
-                                    <li>Read date in last 6 months</li>
+                                    <li>Release date after Today</li>
                                 </ul>
                             </div>
                             <div class="info-card">
-                                <h4>Unfinished Series</h4>
+                                <h4>Audiobooks</h4>
                                 <ul>
-                                    <li>Series is not complete</li>
-                                    <li>Status is not "Want to Read"</li>
+                                    <li>Has Audiobook (linked to Audiobookshelf)</li>
                                 </ul>
                             </div>
                             <div class="info-card">
                                 <h4>Quick Reads</h4>
                                 <ul>
                                     <li>Page count &le; 300</li>
-                                    <li>Status is "Want to Read"</li>
+                                    <li>Status is "Next"</li>
                                 </ul>
                             </div>
                             <div class="info-card">
@@ -231,7 +295,7 @@
                     <!-- Ebook Reader Section -->
                     <section id="reader">
                         <h2><i class="fas fa-book-reader"></i> Ebook Reader</h2>
-                        <p>Read your digital books directly in BookShelf.</p>
+                        <p>Read your digital books directly in BookShelf. The <strong>Read</strong> button appears on books in your library that have an ebook.</p>
 
                         <h3>Supported Formats</h3>
                         <div class="table-responsive">
@@ -248,12 +312,12 @@
                                     <tr>
                                         <td><strong>PDF</strong></td>
                                         <td>Document</td>
-                                        <td>Page-based, zoom, scroll/page modes, search</td>
+                                        <td>Page-based, zoom</td>
                                     </tr>
                                     <tr>
-                                        <td><strong>CBZ/CBR</strong></td>
+                                        <td><strong>CBZ</strong></td>
                                         <td>Comics</td>
-                                        <td>Image-based, page navigation, fit-to-screen, manga mode</td>
+                                        <td>Image-based, page navigation, fit-to-screen</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -261,12 +325,13 @@
 
                         <h3>EPUB Reader Features</h3>
                         <ul>
-                            <li><strong>Themes:</strong> Light, Dark, Sepia, or Custom colors</li>
-                            <li><strong>Font:</strong> Size, family (including OpenDyslexic), line spacing</li>
-                            <li><strong>Navigation:</strong> Click edges, swipe, arrow keys, TOC</li>
+                            <li><strong>Themes:</strong> Light, Dark, Sepia</li>
+                            <li><strong>Font:</strong> Size, family, line spacing</li>
+                            <li><strong>Navigation:</strong> Tap or click the edges, swipe, arrow keys, TOC</li>
                             <li><strong>Bookmarks:</strong> Save and jump to marked positions</li>
-                            <li><strong>Progress:</strong> Auto-saved position and reading time tracking</li>
+                            <li><strong>Progress:</strong> Your position is saved to your own record and picked up on other devices</li>
                         </ul>
+                        <p>For PDFs and comics, only turning a page saves your position (opening, zooming or resizing doesn't), and that page is shared with KOReader in both directions.</p>
 
                         <h3>Keyboard Shortcuts</h3>
                         <div class="table-responsive">
@@ -288,22 +353,102 @@
 
                         <h3>Uploading Ebooks</h3>
                         <ol>
-                            <li>Open book details</li>
-                            <li>Click <strong>"Upload Ebook"</strong> button</li>
-                            <li>Select file (EPUB, PDF, CBZ, CBR)</li>
-                            <li>Wait for upload</li>
-                            <li><strong>"Read"</strong> button appears when done</li>
+                            <li>Open the book's page and go to the <strong>Media</strong> tab</li>
+                            <li>Upload the file (EPUB, PDF or CBZ)</li>
+                            <li>The <strong>Read</strong> button appears when done</li>
                         </ol>
+                        <p>Replacing a file keeps the old one until the new one is saved, and devices holding the old copy stay linked to the book.</p>
+                    </section>
+
+                    <!-- Listening Section -->
+                    <section id="listening">
+                        <h2><i class="fas fa-headphones"></i> Listening (Audiobookshelf)</h2>
+                        <p>BookShelf doesn't store or play audio files itself. It links books to an <a href="https://www.audiobookshelf.org" target="_blank">Audiobookshelf</a> server, shows what that server knows, and keeps each person's listening in step with their own shelf.</p>
+
+                        <h3>Linking the Server (Admin)</h3>
+                        <ol>
+                            <li>In <strong>Admin &rarr; Settings &rarr; Integrations</strong>, turn on <strong>Enable Audiobookshelf</strong>, enter the server URL and an API key, click <strong>Test Connection</strong>, then <strong>Save Changes</strong>. That gives you linking and the Listen button.</li>
+                            <li>To keep BookShelf's library in step with Audiobookshelf, also turn on <strong>Sync library items</strong>, choose a <strong>Sync owner</strong> (an admin or librarian who owns the books the sync adds) and a <strong>Sync schedule</strong> (every 15 or 30 minutes, every 1, 6, 12 or 24 hours, or Off for <strong>Sync Now</strong> only).</li>
+                            <li>Choose where new audiobooks go with <strong>New audiobooks from ABS sync join</strong>: <strong>My library</strong> (the sync owner's, the default) or <strong>The public library</strong> (owned by nobody, added by anyone who wants it).</li>
+                            <li>A good first run is <strong>Sync Now</strong> with <strong>Preview only</strong> ticked: nothing changes, but you see what a real run would do.</li>
+                        </ol>
+
+                        <h3>How the Sync Matches</h3>
+                        <ul>
+                            <li>An Audiobookshelf item links to an existing book by ASIN, then ISBN, then title (ignoring punctuation, spacing and "(Unabridged)"). Title matches only link audio-format books.</li>
+                            <li>When several books could match, the sync doesn't guess: the item waits in <strong>Needs attention</strong> on <strong>Admin &rarr; Audiobookshelf Sync</strong> with <strong>Link to this</strong>, <strong>Create new</strong> and <strong>Ignore item</strong>.</li>
+                            <li>Items with no book are added, linked and tagged <strong>Auto-Added</strong>. Blank series, authors and narrators in Audiobookshelf can be filled in from BookShelf (<strong>Fill blank authors and narrators</strong>); values already set there are never changed.</li>
+                            <li>An item that disappears from Audiobookshelf gives the book a <strong>Stale</strong> badge with <strong>Re-check</strong>. Nothing is unlinked automatically.</li>
+                        </ul>
+
+                        <h3>On a Book</h3>
+                        <ul>
+                            <li><strong>Listen</strong> opens the item in Audiobookshelf. <strong>Play</strong> opens the Audiobookshelf player in a frame over the book page, with an <strong>Open in Audiobookshelf</strong> link beside it. Play needs the Audiobookshelf server's "allow iframe" setting turned on.</li>
+                            <li>The <strong>Media</strong> tab shows the audiobook's narrator, duration, chapters, files and your listening progress.</li>
+                            <li>Admins link, re-link or unlink a book by hand from the Media tab (<strong>Find on Audiobookshelf</strong>, <strong>Change link</strong>, <strong>Unlink</strong>). An item can only be linked to one book.</li>
+                        </ul>
+
+                        <h3>Your Own Listening Progress</h3>
+                        <p>Every role except guest can connect their own Audiobookshelf account:</p>
+                        <ol>
+                            <li>In Audiobookshelf, create an API key for your account (Settings &rarr; API Keys).</li>
+                            <li>In BookShelf, paste it on the <strong>Audiobookshelf</strong> card under <strong>Account &rarr; Settings</strong>. BookShelf checks it against the admin's server and shows which account it belongs to.</li>
+                            <li>Turn on <strong>Sync my listening</strong> (it starts off).</li>
+                        </ol>
+                        <p>From then on, each sync follows your listening, on your record only:</p>
+                        <ul>
+                            <li>A book you listen to for 5 minutes or more moves to <strong>Current</strong>; a finished one moves to <strong>Done</strong>.</li>
+                            <li>A public-library book you listen to is added to your library. A book that is only in someone else's personal library is left alone; the card shows how many items couldn't be placed, without naming them.</li>
+                            <li>Only listening after you connect counts. <strong>Add what I've already listened to</strong> brings in earlier listening once, after showing how many books it would add, and never changes a book you already have.</li>
+                            <li>A status never moves backwards from Done, and a DNF or On Hold you set stays until you listen to that book again.</li>
+                            <li>Nothing is ever written back to Audiobookshelf.</li>
+                        </ul>
+                        <p>Listening sync runs inside the library sync, so it needs <strong>Sync library items</strong> on, a sync owner and a schedule other than Off. Your card says whether it is running. Admin keys from Audiobookshelf are refused for anyone who isn't a BookShelf admin, and one Audiobookshelf account can only be connected to one BookShelf user.</p>
+
+                        <h3>Members Tab (Admin)</h3>
+                        <p><strong>Admin &rarr; Audiobookshelf Sync &rarr; Members</strong> lists everyone's connection (Audiobookshelf username, whose key, sync on or off, last sync, last error). <strong>Assign key</strong> connects someone who won't make a key themselves; an assigned key never turns syncing on. <strong>Re-bind</strong> fixes the sync owner's connection after the server key was changed to another account. The same page lists every sync run with what it linked, created and changed.</p>
+                    </section>
+
+                    <!-- E-Readers Section -->
+                    <section id="ereaders">
+                        <h2><i class="fas fa-tablet-alt"></i> E-Readers</h2>
+                        <p>E-readers only ever see books in your own library.</p>
+
+                        <h3>KOReader Sync</h3>
+                        <ol>
+                            <li>In <strong>Account &rarr; Settings &rarr; KOReader Sync</strong>, create your KOReader login (separate from your BookShelf password) and turn sync on.</li>
+                            <li>Copy the <strong>Sync Server URL</strong> shown there (it looks like <code>https://bookshelf.example.com/api/koreader</code>).</li>
+                            <li>In KOReader, open Progress sync, set a custom sync server to that URL, and use <strong>Login</strong> (not Register) with the credentials from step 1.</li>
+                        </ol>
+                        <ul>
+                            <li>Books are matched by the file hash KOReader uses. A book can have several hashes, so a device holding an older copy of a replaced file still matches.</li>
+                            <li>A push from KOReader updates your progress and last-read date. It never changes a reading status, and it only adds a book to your library if the book is public or yours.</li>
+                            <li>PDF and comic pages sync both ways. For EPUB, KOReader's position opens in the browser, but a browser EPUB position isn't something KOReader can open, so it keeps its own.</li>
+                            <li>Unmatched entries can be linked to a book by hand from the same settings card, or deleted.</li>
+                        </ul>
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i>
+                            <div>
+                                <strong>Admins: after upgrading from an older release</strong>
+                                <p>Run <strong>Admin &rarr; Settings &rarr; Storage &rarr; Verify &amp; Add Hashes</strong> once so every ebook has its KOReader hash. It never removes a hash, so existing devices keep working.</p>
+                            </div>
+                        </div>
+
+                        <h3>OPDS Catalog</h3>
+                        <p>Apps such as KOReader, Moon+ Reader and Calibre can browse and download from <code>https://bookshelf.example.com/opds</code>. Sign in with your BookShelf email and password (OPDS can't use single sign-on, even when password sign-in is turned off for the website). The feed is private to you and lists only the ebooks in your library. Admins turn it on with <strong>Enable OPDS</strong> in <strong>Admin &rarr; Settings &rarr; OPDS</strong>.</p>
+
+                        <h3>Kobo Sync</h3>
+                        <p>BookShelf can act as the sync server for a Kobo e-reader. Set it up from <strong>Account &rarr; Settings &rarr; Kobo Sync</strong>, which has step-by-step device instructions. Tag a book <strong>kobo</strong> to send it to the device; reading progress syncs both ways, and the Kobo Store still works.</p>
                     </section>
 
                     <!-- Reading Goals Section -->
                     <section id="goals">
-                        <h2><i class="fas fa-bullseye"></i> Reading Goals</h2>
-                        <p>Set and track reading goals to stay motivated. BookShelf supports 6 types of reading challenges:</p>
+                        <h2><i class="fas fa-bullseye"></i> Goals, Challenges &amp; Streaks</h2>
+                        <p>Goals live under <strong>Stats &rarr; Goals</strong>. BookShelf supports 6 types of reading challenge:</p>
 
                         <div class="card-grid">
                             <div class="info-card">
-                                <div class="card-icon"><i class="fas fa-books"></i></div>
+                                <div class="card-icon"><i class="fas fa-book"></i></div>
                                 <h4>Total Books Goal</h4>
                                 <p>Read X books in a year (e.g., 52 books = one per week)</p>
                             </div>
@@ -334,6 +479,13 @@
                             </div>
                         </div>
 
+                        <ul>
+                            <li>Goals count your own finished books. An omnibus counts as the number of books it contains (the <strong>Books Contained</strong> field).</li>
+                            <li>The year and month roll over at midnight in the server's timezone (<code>APP_TIMEZONE</code>), so finishing a book late on December 31 still counts for that year.</li>
+                            <li>Your <strong>current streak</strong> counts consecutive days with reading activity, grouped by local day.</li>
+                            <li>Managing goals is limited to admins and librarians; everyone sees their own progress on the dashboard and the stats page.</li>
+                        </ul>
+
                         <h3>Goal Insights</h3>
                         <ul>
                             <li><span class="badge badge-success">On Track</span> Green indicator when ahead of pace</li>
@@ -345,40 +497,60 @@
                     <!-- Statistics Section -->
                     <section id="statistics">
                         <h2><i class="fas fa-chart-bar"></i> Statistics</h2>
-                        <p>View detailed statistics and visualizations of your reading habits.</p>
+                        <p>Statistics, the dashboard and the heatmap show only your own reading and your own listening.</p>
 
                         <h3>Reading Heatmap</h3>
-                        <p>A GitHub-style contribution graph showing your reading activity over the last 365 days. Each square represents a day with color intensity showing books finished.</p>
+                        <p>A contribution-style graph of your activity through the year. Each square is a day, coloured by minutes spent. An <strong>All / Books / Listening</strong> toggle switches between reading sessions, Audiobookshelf listening (once you've connected your own account), or both.</p>
 
-                        <h3>Dashboard Stats</h3>
+                        <h3>Dashboard</h3>
                         <ul>
-                            <li><strong>Library Size:</strong> Total books, by status, by format</li>
-                            <li><strong>Reading Activity:</strong> Books this year/month, current streak</li>
-                            <li><strong>Quick Stats:</strong> Average rating, most read genre/author</li>
+                            <li><strong>Sections</strong> you can turn on, off and reorder with the gear icon: Reading Goal, Currently Reading, Up Next in Series, a Smart Shelf, Recently Added, Recently Completed</li>
+                            <li><strong>Up Next in Series</strong> shows one card per series with your progress and the next book</li>
+                            <li><strong>Quick Stats:</strong> books this year, pages, average rating, top authors and narrators, DNF rate</li>
                         </ul>
 
                         <h3>Analytics</h3>
                         <ul>
                             <li><strong>Timeline:</strong> Visual timeline of books read, grouped by month/year</li>
-                            <li><strong>Genre Analytics:</strong> Pie charts, distribution over time, ratings by genre</li>
-                            <li><strong>Author Analytics:</strong> Most read authors, favorites, discovery timeline</li>
-                            <li><strong>Format Analytics:</strong> Physical vs Digital vs Audio breakdown</li>
+                            <li><strong>Genre, Author and Format</strong> breakdowns</li>
+                            <li><strong>DNF Tracking:</strong> reason, page stopped and percentage read, with your DNF rate</li>
                         </ul>
+                    </section>
 
-                        <h3>DNF Tracking</h3>
-                        <p>Track books you didn't finish with reason, page stopped, and percentage read. View DNF analysis including rate, common reasons, and genres with highest DNF.</p>
+                    <!-- Widgets Section -->
+                    <section id="widgets">
+                        <h2><i class="fas fa-puzzle-piece"></i> Widgets</h2>
+                        <p>Widgets show your reading on a blog or website. Each one shows only the data of the person who created it.</p>
+                        <ol>
+                            <li>Go to <strong>Account &rarr; Widgets</strong></li>
+                            <li>Pick a type: <strong>Currently Reading, Recent Reads, Next Up, Upcoming Releases, Reading Stats</strong> or <strong>Reading Goal</strong></li>
+                            <li>Choose a light or dark theme and how many books to show (1 to 20)</li>
+                            <li>Copy the private URL or the ready-made iframe code. The full URL is shown only once, so copy it then</li>
+                        </ol>
+                        <p>You can rename a widget, change its theme or book count, get a new URL (the old one stops working) or revoke it. Up to 20 widgets per person.</p>
+                        <p>Widgets are off until an admin turns on <strong>Widget Access</strong> on <strong>Admin &rarr; Widgets &amp; API</strong>. That page also lists everyone's widgets with an off switch for each, and has the separate switch and token for the v1 API. Personal API tokens are under <strong>Account &rarr; API Tokens</strong>.</p>
+                    </section>
+
+                    <!-- Notifications Section -->
+                    <section id="notifications">
+                        <h2><i class="fas fa-bell"></i> Notifications</h2>
+                        <p>BookShelf can send push notifications through <a href="https://ntfy.sh" target="_blank">ntfy</a> (the public service or your own server).</p>
+                        <ul>
+                            <li><strong>Admins</strong> turn ntfy on in <strong>Admin &rarr; Settings &rarr; Notifications</strong> and can set an admin topic for system messages (backups, repeated Audiobookshelf sync failures).</li>
+                            <li><strong>Everyone</strong> sets their own topic in <strong>Account &rarr; Settings &rarr; Notifications</strong> and picks events: book added, book completed, goal reached, series completed, and <strong>Audiobookshelf Sync Stopped</strong> (sent once when your key stops working).</li>
+                        </ul>
                     </section>
 
                     <!-- Import Export Section -->
                     <section id="import-export">
-                        <h2><i class="fas fa-exchange-alt"></i> Import & Export</h2>
+                        <h2><i class="fas fa-exchange-alt"></i> Import &amp; Export</h2>
 
                         <h3>Importing Books</h3>
 
                         <h4>CSV Import (Goodreads)</h4>
                         <ol>
                             <li>Export from Goodreads: My Books &rarr; Import/Export &rarr; Export Library</li>
-                            <li>In BookShelf: Import/Export &rarr; CSV Import</li>
+                            <li>In BookShelf: Import &rarr; CSV Import</li>
                             <li>Upload CSV, preview, map columns</li>
                             <li>Configure options (skip duplicates, fetch metadata, download covers)</li>
                             <li>Import!</li>
@@ -393,70 +565,97 @@
                         </ol>
 
                         <h4>BookDrop (Automatic)</h4>
-                        <p>Enable BookDrop in Admin settings, then simply drop ebook files (EPUB, PDF, CBZ) into the watch folder. BookShelf automatically imports them.</p>
+                        <p>See <a href="#adding-books">Adding Books</a>.</p>
 
                         <h3>Exporting Data</h3>
                         <ul>
                             <li><strong>CSV Export:</strong> For spreadsheets or other apps</li>
-                            <li><strong>JSON Backup:</strong> Complete backup of all data</li>
-                            <li><strong>Database File:</strong> SQLite file for direct access</li>
+                            <li><strong>JSON Export:</strong> Your books and metadata</li>
                         </ul>
-
-                        <h3>Scheduled Backups</h3>
-                        <p>Automate backups with cron jobs. See <a href="getting-started.html">Getting Started</a> for backup scripts.</p>
+                        <p>Exports include only the books you can see, with your own status, rating and notes.</p>
 
                         <div class="alert alert-warning">
                             <i class="fas fa-exclamation-triangle"></i>
                             <div>
-                                <strong>Best Practice</strong>
-                                <p>Create JSON backups monthly and before major changes!</p>
+                                <strong>Exports are not a full backup</strong>
+                                <p>To back up the whole server (all users, settings, sessions), copy the SQLite database and the cover and ebook folders. See <a href="faq.html#data">the FAQ</a>.</p>
                             </div>
                         </div>
+                    </section>
+
+                    <!-- Members Section -->
+                    <section id="members">
+                        <h2><i class="fas fa-users"></i> Members and Roles</h2>
+                        <p>Admins manage accounts in <strong>Admin &rarr; Users</strong> (and invite codes in <strong>Admin &rarr; Invite Codes</strong>). Each account has one role:</p>
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr><th>Role</th><th>Can do</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td><strong>admin</strong></td><td>Everything: settings, users, merging catalog entries, un-sharing public books, seeing member email addresses</td></tr>
+                                    <tr><td><strong>librarian</strong></td><td>Add, import and read books; edit metadata; rename, delete and manage authors, series, narrators, genres, tags, formats and statuses; manage the public library; manage goals. Can be an Audiobookshelf sync owner</td></tr>
+                                    <tr><td><strong>member</strong></td><td>Add, import, upload and read books in their own library; promote their own books; create new authors, series, narrators, genres, tags and formats while adding books. The usual role for new accounts</td></tr>
+                                    <tr><td><strong>viewer</strong></td><td>Browse and read books in their library; no adding, uploading or importing</td></tr>
+                                    <tr><td><strong>guest</strong></td><td>Browse only; cannot open ebook files or connect Audiobookshelf</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p>Older accounts with the role <code>user</code> behave exactly like <code>member</code>.</p>
                     </section>
 
                     <!-- Admin Section -->
                     <section id="admin">
                         <h2><i class="fas fa-cog"></i> Admin Settings</h2>
-                        <p>Admin users can configure BookShelf from <strong>Admin &rarr; Settings</strong>:</p>
+                        <p><strong>Admin &rarr; Settings</strong> is admin-only and is split into tabs:</p>
 
-                        <h3>General Settings</h3>
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr><th>Tab</th><th>Settings and switches</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td><strong>General</strong></td><td>Library name, default status, <strong>Enable Public Library</strong>, books per page, default sort and view</td></tr>
+                                    <tr><td><strong>Storage</strong></td><td>Cover and ebook paths and file naming, <strong>Auto-Organize Files</strong>, <strong>Verify &amp; Add Hashes</strong> for KOReader</td></tr>
+                                    <tr><td><strong>Metadata</strong></td><td>On/off for <strong>Google Books</strong> (optional API key), <strong>Open Library</strong>, <strong>Audible</strong> (with region), <strong>Hardcover</strong> and <strong>Comic Vine</strong> (API keys required)</td></tr>
+                                    <tr><td><strong>OPDS</strong></td><td><strong>Enable OPDS</strong>, items per page</td></tr>
+                                    <tr><td><strong>Import</strong></td><td><strong>Auto-detect Series</strong>, <strong>Download Covers</strong></td></tr>
+                                    <tr><td><strong>Users</strong></td><td><strong>Allow Public Signup</strong>, <strong>Require Email Verification</strong>, <strong>Require Admin Approval</strong>, <strong>Require Invite Code</strong>, default role</td></tr>
+                                    <tr><td><strong>Email</strong></td><td>SMTP host, port, SSL/TLS, credentials, from address, test email (environment variables win if set)</td></tr>
+                                    <tr><td><strong>SSO</strong></td><td>Whether password sign-in is on, and <strong>Manage SSO Providers</strong> (see <a href="getting-started.html#oidc">Single Sign-On</a>)</td></tr>
+                                    <tr><td><strong>AI</strong></td><td>OpenAI API key for AI recommendations</td></tr>
+                                    <tr><td><strong>Notifications</strong></td><td><strong>Enable ntfy Notifications</strong>, server URL, admin topic</td></tr>
+                                    <tr><td><strong>Integrations</strong></td><td><strong>Enable Audiobookshelf</strong>, URL and key, <strong>Sync library items</strong>, sync owner, schedule, <strong>New audiobooks from ABS sync join</strong>, <strong>Fill blank authors and narrators</strong>, the unlinked-audiobooks list, and the Audible series check schedule</td></tr>
+                                    <tr><td><strong>UI</strong></td><td><strong>Show What's New Modal</strong></td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <h3>Other Admin Pages</h3>
                         <ul>
-                            <li><strong>Library Name:</strong> Display name in header</li>
-                            <li><strong>Branding:</strong> Custom logos and favicon</li>
-                            <li><strong>Items Per Page:</strong> 12-100 books per page</li>
-                            <li><strong>Date Format:</strong> US, EU, or ISO</li>
-                            <li><strong>Default View:</strong> Grid or list</li>
+                            <li><strong>Users</strong> and <strong>Invite Codes</strong> - accounts, roles and approvals</li>
+                            <li><strong>Audiobookshelf Sync</strong> - sync runs, Needs attention, Members</li>
+                            <li><strong>BookDrop</strong> - the auto-import queue</li>
+                            <li><strong>Widgets &amp; API</strong> - widget and v1 API switches</li>
+                            <li><strong>Media Sources</strong> - the shared "Owned On" list</li>
+                            <li><strong>Data Cleanup</strong> and <strong>Diagnostics</strong> - see below</li>
+                            <li><strong>Console</strong> - the log viewer; expected errors (a missing page, an e-reader polling for a removed book) stay out of the error log</li>
+                            <li><strong>Changelog</strong> - what changed in each release</li>
                         </ul>
+                    </section>
 
-                        <h3>Metadata Providers</h3>
-                        <p>Configure book metadata sources with priority ordering:</p>
+                    <!-- Data Cleanup Section -->
+                    <section id="data-cleanup">
+                        <h2><i class="fas fa-broom"></i> Data Cleanup</h2>
+                        <p><strong>Admin &rarr; Data Cleanup</strong> finds duplicates and lets you merge them:</p>
                         <ul>
-                            <li>Google Books</li>
-                            <li>Open Library</li>
-                            <li>Goodreads</li>
-                            <li>Hardcover (requires API key)</li>
-                            <li>Amazon</li>
-                            <li>ComicVine (requires API key)</li>
+                            <li><strong>Authors and series</strong> whose names differ only by case, punctuation or spacing (J.N. Chaney and J. N. Chaney)</li>
+                            <li><strong>Narrators</strong>, the same way. Merging moves the duplicate's books and tags to the one you keep</li>
+                            <li><strong>Books</strong>. Merging keeps the ebook format, KOReader hashes, sync entries and Audiobookshelf link on the surviving book</li>
+                            <li><strong>Not duplicates</strong> hides a group you want to keep apart</li>
+                            <li>Merging keeps everyone's personal notes, joining the texts when both people wrote one</li>
                         </ul>
-
-                        <h3>OPDS Catalog</h3>
-                        <p>Serve your library to e-reader apps like Calibre, KOReader, Moon+ Reader:</p>
-                        <ul>
-                            <li>Enable/disable OPDS catalog</li>
-                            <li>Configure public access</li>
-                            <li>Auto-generated catalog URL</li>
-                        </ul>
-
-                        <h3>Email & Notifications</h3>
-                        <p>Configure SMTP for password resets and notifications.</p>
-
-                        <h3>Advanced Features</h3>
-                        <ul>
-                            <li><strong>BookDrop:</strong> Auto-import ebooks from folder</li>
-                            <li><strong>AI Features:</strong> OpenAI integration for recommendations</li>
-                            <li><strong>Widgets:</strong> Embeddable stats for websites</li>
-                            <li><strong>Database:</strong> Backup, maintenance, diagnostics</li>
-                        </ul>
+                        <p><strong>Admin &rarr; Diagnostics</strong> runs database health checks and can repair orphaned records.</p>
                     </section>
 
                 </article>

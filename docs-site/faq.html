@@ -60,11 +60,13 @@
                         <h4>Categories</h4>
                         <ul>
                             <li><a href="#general">General</a></li>
-                            <li><a href="#installation">Installation & Setup</a></li>
+                            <li><a href="#installation">Installation &amp; Setup</a></li>
+                            <li><a href="#signin">Signing In</a></li>
                             <li><a href="#using">Using BookShelf</a></li>
+                            <li><a href="#listening">Listening</a></li>
+                            <li><a href="#sharing">Public Library &amp; Sharing</a></li>
                             <li><a href="#troubleshooting">Troubleshooting</a></li>
-                            <li><a href="#features">Features</a></li>
-                            <li><a href="#data">Data & Privacy</a></li>
+                            <li><a href="#data">Data, Backups &amp; Privacy</a></li>
                             <li><a href="#contributing">Contributing</a></li>
                         </ul>
                     </nav>
@@ -84,7 +86,7 @@
                                     <i class="fas fa-chevron-down"></i>
                                 </button>
                                 <div class="accordion-content">
-                                    <p>BookShelf is a self-hosted web application for managing your personal book library. It helps you organize books, track reading progress, and read ebooks&mdash;all from your own server.</p>
+                                    <p>BookShelf is a self-hosted web application for managing your personal book library. It helps you organize books, track reading and listening, and read ebooks&mdash;all from your own server, for one person or a household.</p>
                                 </div>
                             </div>
 
@@ -97,11 +99,11 @@
                                     <p><strong>Benefits of self-hosting:</strong></p>
                                     <ul>
                                         <li><strong>Privacy</strong> - Your data stays on your server</li>
-                                        <li><strong>Control</strong> - Customize features and appearance</li>
+                                        <li><strong>Control</strong> - You decide who has an account and what they can do</li>
                                         <li><strong>No ads</strong> - Clean interface without distractions</li>
                                         <li><strong>Ebook reader</strong> - Read books directly in app</li>
-                                        <li><strong>OPDS support</strong> - Connect your e-reader devices</li>
-                                        <li><strong>Offline access</strong> - Works on your local network</li>
+                                        <li><strong>E-reader sync</strong> - KOReader, Kobo and OPDS</li>
+                                        <li><strong>Audiobooks</strong> - Pairs with your own Audiobookshelf server</li>
                                     </ul>
                                     <p>You can still import from Goodreads and keep both!</p>
                                 </div>
@@ -127,12 +129,12 @@
                                     <ul>
                                         <li>Modern tech stack (SvelteKit, TypeScript)</li>
                                         <li>Better performance and UX</li>
-                                        <li>Smart Collections (Magic Shelves)</li>
+                                        <li>Smart Shelves (Magic Shelves)</li>
                                         <li>Enhanced ebook reader</li>
                                         <li>Improved statistics and heatmap</li>
-                                        <li>Cleaner, more intuitive interface</li>
+                                        <li>Multi-user libraries</li>
                                     </ul>
-                                    <p>V1 databases can be migrated to V2.</p>
+                                    <p>A V1 database can be used: migrations run automatically on startup to update the schema.</p>
                                 </div>
                             </div>
                         </div>
@@ -140,7 +142,7 @@
 
                     <!-- Installation Section -->
                     <section id="installation">
-                        <h2>Installation & Setup</h2>
+                        <h2>Installation &amp; Setup</h2>
 
                         <div class="accordion">
                             <div class="accordion-item">
@@ -153,13 +155,13 @@
                                     <ul>
                                         <li>512MB RAM</li>
                                         <li>1GB storage (plus space for ebooks)</li>
-                                        <li>Docker support (recommended)</li>
+                                        <li>Docker support (recommended), or Node.js 22 for a manual install</li>
                                     </ul>
                                     <p><strong>Recommended:</strong></p>
                                     <ul>
                                         <li>1GB+ RAM</li>
                                         <li>10GB+ storage</li>
-                                        <li>Linux server (Raspberry Pi 4 works great!)</li>
+                                        <li>Linux server</li>
                                     </ul>
                                 </div>
                             </div>
@@ -170,7 +172,7 @@
                                     <i class="fas fa-chevron-down"></i>
                                 </button>
                                 <div class="accordion-content">
-                                    <p>Yes! BookShelf runs well on Raspberry Pi 3B+ or newer. Use the Docker image for easy setup.</p>
+                                    <p>The published image is built for 64-bit x86 (amd64). On an ARM board such as a Raspberry Pi, build the image yourself (in <code>docker-compose.yml</code>, replace the <code>image:</code> line with <code>build: .</code> inside a clone of the repository) or use the <a href="getting-started.html#manual">manual installation</a>.</p>
                                 </div>
                             </div>
 
@@ -184,15 +186,14 @@
                                     <ul>
                                         <li><code>http://localhost:3000</code> (local machine)</li>
                                         <li><code>http://192.168.x.x:3000</code> (LAN IP)</li>
-                                        <li>Port forward for internet access (not recommended without HTTPS)</li>
                                     </ul>
-                                    <p>A domain makes setup cleaner but isn't required.</p>
+                                    <p>Set <code>ORIGIN</code> to the address you actually use. With an <code>http://</code> origin, sign-in works over plain HTTP on your network. Single sign-on providers usually require a real https address for the callback.</p>
                                 </div>
                             </div>
 
                             <div class="accordion-item">
                                 <button class="accordion-header">
-                                    <span>How do I enable HTTPS?</span>
+                                    <span>How do I enable HTTPS / use a reverse proxy?</span>
                                     <i class="fas fa-chevron-down"></i>
                                 </button>
                                 <div class="accordion-content">
@@ -201,6 +202,12 @@
                                         <li><strong>Nginx Proxy Manager</strong> (easiest, GUI-based)</li>
                                         <li><strong>Traefik</strong> (Docker-native)</li>
                                         <li><strong>Caddy</strong> (auto HTTPS with Let's Encrypt)</li>
+                                    </ul>
+                                    <p>Then set <code>ORIGIN=https://bookshelf.example.com</code> and restart. Three things matter:</p>
+                                    <ul>
+                                        <li><code>ORIGIN</code> must match the browser address exactly, or forms and single sign-on fail</li>
+                                        <li>Allow large uploads (e.g. <code>client_max_body_size 500M;</code> in Nginx) for ebooks</li>
+                                        <li>Pass <code>X-Forwarded-For</code>, which BookShelf uses to rate limit sign-in attempts</li>
                                     </ul>
                                     <p>See <a href="getting-started.html#reverse-proxy">Getting Started</a> for examples.</p>
                                 </div>
@@ -214,7 +221,7 @@
                                 <div class="accordion-content">
                                     <p>Yes, options include:</p>
                                     <ol>
-                                        <li><strong>Port forwarding</strong> (with HTTPS!)</li>
+                                        <li><strong>Reverse proxy with HTTPS</strong> and port forwarding</li>
                                         <li><strong>VPN</strong> (Tailscale, WireGuard) - more secure</li>
                                         <li><strong>Cloudflare Tunnel</strong> - no port forwarding needed</li>
                                         <li><strong>Cloud hosting</strong> (DigitalOcean, AWS, etc.)</li>
@@ -223,6 +230,76 @@
                                         <i class="fas fa-exclamation-circle"></i>
                                         <div><strong>Don't expose port 3000 directly to internet without HTTPS!</strong></div>
                                     </div>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span>How do I update, and is it safe?</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <pre><code>docker compose pull
+docker compose up -d</code></pre>
+                                    <p>Migrations run on startup, and BookShelf copies the database to <code>/data/backups</code> before changing the schema. Admins see a banner in the app when a new release is out, and a "What's New" popup after updating.</p>
+                                    <p>Before a big jump, read the <a href="https://github.com/iamernie/BookShelf/blob/main/CHANGELOG.md" target="_blank">changelog</a>: some releases have an "Upgrading" note with a one-time step, for example running <strong>Verify &amp; Add Hashes</strong> for KOReader, or turning the Audiobookshelf sync back on. Take your own backup first (see <a href="#data">Data, Backups &amp; Privacy</a>).</p>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span>Which timezone does BookShelf use for "today"?</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <p>The one in <code>APP_TIMEZONE</code> (an IANA name such as <code>Europe/London</code>; default <code>America/Toronto</code>). It decides automatic start and finish dates, streaks, heatmap days and when the year rolls over. Set <code>APP_TIMEZONE</code>, not <code>TZ</code>.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Signing In Section -->
+                    <section id="signin">
+                        <h2>Signing In</h2>
+
+                        <div class="accordion">
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span>Can I sign in with Authentik, Keycloak, Google or GitHub?</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <p>Yes, through OpenID Connect. Add a provider in <strong>Admin &rarr; Settings &rarr; SSO &rarr; Manage SSO Providers</strong> with its issuer URL, client ID and client secret, and register <code>https://bookshelf.example.com/auth/oidc/callback</code> as the redirect URI in the provider. There are no environment variables for it; <code>ORIGIN</code> just has to be your real address. Full steps are in <a href="getting-started.html#oidc">Getting Started</a>.</p>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span>What happens to my existing account when I add single sign-on?</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <p>Nothing changes until you use it. The first time you sign in through a provider whose email matches your account, BookShelf asks for your BookShelf password once to link them. You can also link it yourself from <strong>Account &rarr; Settings &rarr; Connected Accounts</strong>. Accounts are never merged automatically, and your password keeps working unless an admin turns password sign-in off.</p>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span>Can new people get an account just by signing in with the provider?</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <p>Only if the provider has <strong>Auto-create users</strong> on. Then the first sign-in creates the account with the provider's default role; admin approval still applies if it's on. You can limit a provider to one group with <strong>Required group</strong>.</p>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span>Can I turn off passwords entirely?</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <p>Yes, once at least one provider is enabled and your own account is linked to it. Save the <strong>emergency sign-in URL</strong> from the Password sign-in panel somewhere safe: it brings the password form back for 15 minutes if your identity provider is down. E-reader OPDS catalogs keep using email and password either way.</p>
                                 </div>
                             </div>
                         </div>
@@ -241,22 +318,24 @@
                                 <div class="accordion-content">
                                     <p>Multiple ways:</p>
                                     <ol>
-                                        <li><strong>Manual entry</strong> - Fill out form</li>
-                                        <li><strong>ISBN lookup</strong> - Automatically fetch metadata</li>
-                                        <li><strong>CSV import</strong> - From Goodreads or spreadsheet</li>
-                                        <li><strong>Audible import</strong> - From library HTML export</li>
-                                        <li><strong>BookDrop</strong> - Drop ebook files in folder for auto-import</li>
+                                        <li><strong>Add Book with Lookup</strong> - fetch metadata from Google Books, Open Library, Audible, Hardcover or ComicVine</li>
+                                        <li><strong>Manual entry</strong> - fill out the form</li>
+                                        <li><strong>CSV import</strong> - from Goodreads or a spreadsheet</li>
+                                        <li><strong>Audible import</strong> - from your library page saved as HTML</li>
+                                        <li><strong>BookDrop</strong> - drop ebook files in a folder</li>
+                                        <li><strong>Public library</strong> - add a book someone already shared</li>
+                                        <li><strong>Audiobookshelf sync</strong> - audiobooks arrive on their own</li>
                                     </ol>
                                 </div>
                             </div>
 
                             <div class="accordion-item">
                                 <button class="accordion-header">
-                                    <span>Can I import from Goodreads?</span>
+                                    <span>What happened to the Goodreads and Amazon metadata providers?</span>
                                     <i class="fas fa-chevron-down"></i>
                                 </button>
                                 <div class="accordion-content">
-                                    <p>Yes! Export your Goodreads library as CSV, then use Import feature. Ratings, shelves (as tags), and read dates are preserved.</p>
+                                    <p>They were removed because both sites block requests from servers. Goodreads CSV import still works. The providers today are Google Books, Open Library, Audible, Hardcover and ComicVine.</p>
                                 </div>
                             </div>
 
@@ -269,7 +348,7 @@
                                     <ul>
                                         <li><strong>EPUB</strong> - Reflowable ebooks (best supported)</li>
                                         <li><strong>PDF</strong> - Documents and fixed-layout books</li>
-                                        <li><strong>CBZ/CBR</strong> - Comic books and manga</li>
+                                        <li><strong>CBZ</strong> - Comic books and manga</li>
                                     </ul>
                                 </div>
                             </div>
@@ -280,24 +359,50 @@
                                     <i class="fas fa-chevron-down"></i>
                                 </button>
                                 <div class="accordion-content">
-                                    <p>Yes, via OPDS catalog! Most e-reader apps (Calibre, KOReader, Moon+ Reader, FBReader) support OPDS and can connect to your BookShelf.</p>
+                                    <p>Yes, three ways, all set up under <strong>Account &rarr; Settings</strong>:</p>
+                                    <ul>
+                                        <li><strong>KOReader sync</strong> - progress syncs between KOReader and BookShelf</li>
+                                        <li><strong>OPDS</strong> - browse and download at <code>/opds</code> from KOReader, Moon+ Reader, Calibre and similar apps</li>
+                                        <li><strong>Kobo sync</strong> - BookShelf acts as your Kobo's sync server; tag books <strong>kobo</strong> to send them</li>
+                                    </ul>
+                                    <p>Devices only see books that are in your own library. See <a href="user-guide.html#ereaders">E-Readers</a>.</p>
                                 </div>
                             </div>
 
                             <div class="accordion-item">
                                 <button class="accordion-header">
-                                    <span>How do Smart Collections work?</span>
+                                    <span>Does KOReader change my reading status?</span>
                                     <i class="fas fa-chevron-down"></i>
                                 </button>
                                 <div class="accordion-content">
-                                    <p>Smart Collections (Magic Shelves) are dynamic - they auto-update based on rules you set.</p>
+                                    <p>No. A KOReader push updates your progress and last-read date, never your status. Mark the book Done yourself when you finish.</p>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span>Can I read on my phone?</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <p>Yes. The web interface is responsive, and the reader supports tapping the page edges and swiping. Use your browser's "Add to Home Screen" to install BookShelf as an app. There is no separate native app; for an app experience on a phone or tablet, KOReader or another OPDS reader works too. Reading and editing need a connection to your server.</p>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span>How do Smart Shelves work?</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <p>Smart Shelves (Magic Shelves) are dynamic - they auto-update based on rules you set.</p>
                                     <p><strong>Example:</strong> "5-Star Sci-Fi"</p>
                                     <ul>
                                         <li>Genre = Science Fiction</li>
                                         <li>Rating = 5 stars</li>
                                         <li>Sort by: Date Read</li>
                                     </ul>
-                                    <p>Any book matching these conditions appears automatically.</p>
+                                    <p>Any book you can see that matches appears automatically. Date rules can use "Today", so "release date after Today" makes an upcoming-books shelf.</p>
                                 </div>
                             </div>
 
@@ -307,17 +412,122 @@
                                     <i class="fas fa-chevron-down"></i>
                                 </button>
                                 <div class="accordion-content">
-                                    <p>Yes! BookShelf supports multiple users with separate libraries or a shared library. Admin users manage the system while members manage their books.</p>
+                                    <p>Yes. Each person has their own library and their own status, rating, notes and progress, even on a book they share with others. Roles (admin, librarian, member, viewer, guest) decide what each person can do. See <a href="user-guide.html#members">Members and Roles</a>.</p>
                                 </div>
                             </div>
 
                             <div class="accordion-item">
                                 <button class="accordion-header">
-                                    <span>Does it work offline?</span>
+                                    <span>How are "similar books" determined?</span>
                                     <i class="fas fa-chevron-down"></i>
                                 </button>
                                 <div class="accordion-content">
-                                    <p>Yes, once loaded in browser. Reading ebooks works offline. Adding/editing books requires the server to be running.</p>
+                                    <p>Based on shared authors, series and genres. AI recommendations (optional; an admin adds an OpenAI key under <strong>Admin &rarr; Settings &rarr; AI</strong>) give more suggestions from the Similar Books tab.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Listening Section -->
+                    <section id="listening">
+                        <h2>Listening</h2>
+
+                        <div class="accordion">
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span>Can I track audiobooks?</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <p>Yes, through <a href="https://www.audiobookshelf.org" target="_blank">Audiobookshelf</a>. BookShelf no longer stores or plays audio files itself. An admin links the Audiobookshelf server in <strong>Admin &rarr; Settings &rarr; Integrations</strong>; linked books get Listen and Play buttons, audiobook details, and your listening progress. You can still track any audiobook by hand with an audio format and a narrator.</p>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span>Does listening progress count as reading progress?</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <p>For your status, yes, once you connect your own Audiobookshelf account and turn on <strong>Sync my listening</strong>: 5 minutes or more of listening moves the book to Current, and finishing it moves it to Done, which then counts toward goals and stats like any finished book. Listening time shows on the heatmap under <strong>Listening</strong> (or <strong>All</strong>). Without your own connection, nothing you listen to changes your shelf.</p>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span>Why didn't a book I listened to show up on my shelf?</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <ul>
+                                        <li>Only listening after you connected counts. Use <strong>Add what I've already listened to</strong> for earlier listening.</li>
+                                        <li>Listening sync runs inside the library sync, so an admin needs <strong>Sync library items</strong> on with a schedule other than Off.</li>
+                                        <li>A book that is only in someone else's personal library is left alone; your Audiobookshelf card counts these without naming them. If the owner promotes it to the public library, the next sync delivers your listening.</li>
+                                        <li>A DNF or On Hold you set stays until you listen to the book again.</li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span>Does BookShelf change anything in Audiobookshelf?</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <p>Never your progress or finished flags. The only thing it writes is blank metadata: if a linked item has no series (and, with <strong>Fill blank authors and narrators</strong>, no author or narrator), BookShelf fills it in. Anything already set in Audiobookshelf is left alone.</p>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span>The Play button shows a blank frame</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <p>Play embeds the Audiobookshelf player, which needs the Audiobookshelf server's "allow iframe" setting turned on. Until then, use <strong>Open in Audiobookshelf</strong>.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Sharing Section -->
+                    <section id="sharing">
+                        <h2>Public Library &amp; Sharing</h2>
+
+                        <div class="accordion">
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span>What happens when a book is removed from the public library?</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <p>Un-sharing (admins only) makes the book personal to its owner again, but everyone who already added it keeps it in their library, with their notes, status and progress. The book only disappears from someone's library if it is deleted, or if they remove it themselves. The same goes for a public book the listening sync added for you.</p>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span>If I add a public book, do I see other people's ratings and notes?</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <p>No. Your status, rating, notes, dates and position are yours alone, and so are theirs. Notes on series, authors and narrators are personal too.</p>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span>Can others see my library?</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <p>Your personal books are private unless you:</p>
+                                    <ol>
+                                        <li>Promote a book to the public library</li>
+                                        <li>Share your library with someone under <strong>Account &rarr; Settings &rarr; Library Sharing</strong></li>
+                                        <li>Create a widget (it shows only what that widget is for, and only while an admin has widgets turned on)</li>
+                                    </ol>
+                                    <p>Admins can manage every book on the server. Member email addresses are visible only to admins.</p>
                                 </div>
                             </div>
                         </div>
@@ -334,13 +544,13 @@
                                     <i class="fas fa-chevron-down"></i>
                                 </button>
                                 <div class="accordion-content">
-                                    <p>Reset via command line:</p>
-                                    <pre><code># Docker
-docker exec -it bookshelf npm run reset-password admin
+                                    <p>If email is set up, use "Forgot password?" on the sign-in page. Otherwise reset it from the command line (passwords need at least 8 characters):</p>
+                                    <pre><code># Docker Compose
+docker compose exec bookshelf node scripts/reset-password.js admin@example.com 'new-password'
 
 # Manual installation
-npm run reset-password admin</code></pre>
-                                    <p>Enter new password when prompted.</p>
+node scripts/reset-password.js admin@example.com 'new-password'</code></pre>
+                                    <p>If password sign-in is turned off, use your saved emergency sign-in URL to reach the password form.</p>
                                 </div>
                             </div>
 
@@ -354,9 +564,19 @@ npm run reset-password admin</code></pre>
                                     <ol>
                                         <li>Import completed successfully (check notifications)</li>
                                         <li>No filters applied (clear all filters)</li>
-                                        <li>Try different sort order</li>
-                                        <li>Check Admin &rarr; Data Cleanup for issues</li>
+                                        <li>You're on the right tab: your own library or the public library</li>
+                                        <li>Check Admin &rarr; Data Cleanup for duplicates</li>
                                     </ol>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span>I can see a book but can't open it</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <p>Reading needs the book in your own library. Click <strong>Add and read</strong>. If the book was shared with you and the share was removed, your notes stay but the file won't open until it is shared again. Guests can't open ebook files at all.</p>
                                 </div>
                             </div>
 
@@ -369,11 +589,26 @@ npm run reset-password admin</code></pre>
                                     <p><strong>Possible causes:</strong></p>
                                     <ul>
                                         <li>Network issue (check internet connection)</li>
-                                        <li>API rate limits (wait and retry)</li>
-                                        <li>Provider is down (try different provider)</li>
+                                        <li>API rate limits (Google Books' shared quota runs out often; add your own Google Books API key)</li>
+                                        <li>Provider is down (try a different provider)</li>
                                         <li>Invalid ISBN (verify ISBN is correct)</li>
                                     </ul>
-                                    <p><strong>Solution:</strong> Admin &rarr; Settings &rarr; Metadata Providers - enable multiple providers. Try manual cover upload as fallback.</p>
+                                    <p><strong>Solution:</strong> Admin &rarr; Settings &rarr; Metadata - enable several providers. Upload a cover by hand as a fallback.</p>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span>KOReader doesn't sync a book</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
+                                    <ol>
+                                        <li>The book must be in your library (or be public, in which case the first push adds it)</li>
+                                        <li>Sync must be on in Account &rarr; Settings &rarr; KOReader Sync, and the device must use <strong>Login</strong>, not Register</li>
+                                        <li>An admin should run <strong>Verify &amp; Add Hashes</strong> (Admin &rarr; Settings &rarr; Storage) after upgrading</li>
+                                        <li>If the file on the device differs from the one in BookShelf, link the entry by hand from the KOReader Sync card</li>
+                                    </ol>
                                 </div>
                             </div>
 
@@ -387,7 +622,7 @@ npm run reset-password admin</code></pre>
                                     <ol>
                                         <li>File format is supported (EPUB, PDF, CBZ)</li>
                                         <li>File isn't corrupted (try opening in another app)</li>
-                                        <li>File uploaded completely (check file size)</li>
+                                        <li>File uploaded completely (check file size, and <code>BODY_SIZE_LIMIT</code> / your proxy's upload limit)</li>
                                         <li>Browser JavaScript is enabled</li>
                                     </ol>
                                     <p><strong>Try:</strong> Re-upload the file, try different browser, check browser console for errors.</p>
@@ -407,7 +642,7 @@ id -g  # Your GID</code></pre>
                                     <p>Update <code>.env</code> file:</p>
                                     <pre><code>PUID=1000
 PGID=1000</code></pre>
-                                    <p>Restart: <code>docker compose restart</code></p>
+                                    <p>Apply it: <code>docker compose up -d</code></p>
                                 </div>
                             </div>
 
@@ -417,88 +652,14 @@ PGID=1000</code></pre>
                                     <i class="fas fa-chevron-down"></i>
                                 </button>
                                 <div class="accordion-content">
-                                    <p>Migrations should run automatically. If not:</p>
-                                    <pre><code># Docker
-docker exec -it bookshelf npm run db:migrate
-
-# Manual
-npm run db:migrate</code></pre>
-                                    <p><strong>If that fails:</strong></p>
+                                    <p>Migrations run automatically on every start. Check the logs for the specific error:</p>
+                                    <pre><code>docker compose logs bookshelf</code></pre>
+                                    <p><strong>If it won't start:</strong></p>
                                     <ol>
-                                        <li>Restore from backup</li>
-                                        <li>Check logs for specific error</li>
-                                        <li>Report issue on GitHub</li>
+                                        <li>Go back to the previous image tag</li>
+                                        <li>Restore the database from your backup, or from the automatic one in <code>/data/backups</code> (see below)</li>
+                                        <li>Report the issue with the log output</li>
                                     </ol>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-
-                    <!-- Features Section -->
-                    <section id="features">
-                        <h2>Features & Functionality</h2>
-
-                        <div class="accordion">
-                            <div class="accordion-item">
-                                <button class="accordion-header">
-                                    <span>Can I track audiobooks?</span>
-                                    <i class="fas fa-chevron-down"></i>
-                                </button>
-                                <div class="accordion-content">
-                                    <p>Yes! Set format to "Audiobook" and optionally add narrator. Reading time tracking works for time spent in app.</p>
-                                </div>
-                            </div>
-
-                            <div class="accordion-item">
-                                <button class="accordion-header">
-                                    <span>Can I export my data?</span>
-                                    <i class="fas fa-chevron-down"></i>
-                                </button>
-                                <div class="accordion-content">
-                                    <p>Yes! Multiple formats:</p>
-                                    <ul>
-                                        <li><strong>CSV</strong> - For spreadsheets or other apps</li>
-                                        <li><strong>JSON</strong> - Complete backup with all metadata</li>
-                                        <li><strong>Database file</strong> - SQLite file for direct access</li>
-                                    </ul>
-                                </div>
-                            </div>
-
-                            <div class="accordion-item">
-                                <button class="accordion-header">
-                                    <span>How are "similar books" determined?</span>
-                                    <i class="fas fa-chevron-down"></i>
-                                </button>
-                                <div class="accordion-content">
-                                    <p>Based on:</p>
-                                    <ol>
-                                        <li>Shared authors</li>
-                                        <li>Same series</li>
-                                        <li>Common genres</li>
-                                        <li>Matching tags</li>
-                                    </ol>
-                                    <p>AI recommendations (optional, requires OpenAI API key) provide more advanced suggestions.</p>
-                                </div>
-                            </div>
-
-                            <div class="accordion-item">
-                                <button class="accordion-header">
-                                    <span>Can I track re-reads?</span>
-                                    <i class="fas fa-chevron-down"></i>
-                                </button>
-                                <div class="accordion-content">
-                                    <p>Yes! Enable re-read counting in settings. Each completion is logged separately in reading history.</p>
-                                </div>
-                            </div>
-
-                            <div class="accordion-item">
-                                <button class="accordion-header">
-                                    <span>Is there a mobile app?</span>
-                                    <i class="fas fa-chevron-down"></i>
-                                </button>
-                                <div class="accordion-content">
-                                    <p>Not yet, but the web interface is fully responsive and works great on mobile browsers. Add to home screen for app-like experience!</p>
-                                    <p>Native iOS/Android apps are on the roadmap. OPDS support means your existing e-reader apps work now.</p>
                                 </div>
                             </div>
                         </div>
@@ -506,7 +667,7 @@ npm run db:migrate</code></pre>
 
                     <!-- Data & Privacy Section -->
                     <section id="data">
-                        <h2>Data & Privacy</h2>
+                        <h2>Data, Backups &amp; Privacy</h2>
 
                         <div class="accordion">
                             <div class="accordion-item">
@@ -517,54 +678,57 @@ npm run db:migrate</code></pre>
                                 <div class="accordion-content">
                                     <p>Everything is stored locally on your server:</p>
                                     <ul>
-                                        <li><strong>Database:</strong> SQLite file in <code>/data</code></li>
+                                        <li><strong>Database:</strong> SQLite file in <code>/data</code> (<code>bookshelf.sqlite</code>), with automatic pre-upgrade copies in <code>/data/backups</code></li>
                                         <li><strong>Covers:</strong> <code>/app/static/covers</code></li>
                                         <li><strong>Ebooks:</strong> <code>/app/static/ebooks</code></li>
                                         <li><strong>Logs:</strong> <code>/logs</code></li>
                                     </ul>
-                                    <p>Nothing is sent to external servers except:</p>
+                                    <p>BookShelf contacts other servers only for:</p>
                                     <ul>
-                                        <li>Metadata lookups (when you explicitly fetch)</li>
-                                        <li>AI recommendations (if you enable OpenAI)</li>
+                                        <li>Metadata lookups and covers (when you fetch them), and the Audible series check if an admin schedules it</li>
+                                        <li>Your Audiobookshelf server, if linked</li>
+                                        <li>AI recommendations (if an OpenAI key is set)</li>
+                                        <li>ntfy notifications (if turned on)</li>
+                                        <li>Checking GitHub for a newer release (once a day)</li>
                                     </ul>
                                 </div>
                             </div>
 
                             <div class="accordion-item">
                                 <button class="accordion-header">
-                                    <span>Can others see my library?</span>
+                                    <span>How do I back up my data?</span>
                                     <i class="fas fa-chevron-down"></i>
                                 </button>
                                 <div class="accordion-content">
-                                    <p>Only if you:</p>
+                                    <p>A full backup is the <code>/data</code> folder (the SQLite database) plus the covers and ebooks folders. The database runs in WAL mode, so copy it while BookShelf is stopped, or copy <code>bookshelf.sqlite</code> together with any <code>bookshelf.sqlite-wal</code> and <code>-shm</code> files.</p>
+                                    <pre><code># Stop, copy everything out, start again
+docker compose stop bookshelf
+mkdir -p backup-$(date +%F)
+docker compose cp bookshelf:/data backup-$(date +%F)/data
+docker compose cp bookshelf:/app/static/covers backup-$(date +%F)/covers
+docker compose cp bookshelf:/app/static/ebooks backup-$(date +%F)/ebooks
+docker compose start bookshelf</code></pre>
+                                    <p>Run it from cron for scheduled backups. The CSV and JSON exports are handy for spreadsheets but are not a full backup: they hold one person's view, not users, settings or other people's data.</p>
+                                    <p>Keep your <code>.env</code> file with the backup. Without the same <code>SESSION_SECRET</code>, stored Audiobookshelf keys can't be read and everyone has to reconnect.</p>
+                                </div>
+                            </div>
+
+                            <div class="accordion-item">
+                                <button class="accordion-header">
+                                    <span>How do I restore a backup?</span>
+                                    <i class="fas fa-chevron-down"></i>
+                                </button>
+                                <div class="accordion-content">
                                     <ol>
-                                        <li>Enable "Public Library" in settings</li>
-                                        <li>Share OPDS catalog publicly</li>
-                                        <li>Enable public widgets</li>
+                                        <li>Stop BookShelf: <code>docker compose stop bookshelf</code></li>
+                                        <li>Copy the backed-up folders back in:
+                                            <pre><code>docker compose cp backup-2026-01-01/data/. bookshelf:/data/
+docker compose cp backup-2026-01-01/covers/. bookshelf:/app/static/covers/
+docker compose cp backup-2026-01-01/ebooks/. bookshelf:/app/static/ebooks/</code></pre>
+                                        </li>
+                                        <li>Start it again: <code>docker compose start bookshelf</code>. File ownership is fixed from <code>PUID</code>/<code>PGID</code> on start.</li>
                                     </ol>
-                                    <p>By default, login is required.</p>
-                                </div>
-                            </div>
-
-                            <div class="accordion-item">
-                                <button class="accordion-header">
-                                    <span>How do I backup my data?</span>
-                                    <i class="fas fa-chevron-down"></i>
-                                </button>
-                                <div class="accordion-content">
-                                    <p><strong>Regularly:</strong></p>
-                                    <ul>
-                                        <li>Export &rarr; JSON backup (includes metadata)</li>
-                                        <li>Copy database file</li>
-                                        <li>Backup cover and ebook folders</li>
-                                    </ul>
-                                    <p><strong>Automated:</strong></p>
-                                    <ul>
-                                        <li>Set up cron job to backup database</li>
-                                        <li>Use Docker volume backups</li>
-                                        <li>Sync to cloud storage (Dropbox, Google Drive)</li>
-                                    </ul>
-                                    <p>See <a href="user-guide.html#import-export">Import & Export</a> for scripts.</p>
+                                    <p>To roll back a failed upgrade with the automatic copy instead, use the newest <code>bookshelf-pre-migration-&hellip;.sqlite</code> file in <code>/data/backups</code> as <code>bookshelf.sqlite</code>, together with the image tag you were on before. Some upgrades don't roll back cleanly; the changelog says when.</p>
                                 </div>
                             </div>
 
@@ -574,14 +738,7 @@ npm run db:migrate</code></pre>
                                     <i class="fas fa-chevron-down"></i>
                                 </button>
                                 <div class="accordion-content">
-                                    <p>Yes! BookShelf is portable:</p>
-                                    <ol>
-                                        <li>Export JSON backup</li>
-                                        <li>Copy ebook and cover folders</li>
-                                        <li>Install BookShelf on new server</li>
-                                        <li>Import JSON backup</li>
-                                        <li>Copy ebook and cover folders to new location</li>
-                                    </ol>
+                                    <p>Yes. Take a full backup as above, install BookShelf on the new server with the same <code>.env</code> (same <code>SESSION_SECRET</code>; update <code>ORIGIN</code> if the address changes), restore the folders, and start it. If the address changed, update the redirect URI in your single sign-on provider and the server URL on your e-readers.</p>
                                 </div>
                             </div>
                         </div>
@@ -589,7 +746,7 @@ npm run db:migrate</code></pre>
 
                     <!-- Contributing Section -->
                     <section id="contributing">
-                        <h2>Development & Contributing</h2>
+                        <h2>Development &amp; Contributing</h2>
 
                         <div class="accordion">
                             <div class="accordion-item">
@@ -604,9 +761,8 @@ npm run db:migrate</code></pre>
                                         <li>Suggest features</li>
                                         <li>Submit pull requests</li>
                                         <li>Improve documentation</li>
-                                        <li>Translate to other languages</li>
                                     </ul>
-                                    <p>See <code>CONTRIBUTING.md</code> in the repository.</p>
+                                    <p>The GitHub repository is a mirror used for builds. The <a href="https://github.com/iamernie/BookShelf#readme" target="_blank">README</a> says where pull requests and issues are handled, and <code>CONTRIBUTING.md</code> in the repository has the details.</p>
                                 </div>
                             </div>
 
@@ -618,11 +774,11 @@ npm run db:migrate</code></pre>
                                 <div class="accordion-content">
                                     <p><a href="https://github.com/iamernie/BookShelf/issues" target="_blank">Open an issue on GitHub</a> with:</p>
                                     <ul>
-                                        <li>BookShelf version</li>
+                                        <li>BookShelf version (shown in the sidebar)</li>
                                         <li>Environment (Docker, manual, OS)</li>
                                         <li>Steps to reproduce</li>
                                         <li>Expected vs actual behavior</li>
-                                        <li>Screenshots if applicable</li>
+                                        <li>Screenshots or log lines if applicable</li>
                                     </ul>
                                 </div>
                             </div>
@@ -635,6 +791,7 @@ npm run db:migrate</code></pre>
                                 <div class="accordion-content">
                                     <ul>
                                         <li><strong>Documentation:</strong> You're reading it!</li>
+                                        <li><strong>Changelog:</strong> <a href="https://github.com/iamernie/BookShelf/blob/main/CHANGELOG.md" target="_blank">what changed in each release</a></li>
                                         <li><strong>GitHub Issues:</strong> For bugs and feature requests</li>
                                         <li><strong>GitHub Discussions:</strong> For questions and community help</li>
                                     </ul>

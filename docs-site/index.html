@@ -78,7 +78,8 @@
                         <i class="fas fa-book"></i>
                     </div>
                     <h3>Organize Your Collection</h3>
-                    <p>Add books manually or import from Goodreads, Audible, or CSV. Organize with tags, genres, and Smart Collections.</p>
+                    <p>Add books by hand, with Lookup, or import from Goodreads CSV, Audible, or a BookDrop folder. Organize with tags, genres, series, narrators and Smart Shelves.</p>
+                    <a href="user-guide.html#adding-books">Adding books &rarr;</a>
                 </div>
 
                 <div class="feature-card">
@@ -86,7 +87,26 @@
                         <i class="fas fa-book-reader"></i>
                     </div>
                     <h3>Built-in Ebook Reader</h3>
-                    <p>Read EPUB, PDF, and comics directly in your browser with themes, bookmarks, and automatic progress tracking.</p>
+                    <p>Read EPUB, PDF, and CBZ comics directly in your browser with themes, bookmarks, and your own saved position.</p>
+                    <a href="user-guide.html#reader">Ebook reader &rarr;</a>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-headphones"></i>
+                    </div>
+                    <h3>Listening with Audiobookshelf</h3>
+                    <p>Link your Audiobookshelf server: play audiobooks from the book page, and let each member's own listening move books to Current and Done on their shelf.</p>
+                    <a href="user-guide.html#listening">Listening &rarr;</a>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-tablet-alt"></i>
+                    </div>
+                    <h3>E-Reader Sync</h3>
+                    <p>KOReader progress sync, Kobo device sync, and a private OPDS catalog for apps like KOReader and Moon+ Reader.</p>
+                    <a href="user-guide.html#ereaders">E-readers &rarr;</a>
                 </div>
 
                 <div class="feature-card">
@@ -94,47 +114,35 @@
                         <i class="fas fa-chart-line"></i>
                     </div>
                     <h3>Track Your Reading</h3>
-                    <p>Set reading goals, view your reading heatmap, and watch your streaks grow with detailed statistics.</p>
+                    <p>Goals and six kinds of challenge, a reading and listening heatmap, streaks, and series that know what's next on Audible.</p>
+                    <a href="user-guide.html#goals">Goals &amp; stats &rarr;</a>
                 </div>
 
                 <div class="feature-card">
                     <div class="feature-icon">
-                        <i class="fas fa-search"></i>
+                        <i class="fas fa-landmark"></i>
                     </div>
-                    <h3>Metadata Fetching</h3>
-                    <p>Automatically pull book details from 6 providers including Google Books, Open Library, and Goodreads.</p>
-                </div>
-
-                <div class="feature-card">
-                    <div class="feature-icon">
-                        <i class="fas fa-magic"></i>
-                    </div>
-                    <h3>AI Recommendations</h3>
-                    <p>Get personalized book recommendations powered by AI, plus similar book suggestions based on your library.</p>
-                </div>
-
-                <div class="feature-card">
-                    <div class="feature-icon">
-                        <i class="fas fa-moon"></i>
-                    </div>
-                    <h3>Modern Interface</h3>
-                    <p>Responsive design with dark mode, quick actions, and a beautiful collapsible sidebar for focused reading.</p>
-                </div>
-
-                <div class="feature-card">
-                    <div class="feature-icon">
-                        <i class="fas fa-mobile-alt"></i>
-                    </div>
-                    <h3>OPDS Catalog</h3>
-                    <p>Access your library from e-reader apps like Calibre, KOReader, and Moon+ Reader via OPDS support.</p>
+                    <h3>Public Library</h3>
+                    <p>Promote books to a shared shelf. Members add them to their own library with their own status, rating and notes.</p>
+                    <a href="user-guide.html#public-library">Public library &rarr;</a>
                 </div>
 
                 <div class="feature-card">
                     <div class="feature-icon">
                         <i class="fas fa-users"></i>
                     </div>
-                    <h3>Multi-User Support</h3>
-                    <p>Admin and member roles with personal libraries, shared collections, and public widgets for your blog.</p>
+                    <h3>Multi-User &amp; Single Sign-On</h3>
+                    <p>Admin, librarian, member, viewer and guest roles. Local accounts or OpenID Connect through your identity provider.</p>
+                    <a href="getting-started.html#sign-in">Signing in &rarr;</a>
+                </div>
+
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-search"></i>
+                    </div>
+                    <h3>Metadata &amp; Recommendations</h3>
+                    <p>Pull details from Google Books, Open Library, Audible, Hardcover and ComicVine. Similar books, optional AI suggestions, and per-user widgets for your blog.</p>
+                    <a href="user-guide.html#widgets">Widgets &rarr;</a>
                 </div>
             </div>
         </div>
@@ -175,7 +183,7 @@ docker compose up -d</code></pre>
                 <i class="fas fa-info-circle"></i>
                 <div>
                     <strong>What's next?</strong>
-                    <p>Open <strong>http://localhost:3000</strong> and the setup wizard will guide you through creating your account.</p>
+                    <p>Open <strong>http://localhost:3000</strong> and the setup wizard will guide you through creating your admin account. For the full compose file, environment variables and single sign-on, see <a href="getting-started.html">Getting Started</a>.</p>
                 </div>
             </div>
         </div>
@@ -188,7 +196,7 @@ docker compose up -d</code></pre>
             <div class="tech-grid">
                 <div class="tech-card">
                     <i class="fas fa-layer-group"></i>
-                    <h4>SvelteKit 2</h4>
+                    <h4>SvelteKit 3</h4>
                     <p>Svelte 5 with runes</p>
                 </div>
                 <div class="tech-card">
