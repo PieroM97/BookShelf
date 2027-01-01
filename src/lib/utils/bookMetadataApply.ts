@@ -4,6 +4,7 @@
 // the relations to append, the refreshed lists and the toast to show.
 
 import { findByNameKey } from '#lib/utils/nameNormalization.ts';
+import { t, type MessageKey } from '#lib/i18n/index.ts';
 
 export interface MetadataResult {
 	provider: string;
@@ -133,6 +134,12 @@ export interface AppliedMetadataFields {
 	googleBooksId?: string;
 }
 
+/** An author, series, genre or narrator that could not be found or created */
+export interface FailedEntity {
+	kind: 'author' | 'series' | 'genre' | 'narrator';
+	name: string;
+}
+
 export interface MetadataApplyOutcome {
 	fields: AppliedMetadataFields;
 	/** Authors to append to the book's existing authors */
@@ -142,7 +149,7 @@ export interface MetadataApplyOutcome {
 	lists: OptionLists;
 	appliedCount: number;
 	selectedCount: number;
-	failedEntities: string[];
+	failedEntities: FailedEntity[];
 	coverDownloaded: boolean;
 	provider: string;
 }
@@ -159,7 +166,7 @@ export async function applyMetadataResult(
 	const addedAuthors: MetadataApplyOutcome['addedAuthors'] = [];
 	const addedSeries: MetadataApplyOutcome['addedSeries'] = [];
 	let appliedCount = 0;
-	const failedEntities: string[] = [];
+	const failedEntities: FailedEntity[] = [];
 	let coverDownloaded = false;
 
 	for (const field of selectedFields) {
@@ -268,10 +275,10 @@ export async function applyMetadataResult(
 							authors.push(entry);
 							addedAuthors.push(entry);
 						} else {
-							failedEntities.push(`Author '${name}'`);
+							failedEntities.push({ kind: 'author', name });
 						}
 					}
-					if (!failedEntities.some(f => f.startsWith('Author '))) appliedCount++;
+					if (!failedEntities.some(f => f.kind === 'author')) appliedCount++;
 				}
 				break;
 			case 'seriesName':
@@ -306,10 +313,10 @@ export async function applyMetadataResult(
 								addedSeries.push(entry);
 							}
 						} else {
-							failedEntities.push(`Series '${seriesTitle}'`);
+							failedEntities.push({ kind: 'series', name: seriesTitle });
 						}
 					}
-					if (!failedEntities.some(f => f.startsWith('Series '))) appliedCount++;
+					if (!failedEntities.some(f => f.kind === 'series')) appliedCount++;
 				}
 				break;
 			case 'genres':
@@ -338,10 +345,10 @@ export async function applyMetadataResult(
 						if (existing) {
 							fields.genre = { id: existing.id, name: existing.name };
 						} else {
-							failedEntities.push(`Genre '${genreName}'`);
+							failedEntities.push({ kind: 'genre', name: genreName });
 						}
 					}
-					if (!failedEntities.some(f => f.startsWith('Genre '))) appliedCount++;
+					if (!failedEntities.some(f => f.kind === 'genre')) appliedCount++;
 				}
 				break;
 			case 'narrators': {
@@ -372,7 +379,7 @@ export async function applyMetadataResult(
 					fields.narrator = { id: existing.id, name: existing.name };
 					appliedCount++;
 				} else {
-					failedEntities.push(`Narrator '${narratorName}'`);
+					failedEntities.push({ kind: 'narrator', name: narratorName });
 				}
 				break;
 			}
@@ -406,16 +413,26 @@ export function parseSeriesNumber(bookNum: string): number | null {
 	return isNaN(n) ? null : n;
 }
 
+const FAILED_KEYS: Record<FailedEntity['kind'], MessageKey> = {
+	author: 'metadataApply.failedAuthor',
+	series: 'metadataApply.failedSeries',
+	genre: 'metadataApply.failedGenre',
+	narrator: 'metadataApply.failedNarrator'
+};
+
 /**
- * Toast for an apply outcome. Pass appliedCount = 0 when nothing was persisted.
+ * Toast for an apply outcome, in the interface language. Pass appliedCount = 0 when nothing was persisted.
  * Warning when fewer fields applied than were selected; names the entities that could not be added.
  */
 export function metadataApplyToast(
 	outcome: MetadataApplyOutcome,
 	appliedCount: number = outcome.appliedCount
 ): { level: 'success' | 'warning'; message: string } {
-	const coverMsg = outcome.coverDownloaded ? ' (cover downloaded)' : '';
-	const failedMsg = outcome.failedEntities.length > 0 ? ` - could not add: ${outcome.failedEntities.join(', ')}` : '';
-	const message = `Applied ${appliedCount} of ${outcome.selectedCount} fields from ${outcome.provider}${coverMsg}${failedMsg}`;
+	let message = t('metadataApply.applied', { applied: appliedCount, selected: outcome.selectedCount, provider: outcome.provider });
+	if (outcome.coverDownloaded) message += ` (${t('metadataApply.coverDownloaded')})`;
+	if (outcome.failedEntities.length > 0) {
+		const list = outcome.failedEntities.map(f => t(FAILED_KEYS[f.kind], { name: f.name })).join(', ');
+		message += ` - ${t('metadataApply.couldNotAdd', { list })}`;
+	}
 	return { level: appliedCount < outcome.selectedCount ? 'warning' : 'success', message };
 }

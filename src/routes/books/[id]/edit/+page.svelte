@@ -28,7 +28,7 @@
 	} from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import { readPastedCover, storePastedCover, isTextEntryTarget, pasteShortcut } from '#lib/utils/coverPaste.ts';
-	import { toInputDate, toReleaseInput, isReleaseDate } from '#lib/utils/date.ts';
+	import { toInputDate, toReleaseInput, isReleaseDate, formatDate } from '#lib/utils/date.ts';
 	import ReleaseDateInput from '#lib/components/book/ReleaseDateInput.svelte';
 	import { pushLayer } from '#lib/utils/layers.ts';
 	import { guardNavigation, sortedIds, trackDirty } from '#lib/utils/unsavedChanges.ts';
@@ -38,6 +38,8 @@
 	import MetadataSearchModal from '#lib/components/book/MetadataSearchModal.svelte';
 	import AbsLinkSection from '#lib/components/audiobook/AbsLinkSection.svelte';
 	import LucideIcon from '#lib/components/ui/LucideIcon.svelte';
+	import { t, currentLocale } from '#lib/i18n/index.ts';
+	import { AUTHOR_ROLES, BOOK_LANGUAGES, roleLabel, languageLabel } from '#lib/i18n/bookLabels.ts';
 
 	let { data } = $props();
 	const book = data.book;
@@ -76,13 +78,13 @@
 			if (res.ok) {
 				const found: { releaseDate: string } = await res.json();
 				releaseDate = found.releaseDate;
-				toasts.success(`First published ${found.releaseDate}`);
+				toasts.success(t('bookEditPage.firstPublished', { date: formatDate(found.releaseDate, 'long', currentLocale()) }));
 			} else {
 				const err = await res.json().catch(() => ({}));
-				toasts.error(err.message || 'Could not find the first publication');
+				toasts.error(err.message || t('bookEditPage.firstPublicationNotFound'));
 			}
 		} catch {
-			toasts.error('Could not find the first publication');
+			toasts.error(t('bookEditPage.firstPublicationNotFound'));
 		} finally {
 			findingFirstPublished = false;
 		}
@@ -187,17 +189,14 @@
 		!findByNameKey(availableNarrators, narratorSearch.trim())
 	);
 
-	const tabs = [
-		{ id: 'basic', label: 'Basic', icon: Info },
-		{ id: 'summary', label: 'Summary', icon: AlignLeft },
-		{ id: 'identifiers', label: 'IDs', icon: Fingerprint },
-		{ id: 'cover', label: 'Cover', icon: Image },
-		{ id: 'dates', label: 'Status', icon: CalendarDays },
-		{ id: 'media', label: 'Media', icon: Music }
-	] as const;
-
-	const languages = ['English', 'Spanish', 'French', 'German', 'Italian', 'Portuguese', 'Russian', 'Japanese', 'Chinese', 'Korean', 'Arabic', 'Hindi', 'Dutch', 'Swedish', 'Polish', 'Other'];
-	const authorRoles = ['Author', 'Co-Author', 'Editor', 'Translator', 'Illustrator', 'Contributor', 'Foreword By', 'Afterword By'];
+	const tabs = $derived([
+		{ id: 'basic', label: t('bookEditPage.tabBasic'), icon: Info },
+		{ id: 'summary', label: t('bookEditPage.tabSummary'), icon: AlignLeft },
+		{ id: 'identifiers', label: t('bookEditPage.tabIds'), icon: Fingerprint },
+		{ id: 'cover', label: t('bookEditPage.tabCover'), icon: Image },
+		{ id: 'dates', label: t('bookEditPage.tabStatus'), icon: CalendarDays },
+		{ id: 'media', label: t('bookEditPage.tabMedia'), icon: Music }
+	] as const);
 
 	function addAuthor(author: { id: number; name: string }) {
 		selectedAuthors = [...selectedAuthors, { id: author.id, name: author.name, role: authorRole }];
@@ -271,7 +270,7 @@
 				const newNarrator = await res.json();
 				availableNarrators = [...availableNarrators, { id: newNarrator.id, name: newNarrator.name }];
 				selectNarrator({ id: newNarrator.id, name: newNarrator.name });
-				toasts.success(`Created narrator "${newNarrator.name}"`);
+				toasts.success(t('bookEditPage.createdNarrator', { name: newNarrator.name }));
 			} else {
 				const err = await res.json();
 				// A near-duplicate already exists (e.g. created in another tab): use the row the 409 names
@@ -279,14 +278,14 @@
 					const existing = { id: err.existing.id, name: err.existing.name };
 					if (!availableNarrators.some(n => n.id === existing.id)) availableNarrators = [...availableNarrators, existing];
 					selectNarrator(existing);
-					toasts.info(`Using existing narrator "${existing.name}"`);
+					toasts.info(t('bookEdit.usingExistingNarrator', { name: existing.name }));
 				} else {
-					toasts.error(err.message || 'Failed to create narrator');
+					toasts.error(err.message || t('bookEdit.createNarratorFailed'));
 				}
 			}
 		} catch (e) {
 			console.error('Failed to create narrator:', e);
-			toasts.error('Failed to create narrator');
+			toasts.error(t('bookEdit.createNarratorFailed'));
 		} finally {
 			creatingNarrator = false;
 		}
@@ -317,7 +316,7 @@
 
 	async function createCustomSource() {
 		if (!newSourceName.trim()) {
-			toasts.error('Source name is required');
+			toasts.error(t('bookEditPage.sourceNameRequired'));
 			return;
 		}
 		creatingSource = true;
@@ -336,7 +335,7 @@
 				// Add to available sources and auto-select it
 				availableMediaSources = [...availableMediaSources, newSource];
 				selectedMediaSourceIds = [...selectedMediaSourceIds, newSource.id];
-				toasts.success(`Added "${newSource.name}"`);
+				toasts.success(t('bookEditPage.sourceAdded', { name: newSource.name }));
 				// Reset modal
 				showAddSourceModal = false;
 				newSourceName = '';
@@ -344,10 +343,10 @@
 				newSourceColor = '#6c757d';
 			} else {
 				const err = await res.json();
-				toasts.error(err.message || 'Failed to create source');
+				toasts.error(err.message || t('bookEditPage.createSourceFailed'));
 			}
 		} catch {
-			toasts.error('Failed to create source');
+			toasts.error(t('bookEditPage.createSourceFailed'));
 		} finally {
 			creatingSource = false;
 		}
@@ -365,13 +364,13 @@
 			if (res.ok) {
 				const data = await res.json();
 				coverImageUrl = data.coverPath;
-				toasts.success('Cover image downloaded');
+				toasts.success(t('bookEdit.coverDownloaded'));
 			} else {
 				const err = await res.json();
-				toasts.error(err.message || 'Failed to download cover');
+				toasts.error(err.message || t('bookEdit.coverDownloadFailed'));
 			}
 		} catch {
-			toasts.error('Failed to download cover image');
+			toasts.error(t('bookEdit.coverDownloadFailed'));
 		} finally {
 			downloadingCover = false;
 		}
@@ -394,9 +393,9 @@
 			const stored = await storePastedCover(cover, book.id);
 			coverImageUrl = stored.coverPath;
 			originalCoverUrl = stored.sourceUrl ?? '';
-			toasts.success('Cover replaced. Save the book to keep it');
+			toasts.success(t('bookEditPage.coverReplaced'));
 		} catch (err) {
-			toasts.error(err instanceof Error ? err.message : 'Failed to replace the cover');
+			toasts.error(err instanceof Error ? err.message : t('bookDetail.coverReplaceFailed'));
 		} finally {
 			downloadingCover = false;
 		}
@@ -410,13 +409,13 @@
 			if (res.ok) {
 				const data = await res.json();
 				applyLookupData(data);
-				toasts.success('Book data found');
+				toasts.success(t('bookEdit.bookDataFound'));
 			} else {
 				const err = await res.json();
-				toasts.error(err.message || 'Book not found');
+				toasts.error(err.message || t('bookEdit.bookNotFound'));
 			}
 		} catch {
-			toasts.error('Lookup failed');
+			toasts.error(t('bookEdit.lookupFailed'));
 		} finally {
 			lookupLoading = false;
 		}
@@ -424,7 +423,7 @@
 
 	async function autoSearch() {
 		if (!title.trim()) {
-			toasts.error('Enter a title first');
+			toasts.error(t('bookEdit.enterTitleFirst'));
 			return;
 		}
 		lookupLoading = true;
@@ -434,13 +433,13 @@
 			if (res.ok) {
 				const data = await res.json();
 				applyLookupData(data);
-				toasts.success('Book data found');
+				toasts.success(t('bookEdit.bookDataFound'));
 			} else {
 				const err = await res.json();
-				toasts.error(err.message || 'Book not found');
+				toasts.error(err.message || t('bookEdit.bookNotFound'));
 			}
 		} catch {
-			toasts.error('Lookup failed');
+			toasts.error(t('bookEdit.lookupFailed'));
 		} finally {
 			lookupLoading = false;
 		}
@@ -503,11 +502,11 @@
 		const allowedExtensions = ['.epub', '.pdf', '.cbz'];
 		const ext = file.name.toLowerCase().slice(file.name.lastIndexOf('.'));
 		if (!allowedExtensions.includes(ext)) {
-			toasts.error('Only EPUB, PDF, and CBZ files are allowed');
+			toasts.error(t('bookEdit.onlyEbookFormats'));
 			return;
 		}
 		if (file.size > 100 * 1024 * 1024) {
-			toasts.error('File too large. Maximum size is 100MB');
+			toasts.error(t('bookEdit.fileTooLarge'));
 			return;
 		}
 
@@ -532,13 +531,13 @@
 						form.adopt({ formatId: parseInt(formatId) });
 					}
 				}
-				toasts.success('Ebook uploaded successfully');
+				toasts.success(t('bookEdit.ebookUploaded'));
 			} else {
 				const err = await res.json();
-				toasts.error(err.message || 'Failed to upload ebook');
+				toasts.error(err.message || t('bookEdit.ebookUploadFailed'));
 			}
 		} catch {
-			toasts.error('Upload failed');
+			toasts.error(t('bookEdit.uploadFailed'));
 		} finally {
 			uploadingEbook = false;
 		}
@@ -558,17 +557,17 @@
 	}
 
 	async function removeEbook() {
-		if (!confirm('Remove the ebook file?')) return;
+		if (!confirm(t('bookEdit.confirmRemoveEbook'))) return;
 		try {
 			const res = await fetch(`/api/ebooks/${book.id}`, { method: 'DELETE' });
 			if (res.ok) {
 				ebookPath = '';
-				toasts.success('Ebook removed');
+				toasts.success(t('bookEdit.ebookRemoved'));
 			} else {
-				toasts.error('Failed to remove ebook');
+				toasts.error(t('bookEdit.ebookRemoveFailed'));
 			}
 		} catch {
-			toasts.error('Failed to remove ebook');
+			toasts.error(t('bookEdit.ebookRemoveFailed'));
 		}
 	}
 
@@ -696,23 +695,23 @@
 				}
 
 				if (!mediaSourcesSaved) {
-					toasts.error('Book saved, but media sources failed to save');
+					toasts.error(t('bookEditPage.savedButSources'));
 					return;
 				}
 				savedMediaSources = JSON.stringify(sortedIds(mediaSourceIds));
 				form.adopt({ mediaSourceIds: sortedIds(mediaSourceIds) });
 
-				toasts.success('Book saved');
+				toasts.success(t('bookEditPage.saved'));
 				await tick(); // Ensure toast is added before navigation
 				goto(`/books/${book.id}`);
 			} else {
 				if (result.personalSaved) savedSplit = { ...savedSplit, personal: splitBookBody(payload).personal };
 				toasts.error(result.personalSaved
-					? `Your rating, notes and status were saved, but the book details weren't: ${result.message}`
-					: result.message || 'Failed to save book');
+					? t('bookEditPage.personalSavedOnly', { message: result.message })
+					: result.message || t('bookEditPage.saveFailed'));
 			}
 		} catch (err) {
-			toasts.error(err instanceof Error ? err.message : 'Failed to save book');
+			toasts.error(err instanceof Error ? err.message : t('bookEditPage.saveFailed'));
 		} finally {
 			saving = false;
 		}
@@ -722,7 +721,7 @@
 <svelte:window onpaste={handleCoverPaste} onkeydown={(e) => { if (e.key === 'Escape') showAddSourceModal = false; }} />
 
 <svelte:head>
-	<title>Edit {book.title} - BookShelf</title>
+	<title>{t('bookEditPage.pageTitle', { title: book.title })}</title>
 </svelte:head>
 
 <!-- Click outside handlers for dropdowns -->
@@ -731,7 +730,7 @@
 		type="button"
 		class="fixed inset-0 z-10"
 		onclick={closeDropdowns}
-		aria-label="Close dropdown"
+		aria-label={t('bookEditPage.closeDropdown')}
 	></button>
 {/if}
 
@@ -747,11 +746,11 @@
 					onclick={() => goto(`/books/${book.id}`)}
 				>
 					<ArrowLeft class="w-4 h-4" />
-					<span class="hidden sm:inline">Back</span>
+					<span class="hidden sm:inline">{t('common.back')}</span>
 				</button>
 
 				<h1 class="font-semibold truncate max-w-[200px] sm:max-w-md" style="color: var(--text-primary);">
-					Edit Book
+					{t('bookEditPage.heading')}
 				</h1>
 
 				<div class="flex items-center gap-2">
@@ -761,7 +760,7 @@
 						style="color: var(--text-muted);"
 						onclick={() => goto(`/books/${book.id}`)}
 					>
-						Cancel
+						{t('common.cancel')}
 					</button>
 					<button
 						type="button"
@@ -772,7 +771,7 @@
 						{#if saving}
 							<Loader2 class="w-4 h-4 animate-spin" />
 						{/if}
-						Save
+						{t('common.save')}
 					</button>
 				</div>
 			</div>
@@ -798,24 +797,24 @@
 						{/if}
 						<img
 							src={coverPreviewUrl || '/placeholder.png'}
-							alt="Cover Preview"
+							alt={t('bookEdit.coverPreview')}
 							class="relative w-full h-full object-contain drop-shadow-lg"
 							onerror={(e) => { (e.currentTarget as HTMLImageElement).onerror = null; (e.currentTarget as HTMLImageElement).src = '/placeholder.png'; }}
 						/>
 						{#if downloadingCover}
 							<div class="absolute inset-0 flex items-center justify-center bg-black/40" aria-live="polite">
 								<Loader2 class="w-7 h-7 animate-spin text-white" />
-								<span class="sr-only">Replacing cover…</span>
+								<span class="sr-only">{t('bookDetail.replacingCover')}</span>
 							</div>
 						{/if}
 					</div>
 					<p class="text-center text-xs" style="color: var(--text-muted);">
-						Press {coverPasteShortcut} with an image or its link copied to replace the cover
+						{t('bookDetail.pasteCoverHint', { shortcut: coverPasteShortcut })}
 					</p>
 
 					<!-- Rating Quick Edit -->
 					<div class="p-3 rounded-lg" style="background-color: var(--bg-secondary); border: 1px solid var(--border-color);">
-						<span class="block text-xs font-medium mb-1.5" style="color: var(--text-muted);">Rating</span>
+						<span class="block text-xs font-medium mb-1.5" style="color: var(--text-muted);">{t('bookEdit.rating')}</span>
 						<div class="flex items-center justify-between">
 							{#each [1, 2, 3, 4, 5] as star}
 								<button
@@ -839,7 +838,7 @@
 							class="w-full btn-accent flex items-center justify-center gap-2 py-2 text-sm rounded-lg"
 						>
 							<BookMarked class="w-4 h-4" />
-							Read
+							{t('bookEdit.read')}
 						</a>
 					{/if}
 				</div>
@@ -874,7 +873,7 @@
 								<div class="flex items-center justify-between">
 									<div class="flex items-center gap-2">
 										<Database class="w-4 h-4 text-white" />
-										<span class="text-sm font-medium text-white">Quick fill from online databases</span>
+										<span class="text-sm font-medium text-white">{t('bookEdit.quickFill')}</span>
 									</div>
 									<button
 										type="button"
@@ -883,7 +882,7 @@
 										style="background-color: white; color: var(--accent);"
 									>
 										<Search class="w-3.5 h-3.5" />
-										Search Metadata
+										{t('bookEdit.searchMetadata')}
 									</button>
 								</div>
 							</div>
@@ -891,7 +890,7 @@
 							<!-- Title Section -->
 							<div class="rounded-lg p-4" style="background-color: var(--bg-secondary); border: 1px solid var(--border-color);">
 								<label for="title" class="block text-xs font-medium mb-1.5" style="color: var(--text-muted);">
-									Title <span style="color: var(--accent);">*</span>
+									{t('bookEdit.title')} <span style="color: var(--accent);">*</span>
 								</label>
 								<input
 									id="title"
@@ -900,14 +899,14 @@
 									required
 									class="w-full px-3 py-2 rounded-md transition-all focus:ring-2 focus:ring-offset-0"
 									style="background-color: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-primary); --tw-ring-color: var(--accent);"
-									placeholder="Book title"
+									placeholder={t('bookEditPage.titlePlaceholder')}
 								/>
 							</div>
 
 							<!-- Authors Section -->
 							<div class="rounded-lg p-4" style="background-color: var(--bg-secondary); border: 1px solid var(--border-color);">
 								<h3 class="text-xs font-medium mb-3" style="color: var(--text-muted);">
-									Authors
+									{t('bookEdit.authors')}
 								</h3>
 
 								{#if selectedAuthors.length > 0}
@@ -920,7 +919,7 @@
 												<div class="flex-1 min-w-0">
 													<p class="font-medium truncate text-sm" style="color: var(--text-primary);">{author.name}</p>
 													{#if index === 0}
-														<p class="text-xs" style="color: var(--accent);">Primary</p>
+														<p class="text-xs" style="color: var(--accent);">{t('bookEdit.primary')}</p>
 													{/if}
 												</div>
 												<select
@@ -928,8 +927,8 @@
 													class="text-xs py-1 px-1.5 rounded"
 													style="background-color: var(--bg-secondary); border: 1px solid var(--border-color); color: var(--text-primary);"
 												>
-													{#each authorRoles as role}
-														<option value={role}>{role}</option>
+													{#each AUTHOR_ROLES as role}
+														<option value={role}>{roleLabel(role)}</option>
 													{/each}
 												</select>
 												<button
@@ -949,7 +948,7 @@
 									<div class="relative flex-1">
 										<input
 											type="text"
-											placeholder="Search authors..."
+											placeholder={t('bookEdit.searchAuthors')}
 											bind:value={authorSearch}
 											onfocus={() => showAuthorDropdown = true}
 											oninput={() => showAuthorDropdown = true}
@@ -982,8 +981,8 @@
 										class="px-2 py-2 rounded-md text-sm"
 										style="background-color: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-primary);"
 									>
-										{#each authorRoles as role}
-											<option value={role}>{role}</option>
+										{#each AUTHOR_ROLES as role}
+											<option value={role}>{roleLabel(role)}</option>
 										{/each}
 									</select>
 								</div>
@@ -991,7 +990,7 @@
 
 							<!-- Series Section -->
 							<div class="rounded-lg p-4" style="background-color: var(--bg-secondary); border: 1px solid var(--border-color);">
-								<h3 class="text-xs font-medium mb-3" style="color: var(--text-muted);">Series</h3>
+								<h3 class="text-xs font-medium mb-3" style="color: var(--text-muted);">{t('bookEdit.series')}</h3>
 
 								{#if selectedSeries.length > 0}
 									<div class="space-y-2 mb-3">
@@ -1004,7 +1003,7 @@
 													<div class="flex-1 min-w-0">
 														<p class="font-medium truncate text-sm" style="color: var(--text-primary);">{s.title}</p>
 														{#if index === 0}
-															<p class="text-xs" style="color: var(--accent);">Primary</p>
+															<p class="text-xs" style="color: var(--accent);">{t('bookEdit.primary')}</p>
 														{/if}
 													</div>
 													<button
@@ -1041,7 +1040,7 @@
 														{:else}
 															<Plus class="w-3 h-3" />
 														{/if}
-														Omnibus
+														{t('bookEditPage.omnibus')}
 													</button>
 
 													{#if s.isOmnibus}
@@ -1059,7 +1058,7 @@
 													{/if}
 
 													{#if s.bookNum && s.isOmnibus && s.bookNumEnd}
-														<span class="text-xs" style="color: var(--accent);">Books {s.bookNum}-{s.bookNumEnd}</span>
+														<span class="text-xs" style="color: var(--accent);">{t('bookEditPage.booksRange', { start: s.bookNum, end: s.bookNumEnd })}</span>
 													{/if}
 												</div>
 											</div>
@@ -1071,7 +1070,7 @@
 									<div class="relative flex-1">
 										<input
 											type="text"
-											placeholder="Search series..."
+											placeholder={t('bookEdit.searchSeries')}
 											bind:value={seriesSearch}
 											onfocus={() => showSeriesDropdown = true}
 											oninput={() => showSeriesDropdown = true}
@@ -1108,19 +1107,19 @@
 													>
 														{#if creatingSeries}
 															<Loader2 class="w-3.5 h-3.5 animate-spin" />
-															Creating...
+															{t('bookEdit.creating')}
 														{:else}
 															<Plus class="w-3.5 h-3.5" />
-															Create "{seriesSearch.trim()}"
+															{t('bookEdit.createNamed', { name: seriesSearch.trim() })}
 														{/if}
 													</button>
 												{:else if filteredSeries.length === 0 && seriesSearch.trim().length === 0}
 													<div class="px-3 py-2 text-sm" style="color: var(--text-muted);">
-														Type to search or create a new series
+														{t('bookEdit.seriesHint')}
 													</div>
 												{:else if filteredSeries.length === 0}
 													<div class="px-3 py-2 text-sm" style="color: var(--text-muted);">
-														No matching series found
+														{t('bookEdit.noSeriesFound')}
 													</div>
 												{/if}
 											</div>
@@ -1139,7 +1138,7 @@
 
 							<!-- Narrator Section -->
 							<div class="rounded-lg p-4" style="background-color: var(--bg-secondary); border: 1px solid var(--border-color);">
-								<h3 class="text-xs font-medium mb-3" style="color: var(--text-muted);">Narrator</h3>
+								<h3 class="text-xs font-medium mb-3" style="color: var(--text-muted);">{t('bookEdit.narrator')}</h3>
 
 								{#if selectedNarrator}
 									<div
@@ -1160,7 +1159,7 @@
 									<div class="relative">
 										<input
 											type="text"
-											placeholder="Search narrators..."
+											placeholder={t('bookEdit.searchNarrators')}
 											bind:value={narratorSearch}
 											onfocus={() => showNarratorDropdown = true}
 											oninput={() => showNarratorDropdown = true}
@@ -1197,19 +1196,19 @@
 													>
 														{#if creatingNarrator}
 															<Loader2 class="w-3.5 h-3.5 animate-spin" />
-															Creating...
+															{t('bookEdit.creating')}
 														{:else}
 															<Plus class="w-3.5 h-3.5" />
-															Create "{narratorSearch.trim()}"
+															{t('bookEdit.createNamed', { name: narratorSearch.trim() })}
 														{/if}
 													</button>
 												{:else if filteredNarrators.length === 0 && narratorSearch.trim().length === 0}
 													<div class="px-3 py-2 text-sm" style="color: var(--text-muted);">
-														Type to search or create a new narrator
+														{t('bookEdit.narratorHint')}
 													</div>
 												{:else if filteredNarrators.length === 0}
 													<div class="px-3 py-2 text-sm" style="color: var(--text-muted);">
-														No matching narrators found
+														{t('bookEdit.noNarratorsFound')}
 													</div>
 												{/if}
 											</div>
@@ -1220,10 +1219,10 @@
 
 							<!-- Classification -->
 							<div class="rounded-lg p-4" style="background-color: var(--bg-secondary); border: 1px solid var(--border-color);">
-								<h3 class="text-xs font-medium mb-3" style="color: var(--text-muted);">Classification</h3>
+								<h3 class="text-xs font-medium mb-3" style="color: var(--text-muted);">{t('bookEditPage.classification')}</h3>
 								<div class="grid grid-cols-2 gap-3">
 									<div>
-										<label for="genreId" class="block text-xs mb-1" style="color: var(--text-muted);">Genre</label>
+										<label for="genreId" class="block text-xs mb-1" style="color: var(--text-muted);">{t('bookEdit.genre')}</label>
 										<select
 											id="genreId"
 											bind:value={genreId}
@@ -1237,7 +1236,7 @@
 										</select>
 									</div>
 									<div>
-										<label for="formatId" class="block text-xs mb-1" style="color: var(--text-muted);">Format</label>
+										<label for="formatId" class="block text-xs mb-1" style="color: var(--text-muted);">{t('bookEdit.format')}</label>
 										<select
 											id="formatId"
 											bind:value={formatId}
@@ -1255,10 +1254,10 @@
 
 							<!-- Publication Details -->
 							<div class="rounded-lg p-4" style="background-color: var(--bg-secondary); border: 1px solid var(--border-color);">
-								<h3 class="text-xs font-medium mb-3" style="color: var(--text-muted);">Publication</h3>
+								<h3 class="text-xs font-medium mb-3" style="color: var(--text-muted);">{t('bookEditPage.publication')}</h3>
 								<div class="grid grid-cols-4 gap-3">
 									<div>
-										<label for="publisher" class="block text-xs mb-1" style="color: var(--text-muted);">Publisher</label>
+										<label for="publisher" class="block text-xs mb-1" style="color: var(--text-muted);">{t('bookEdit.publisher')}</label>
 										<input
 											id="publisher"
 											type="text"
@@ -1268,7 +1267,7 @@
 										/>
 									</div>
 									<div>
-										<label for="publishYear" class="block text-xs mb-1" style="color: var(--text-muted);">Year</label>
+										<label for="publishYear" class="block text-xs mb-1" style="color: var(--text-muted);">{t('bookEdit.year')}</label>
 										<input
 											id="publishYear"
 											type="number"
@@ -1280,7 +1279,7 @@
 										/>
 									</div>
 									<div>
-										<label for="pageCount" class="block text-xs mb-1" style="color: var(--text-muted);">Pages</label>
+										<label for="pageCount" class="block text-xs mb-1" style="color: var(--text-muted);">{t('bookEdit.pages')}</label>
 										<input
 											id="pageCount"
 											type="number"
@@ -1290,15 +1289,15 @@
 										/>
 									</div>
 									<div>
-										<label for="language" class="block text-xs mb-1" style="color: var(--text-muted);">Language</label>
+										<label for="language" class="block text-xs mb-1" style="color: var(--text-muted);">{t('bookEdit.language')}</label>
 										<select
 											id="language"
 											bind:value={language}
 											class="w-full px-2 py-1.5 rounded-md text-sm"
 											style="background-color: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-primary);"
 										>
-											{#each languages as lang}
-												<option value={lang}>{lang}</option>
+											{#each BOOK_LANGUAGES as lang}
+												<option value={lang}>{languageLabel(lang)}</option>
 											{/each}
 										</select>
 									</div>
@@ -1310,25 +1309,25 @@
 						{#if activeTab === 'summary'}
 							<div class="space-y-3">
 								<div class="rounded-lg p-4" style="background-color: var(--bg-secondary); border: 1px solid var(--border-color);">
-									<label for="summary" class="block text-xs font-medium mb-1.5" style="color: var(--text-muted);">Book Summary</label>
+									<label for="summary" class="block text-xs font-medium mb-1.5" style="color: var(--text-muted);">{t('bookEdit.bookSummary')}</label>
 									<textarea
 										id="summary"
 										bind:value={summary}
 										rows="10"
 										class="w-full px-3 py-2 rounded-md text-sm resize-y"
 										style="background-color: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-primary);"
-										placeholder="Enter a brief summary or description..."
+										placeholder={t('bookEdit.summaryPlaceholder')}
 									></textarea>
 								</div>
 								<div class="rounded-lg p-4" style="background-color: var(--bg-secondary); border: 1px solid var(--border-color);">
-									<label for="comments" class="block text-xs font-medium mb-1.5" style="color: var(--text-muted);">Personal Notes</label>
+									<label for="comments" class="block text-xs font-medium mb-1.5" style="color: var(--text-muted);">{t('bookEdit.personalNotes')}</label>
 									<textarea
 										id="comments"
 										bind:value={comments}
 										rows="5"
 										class="w-full px-3 py-2 rounded-md text-sm resize-y"
 										style="background-color: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-primary);"
-										placeholder="Your personal notes..."
+										placeholder={t('bookEdit.notesPlaceholder')}
 									></textarea>
 								</div>
 							</div>
@@ -1341,10 +1340,10 @@
 								<div class="rounded-lg p-4" style="background: linear-gradient(135deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 70%, purple) 100%);">
 									<div class="flex items-center gap-2 mb-2">
 										<Database class="w-4 h-4 text-white" />
-										<h3 class="font-medium text-sm text-white">Metadata Lookup</h3>
+										<h3 class="font-medium text-sm text-white">{t('bookEdit.metadataLookup')}</h3>
 									</div>
 									<p class="text-xs text-white/80 mb-3">
-										Search Google Books, Open Library, Goodreads, and Hardcover for book information
+										{t('bookEdit.metadataLookupHint')}
 									</p>
 									<button
 										type="button"
@@ -1353,13 +1352,13 @@
 										style="background-color: white; color: var(--accent);"
 									>
 										<Search class="w-4 h-4" />
-										Search Metadata Providers
+										{t('bookEdit.searchProviders')}
 									</button>
 								</div>
 
 								<!-- Identifier Fields -->
 								<div class="rounded-lg p-4" style="background-color: var(--bg-secondary); border: 1px solid var(--border-color);">
-									<h3 class="text-xs font-medium mb-3" style="color: var(--text-muted);">Book Identifiers</h3>
+									<h3 class="text-xs font-medium mb-3" style="color: var(--text-muted);">{t('bookEdit.identifiers')}</h3>
 									<div class="grid grid-cols-2 gap-3">
 										<div>
 											<label for="isbn13" class="block text-xs mb-1" style="color: var(--text-muted);">ISBN-13</label>
@@ -1416,7 +1415,7 @@
 								<div class="rounded-lg p-4" style="background-color: var(--bg-secondary); border: 1px solid var(--border-color);">
 									<h3 class="text-xs font-medium mb-3 flex items-center gap-2" style="color: var(--text-muted);">
 										<Image class="w-3.5 h-3.5" />
-										Cover from URL
+										{t('bookEditPage.coverFromUrl')}
 									</h3>
 									<div class="flex gap-2">
 										<input
@@ -1437,30 +1436,30 @@
 											{:else}
 												<Download class="w-3.5 h-3.5" />
 											{/if}
-											Save
+											{t('common.save')}
 										</button>
 									</div>
 									<p class="mt-2 text-xs" style="color: var(--text-muted);">
-										Quicker: copy an image (or its link) anywhere and press {coverPasteShortcut} on this page, outside a text field.
+										{t('bookEditPage.pasteCoverTip', { shortcut: coverPasteShortcut })}
 									</p>
 								</div>
 
 								<div class="rounded-lg p-4" style="background-color: var(--bg-secondary); border: 1px solid var(--border-color);">
-									<h4 class="text-xs font-medium mb-2" style="color: var(--text-muted);">Cover Status</h4>
+									<h4 class="text-xs font-medium mb-2" style="color: var(--text-muted);">{t('bookEditPage.coverStatus')}</h4>
 									<div class="grid grid-cols-2 gap-3">
 										<div class="p-2 rounded" style="background-color: var(--bg-tertiary);">
-											<p class="text-xs mb-0.5" style="color: var(--text-muted);">External URL</p>
-											<p class="text-xs truncate" style="color: var(--text-primary);">{originalCoverUrl || 'Not set'}</p>
+											<p class="text-xs mb-0.5" style="color: var(--text-muted);">{t('bookEdit.externalUrl')}</p>
+											<p class="text-xs truncate" style="color: var(--text-primary);">{originalCoverUrl || t('bookEdit.notSet')}</p>
 										</div>
 										<div class="p-2 rounded" style="background-color: var(--bg-tertiary);">
-											<p class="text-xs mb-0.5" style="color: var(--text-muted);">Local File</p>
-											<p class="text-xs truncate" style="color: var(--text-primary);">{coverImageUrl || 'Not saved'}</p>
+											<p class="text-xs mb-0.5" style="color: var(--text-muted);">{t('bookEdit.localFile')}</p>
+											<p class="text-xs truncate" style="color: var(--text-primary);">{coverImageUrl || t('bookEditPage.notSaved')}</p>
 										</div>
 									</div>
 								</div>
 
 								<div class="rounded-lg p-4" style="background-color: var(--bg-secondary); border: 1px solid var(--border-color);">
-									<label for="coverImageUrl" class="block text-xs font-medium mb-1.5" style="color: var(--text-muted);">Local Cover Path (Advanced)</label>
+									<label for="coverImageUrl" class="block text-xs font-medium mb-1.5" style="color: var(--text-muted);">{t('bookEditPage.localCoverPath')}</label>
 									<input
 										id="coverImageUrl"
 										type="text"
@@ -1477,10 +1476,10 @@
 						{#if activeTab === 'dates'}
 							<div class="space-y-3">
 								<div class="rounded-lg p-4" style="background-color: var(--bg-secondary); border: 1px solid var(--border-color);">
-									<h3 class="text-xs font-medium mb-3" style="color: var(--text-muted);">Reading Status</h3>
+									<h3 class="text-xs font-medium mb-3" style="color: var(--text-muted);">{t('bookEdit.readingStatus')}</h3>
 									<div class="grid grid-cols-2 gap-3">
 										<div>
-											<label for="statusId" class="block text-xs mb-1" style="color: var(--text-muted);">Status</label>
+											<label for="statusId" class="block text-xs mb-1" style="color: var(--text-muted);">{t('bookEditPage.status')}</label>
 											<select
 												id="statusId"
 												bind:value={statusId}
@@ -1494,7 +1493,7 @@
 											</select>
 										</div>
 										<div>
-											<label for="rating2" class="block text-xs mb-1" style="color: var(--text-muted);">Rating</label>
+											<label for="rating2" class="block text-xs mb-1" style="color: var(--text-muted);">{t('bookEdit.rating')}</label>
 											<input
 												id="rating2"
 												type="number"
@@ -1511,10 +1510,10 @@
 								</div>
 
 								<div class="rounded-lg p-4" style="background-color: var(--bg-secondary); border: 1px solid var(--border-color);">
-									<h3 class="text-xs font-medium mb-3" style="color: var(--text-muted);">Dates</h3>
+									<h3 class="text-xs font-medium mb-3" style="color: var(--text-muted);">{t('bookEditPage.dates')}</h3>
 									<div class="grid grid-cols-3 gap-3">
 										<div>
-											<label for="startReadingDate" class="block text-xs mb-1" style="color: var(--text-muted);">Started</label>
+											<label for="startReadingDate" class="block text-xs mb-1" style="color: var(--text-muted);">{t('bookEditPage.started')}</label>
 											<input
 												id="startReadingDate"
 												type="date"
@@ -1524,7 +1523,7 @@
 											/>
 										</div>
 										<div>
-											<label for="completedDate" class="block text-xs mb-1" style="color: var(--text-muted);">Completed</label>
+											<label for="completedDate" class="block text-xs mb-1" style="color: var(--text-muted);">{t('bookEdit.completed')}</label>
 											<input
 												id="completedDate"
 												type="date"
@@ -1534,7 +1533,7 @@
 											/>
 										</div>
 										<div>
-											<label for="releaseDate" class="block text-xs mb-1" style="color: var(--text-muted);">Released</label>
+											<label for="releaseDate" class="block text-xs mb-1" style="color: var(--text-muted);">{t('bookEditPage.released')}</label>
 											<ReleaseDateInput
 												id="releaseDate"
 												bind:value={releaseDate}
@@ -1548,7 +1547,7 @@
 												onclick={findFirstPublication}
 												disabled={findingFirstPublished}
 											>
-												{findingFirstPublished ? 'Searching…' : 'Find first publication'}
+												{findingFirstPublished ? t('bookEditPage.searching') : t('bookEditPage.findFirstPublication')}
 											</button>
 										</div>
 									</div>
@@ -1557,7 +1556,7 @@
 								<!-- Tags -->
 								{#if options.tags.length > 0}
 									<div class="rounded-lg p-4" style="background-color: var(--bg-secondary); border: 1px solid var(--border-color);">
-										<h3 class="text-xs font-medium mb-3" style="color: var(--text-muted);">Tags</h3>
+										<h3 class="text-xs font-medium mb-3" style="color: var(--text-muted);">{t('bookEdit.tags')}</h3>
 										<div class="flex flex-wrap gap-1.5">
 											{#each options.tags as tag}
 												<button
@@ -1582,7 +1581,7 @@
 								<div class="rounded-lg p-4" style="background-color: var(--bg-secondary); border: 1px solid var(--border-color);">
 									<h3 class="text-xs font-medium mb-3 flex items-center gap-2" style="color: var(--text-muted);">
 										<Tablet class="w-3.5 h-3.5" />
-										Ebook
+										{t('bookEditPage.ebook')}
 									</h3>
 									{#if ebookPath}
 										<div class="p-4 rounded-lg" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(16, 185, 129, 0.05) 100%); border: 1px solid rgba(16, 185, 129, 0.3);">
@@ -1592,19 +1591,19 @@
 														<BookMarked class="w-5 h-5" style="color: #10b981;" />
 													</div>
 													<div>
-														<p class="font-medium text-sm" style="color: var(--text-primary);">Ebook Attached</p>
+														<p class="font-medium text-sm" style="color: var(--text-primary);">{t('bookEdit.ebookAttached')}</p>
 														<p class="text-xs break-all" style="color: var(--text-muted);">{ebookPath}</p>
 													</div>
 												</div>
 												<div class="flex gap-2">
-													<a href="/reader/{book.id}" class="btn-accent px-3 py-1.5 text-sm">Read</a>
+													<a href="/reader/{book.id}" class="btn-accent px-3 py-1.5 text-sm">{t('bookEdit.read')}</a>
 													<button
 														type="button"
 														class="px-3 py-1.5 rounded-md text-sm font-medium transition-colors"
 														style="background-color: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3);"
 														onclick={removeEbook}
 													>
-														Remove
+														{t('common.remove')}
 													</button>
 												</div>
 											</div>
@@ -1629,11 +1628,11 @@
 										>
 											{#if uploadingEbook}
 												<Loader2 class="w-8 h-8 mx-auto mb-2 animate-spin" style="color: var(--accent);" />
-												<p class="text-sm font-medium" style="color: var(--accent);">Uploading...</p>
+												<p class="text-sm font-medium" style="color: var(--accent);">{t('bookEdit.uploading')}</p>
 											{:else}
 												<Tablet class="w-8 h-8 mx-auto mb-2" style="color: var(--text-muted);" />
-												<p class="font-medium text-sm mb-1" style="color: var(--text-primary);">No ebook attached</p>
-												<p class="text-xs" style="color: var(--text-muted);">EPUB, PDF, CBZ (max 100MB)</p>
+												<p class="font-medium text-sm mb-1" style="color: var(--text-primary);">{t('bookEdit.noEbook')}</p>
+												<p class="text-xs" style="color: var(--text-muted);">{t('bookEditPage.ebookFormats')}</p>
 											{/if}
 										</button>
 									{/if}
@@ -1661,10 +1660,10 @@
 								<div class="rounded-lg p-4" style="background-color: var(--bg-secondary); border: 1px solid var(--border-color);">
 									<h3 class="text-xs font-medium mb-3 flex items-center gap-2" style="color: var(--text-muted);">
 										<Library class="w-3.5 h-3.5" />
-										Owned On
+										{t('bookEditPage.ownedOn')}
 									</h3>
 									<p class="text-xs mb-3" style="color: var(--text-muted);">
-										Track where you purchased or own this book
+										{t('bookEditPage.ownedOnHint')}
 									</p>
 
 									<!-- Selected media sources -->
@@ -1678,7 +1677,7 @@
 														class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium text-white transition-opacity hover:opacity-80"
 														style="background-color: {source.color || '#6c757d'}"
 														onclick={() => toggleMediaSource(sourceId)}
-														title="Click to remove"
+														title={t('bookEditPage.clickToRemove')}
 													>
 														<LucideIcon name={source.icon || 'shopping-bag'} size={12} />
 														{source.name}
@@ -1713,7 +1712,7 @@
 											onclick={() => showAddSourceModal = true}
 										>
 											<Plus class="w-3 h-3" />
-											Add Custom
+											{t('bookEditPage.addCustom')}
 										</button>
 									</div>
 								</div>
@@ -1753,11 +1752,12 @@
 		>
 			<!-- Header -->
 			<div class="flex items-center justify-between p-4 border-b" style="border-color: var(--border-color);">
-				<h2 id="add-source-title" class="text-lg font-semibold" style="color: var(--text-primary);">Add Custom Source</h2>
+				<h2 id="add-source-title" class="text-lg font-semibold" style="color: var(--text-primary);">{t('bookEditPage.addSourceTitle')}</h2>
 				<button
 					type="button"
 					onclick={() => showAddSourceModal = false}
 					class="p-1 rounded-lg transition-colors hover:bg-opacity-80"
+					aria-label={t('common.close')}
 					style="background: var(--bg-tertiary); color: var(--text-muted);"
 				>
 					<X class="w-5 h-5" />
@@ -1769,13 +1769,13 @@
 				<!-- Name -->
 				<div>
 					<label for="new-source-name" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">
-						Name <span style="color: #ef4444;">*</span>
+						{t('bookEditPage.sourceName')} <span style="color: #ef4444;">*</span>
 					</label>
 					<input
 						id="new-source-name"
 						type="text"
 						bind:value={newSourceName}
-						placeholder="e.g., Storytel, Scribd..."
+						placeholder={t('bookEditPage.sourceNamePlaceholder')}
 						class="w-full px-3 py-2 rounded-lg text-sm"
 						style="background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color);"
 					/>
@@ -1783,7 +1783,7 @@
 
 				<!-- Icon -->
 				<div>
-					<span class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Icon</span>
+					<span class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">{t('bookEditPage.sourceIcon')}</span>
 					<div class="flex flex-wrap gap-2">
 						{#each sourceIcons as iconName}
 							<button
@@ -1800,7 +1800,7 @@
 
 				<!-- Color -->
 				<div>
-					<span class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Color</span>
+					<span class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">{t('bookEditPage.sourceColor')}</span>
 					<div class="flex flex-wrap gap-2">
 						{#each sourceColors as colorOption}
 							<button
@@ -1816,14 +1816,14 @@
 
 				<!-- Preview -->
 				<div class="pt-2">
-					<span class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Preview</span>
+					<span class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">{t('bookEditPage.sourcePreview')}</span>
 					<div class="flex items-center gap-3 p-3 rounded-lg" style="background: var(--bg-tertiary);">
 						<span
 							class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium text-white"
 							style="background-color: {newSourceColor};"
 						>
 							<LucideIcon name={newSourceIcon} size={14} />
-							{newSourceName || 'Source Name'}
+							{newSourceName || t('bookEditPage.sourceNameSample')}
 						</span>
 					</div>
 				</div>
@@ -1837,7 +1837,7 @@
 					class="px-4 py-2 rounded-lg text-sm font-medium transition-colors"
 					style="background: var(--bg-tertiary); color: var(--text-secondary);"
 				>
-					Cancel
+					{t('common.cancel')}
 				</button>
 				<button
 					type="button"
@@ -1850,7 +1850,7 @@
 					{:else}
 						<Plus class="w-4 h-4" />
 					{/if}
-					Create
+					{t('common.create')}
 				</button>
 			</div>
 		</div>

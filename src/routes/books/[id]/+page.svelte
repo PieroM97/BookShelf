@@ -31,7 +31,8 @@
 	} from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import { formatDate } from '#lib/utils/date.ts';
-	import { t, tp, currentLocale, type MessageKey } from '#lib/i18n/index.ts';
+	import { t, tp, currentLocale } from '#lib/i18n/index.ts';
+	import { roleLabel, languageLabel } from '#lib/i18n/bookLabels.ts';
 	import { applyMetadataResult, metadataApplyToast, parseSeriesNumber, type MetadataResult } from '#lib/utils/bookMetadataApply.ts';
 	import { confirmDiscard, guardNavigation } from '#lib/utils/unsavedChanges.ts';
 	import { readPastedCover, storePastedCover, isTextEntryTarget, pasteShortcut } from '#lib/utils/coverPaste.ts';
@@ -96,7 +97,7 @@
 		if (b.releaseDate) rows.push({ label: t('bookDetail.published'), value: formatDate(b.releaseDate, 'long', currentLocale()) });
 		if (b.publisher) rows.push({ label: t('bookDetail.publisher'), value: b.publisher });
 		if (b.edition) rows.push({ label: t('bookDetail.edition'), value: b.edition });
-		if (b.language) rows.push({ label: t('bookDetail.language'), value: b.language });
+		if (b.language) rows.push({ label: t('bookDetail.language'), value: languageLabel(b.language) });
 		if (b.isbn13 || b.isbn10) rows.push({ label: 'ISBN', value: (b.isbn13 || b.isbn10) as string, mono: true });
 		if (b.asin) rows.push({ label: 'ASIN', value: b.asin, mono: true });
 		if (b.purchasePrice !== null && b.purchasePrice !== undefined) {
@@ -145,22 +146,6 @@
 		if (diffHours < 24) return t('bookDetail.hoursAgo', { count: diffHours });
 		if (diffDays < 7) return t('bookDetail.daysAgo', { count: diffDays });
 		return formatDate(dateStr, 'long', currentLocale());
-	}
-
-	// Contributor roles are fixed ids ('Translator'); anything else shows as stored
-	const ROLE_KEYS: Record<string, MessageKey> = {
-		'Author': 'bookDetail.roleAuthor',
-		'Co-Author': 'bookDetail.roleCoAuthor',
-		'Editor': 'bookDetail.roleEditor',
-		'Translator': 'bookDetail.roleTranslator',
-		'Illustrator': 'bookDetail.roleIllustrator',
-		'Contributor': 'bookDetail.roleContributor',
-		'Foreword By': 'bookDetail.roleForeword',
-		'Afterword By': 'bookDetail.roleAfterword'
-	};
-	function roleLabel(role: string): string {
-		const key = ROLE_KEYS[role];
-		return key ? t(key) : role;
 	}
 
 	let showDeleteConfirm = $state(false);

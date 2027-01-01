@@ -2,6 +2,7 @@
 	import { X, Search, Loader2, Check, ExternalLink, Star, Book, Database } from '@lucide/svelte';
 	import { fade, scale } from 'svelte/transition';
 	import { pushLayer } from '#lib/utils/layers.ts';
+	import { t, tp, currentLocale, type MessageKey } from '#lib/i18n/index.ts';
 
 	interface MetadataResult {
 		provider: string;
@@ -80,22 +81,28 @@
 		audible: '#FF9900'
 	};
 
-	const fieldLabels: Record<string, string> = {
-		title: 'Title',
-		authors: 'Authors',
-		narrators: 'Narrator',
-		summary: 'Summary/Description',
-		coverUrl: 'Cover Image',
-		isbn13: 'ISBN-13',
-		isbn10: 'ISBN-10',
-		publisher: 'Publisher',
-		publishYear: 'Publish Year',
-		pageCount: 'Page Count',
-		language: 'Language',
-		genres: 'Genres',
-		seriesName: 'Series',
-		rating: 'Rating'
+	// Fields that can be applied, in display order, with their label keys
+	const fieldLabels: Record<string, MessageKey> = {
+		title: 'metadataSearch.fieldTitle',
+		authors: 'metadataSearch.fieldAuthors',
+		narrators: 'metadataSearch.fieldNarrator',
+		summary: 'metadataSearch.fieldSummary',
+		coverUrl: 'metadataSearch.fieldCover',
+		isbn13: 'metadataSearch.fieldIsbn13',
+		isbn10: 'metadataSearch.fieldIsbn10',
+		publisher: 'metadataSearch.fieldPublisher',
+		publishYear: 'metadataSearch.fieldPublishYear',
+		pageCount: 'metadataSearch.fieldPageCount',
+		language: 'metadataSearch.fieldLanguage',
+		genres: 'metadataSearch.fieldGenres',
+		seriesName: 'metadataSearch.fieldSeries',
+		rating: 'metadataSearch.fieldRating'
 	};
+
+	/** One decimal, with the interface language's decimal separator */
+	function formatRating(value: number): string {
+		return value.toLocaleString(currentLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+	}
 
 	// Reset when modal opens
 	$effect(() => {
@@ -112,7 +119,7 @@
 
 	async function handleSearch() {
 		if (!searchTitle.trim() && !searchAuthor.trim() && !searchIsbn.trim()) {
-			searchError = 'Enter a title, author, or ISBN to search';
+			searchError = t('metadataSearch.enterCriteria');
 			return;
 		}
 
@@ -136,7 +143,7 @@
 			const res = await fetch(`/api/metadata/search?${params}`);
 			if (!res.ok) {
 				const err = await res.json();
-				throw new Error(err.message || 'Search failed');
+				throw new Error(err.message || t('metadataSearch.searchFailed'));
 			}
 
 			const data = await res.json();
@@ -157,7 +164,7 @@
 				selectedProvider = providersWithResults[0];
 			}
 		} catch (err) {
-			searchError = err instanceof Error ? err.message : 'Search failed';
+			searchError = err instanceof Error ? err.message : t('metadataSearch.searchFailed');
 		} finally {
 			isSearching = false;
 		}
@@ -219,7 +226,7 @@
 			// Only the first non-blank narrator is saved (books hold one), so say so rather than list them all
 			const names = (result.narrators ?? []).map((n) => n.trim()).filter((n) => n);
 			if (names.length === 0) return undefined;
-			return names.length > 1 ? `${names[0]} (first of ${names.length})` : names[0];
+			return names.length > 1 ? t('metadataSearch.firstOf', { name: names[0], count: names.length }) : names[0];
 		}
 		const value = result[field as keyof MetadataResult];
 		if (value === undefined || value === null) return undefined;
@@ -248,13 +255,13 @@
 			<div class="flex items-center justify-between px-6 py-4 border-b" style="border-color: var(--border-color);">
 				<div class="flex items-center gap-3">
 					<Database class="w-5 h-5" style="color: var(--accent);" />
-					<h2 id="{uid}-title" class="text-xl font-semibold" style="color: var(--text-primary);">Search Book Metadata</h2>
+					<h2 id="{uid}-title" class="text-xl font-semibold" style="color: var(--text-primary);">{t('metadataSearch.heading')}</h2>
 				</div>
 				<button
 					type="button"
 					class="p-2 rounded-lg transition-colors hover:bg-black/10"
 					style="color: var(--text-muted);"
-					aria-label="Close"
+					aria-label={t('common.close')}
 					onclick={onClose}
 				>
 					<X class="w-5 h-5" />
@@ -270,24 +277,24 @@
 						<div class="space-y-3">
 							<div class="grid grid-cols-2 gap-3">
 								<div>
-									<label for="{uid}-title" class="block text-xs font-medium mb-1" style="color: var(--text-muted);">Title</label>
+									<label for="{uid}-search-title" class="block text-xs font-medium mb-1" style="color: var(--text-muted);">{t('metadataSearch.title')}</label>
 									<input
-										id="{uid}-title"
+										id="{uid}-search-title"
 										type="text"
 										bind:value={searchTitle}
-										placeholder="Book title..."
+										placeholder={t('metadataSearch.titlePlaceholder')}
 										class="w-full px-3 py-2 rounded-lg text-sm"
 										style="background-color: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-primary);"
 										onkeydown={(e) => e.key === 'Enter' && handleSearch()}
 									/>
 								</div>
 								<div>
-									<label for="{uid}-author" class="block text-xs font-medium mb-1" style="color: var(--text-muted);">Author</label>
+									<label for="{uid}-author" class="block text-xs font-medium mb-1" style="color: var(--text-muted);">{t('metadataSearch.author')}</label>
 									<input
 										id="{uid}-author"
 										type="text"
 										bind:value={searchAuthor}
-										placeholder="Author name..."
+										placeholder={t('metadataSearch.authorPlaceholder')}
 										class="w-full px-3 py-2 rounded-lg text-sm"
 										style="background-color: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-primary);"
 										onkeydown={(e) => e.key === 'Enter' && handleSearch()}
@@ -296,12 +303,12 @@
 							</div>
 							<div class="flex gap-3">
 								<div class="flex-1">
-									<label for="{uid}-isbn" class="block text-xs font-medium mb-1" style="color: var(--text-muted);">ISBN</label>
+									<label for="{uid}-isbn" class="block text-xs font-medium mb-1" style="color: var(--text-muted);">{t('metadataSearch.isbn')}</label>
 									<input
 										id="{uid}-isbn"
 										type="text"
 										bind:value={searchIsbn}
-										placeholder="ISBN-10 or ISBN-13..."
+										placeholder={t('metadataSearch.isbnPlaceholder')}
 										class="w-full px-3 py-2 rounded-lg text-sm font-mono"
 										style="background-color: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-primary);"
 										onkeydown={(e) => e.key === 'Enter' && handleSearch()}
@@ -320,7 +327,7 @@
 										{:else}
 											<Search class="w-4 h-4" />
 										{/if}
-										Search
+										{t('common.search')}
 									</button>
 								</div>
 							</div>
@@ -359,14 +366,14 @@
 							<div class="flex items-center justify-center h-full">
 								<div class="text-center">
 									<Loader2 class="w-8 h-8 animate-spin mx-auto mb-2" style="color: var(--accent);" />
-									<p class="text-sm" style="color: var(--text-muted);">Searching providers...</p>
+									<p class="text-sm" style="color: var(--text-muted);">{t('metadataSearch.searching')}</p>
 								</div>
 							</div>
 						{:else if Object.keys(results).length === 0}
 							<div class="flex items-center justify-center h-full">
 								<div class="text-center">
 									<Search class="w-8 h-8 mx-auto mb-2" style="color: var(--text-muted);" />
-									<p class="text-sm" style="color: var(--text-muted);">Enter search criteria above</p>
+									<p class="text-sm" style="color: var(--text-muted);">{t('metadataSearch.emptyHint')}</p>
 								</div>
 							</div>
 						{:else if selectedProvider && results[selectedProvider]}
@@ -400,7 +407,7 @@
 										<!-- Info -->
 										<div class="flex-1 min-w-0">
 											<p class="font-medium text-sm truncate" style="color: var(--text-primary);">
-												{result.title || 'Untitled'}
+												{result.title || t('metadataSearch.untitled')}
 											</p>
 											{#if result.authors?.length}
 												<p class="text-xs truncate" style="color: var(--text-muted);">
@@ -414,7 +421,7 @@
 												{#if result.rating && typeof result.rating === 'number'}
 													<span class="text-xs flex items-center gap-0.5" style="color: #fbbf24;">
 														<Star class="w-3 h-3" style="fill: currentColor;" />
-														{result.rating.toFixed(1)}
+														{formatRating(result.rating)}
 													</span>
 												{/if}
 											</div>
@@ -437,7 +444,7 @@
 							<div class="flex-1 flex items-center justify-center">
 								<div class="text-center">
 									<Loader2 class="w-8 h-8 animate-spin mx-auto mb-2" style="color: var(--accent);" />
-									<p class="text-sm" style="color: var(--text-muted);">Loading details...</p>
+									<p class="text-sm" style="color: var(--text-muted);">{t('metadataSearch.loadingDetails')}</p>
 								</div>
 							</div>
 						{:else}
@@ -476,7 +483,7 @@
 										{/if}
 										{#if selectedResult.authors?.length}
 											<p class="text-sm mt-1" style="color: var(--text-muted);">
-												by {selectedResult.authors.join(', ')}
+												{t('metadataSearch.byAuthors', { authors: selectedResult.authors.join(', ') })}
 											</p>
 										{/if}
 
@@ -488,15 +495,15 @@
 											{/if}
 											{#if selectedResult.pageCount}
 												<span class="px-2 py-0.5 rounded text-xs" style="background-color: var(--bg-tertiary); color: var(--text-secondary);">
-													{selectedResult.pageCount} pages
+													{tp('common.pages', selectedResult.pageCount)}
 												</span>
 											{/if}
 											{#if selectedResult.rating && typeof selectedResult.rating === 'number'}
 												<span class="px-2 py-0.5 rounded text-xs flex items-center gap-1" style="background-color: rgba(251, 191, 36, 0.1); color: #fbbf24;">
 													<Star class="w-3 h-3" style="fill: currentColor;" />
-													{selectedResult.rating.toFixed(1)}
+													{formatRating(selectedResult.rating)}
 													{#if selectedResult.ratingCount && typeof selectedResult.ratingCount === 'number'}
-														<span style="color: var(--text-muted);">({selectedResult.ratingCount.toLocaleString()})</span>
+														<span style="color: var(--text-muted);">({selectedResult.ratingCount.toLocaleString(currentLocale())})</span>
 													{/if}
 												</span>
 											{/if}
@@ -522,9 +529,9 @@
 
 							<!-- Field Selection -->
 							<div class="flex-1 p-4 overflow-y-auto">
-								<h4 class="text-sm font-medium mb-3" style="color: var(--text-primary);">Select fields to apply:</h4>
+								<h4 class="text-sm font-medium mb-3" style="color: var(--text-primary);">{t('metadataSearch.selectFields')}</h4>
 								<div class="space-y-2">
-									{#each Object.entries(fieldLabels) as [field, label]}
+									{#each Object.entries(fieldLabels) as [field, labelKey]}
 										{@const value = getResultValue(selectedResult, field === 'summary' ? 'description' : field)}
 										{#if value}
 											<label
@@ -538,9 +545,9 @@
 													class="mt-1"
 												/>
 												<div class="flex-1 min-w-0">
-													<p class="text-sm font-medium" style="color: var(--text-primary);">{label}</p>
+													<p class="text-sm font-medium" style="color: var(--text-primary);">{t(labelKey)}</p>
 													<p class="text-xs truncate" style="color: var(--text-muted);">
-														{field === 'coverUrl' ? '(image URL)' : field === 'seriesName' && selectedResult.seriesNumber ? `${value} #${selectedResult.seriesNumber}` : value}
+														{field === 'coverUrl' ? t('metadataSearch.imageUrl') : field === 'seriesName' && selectedResult.seriesNumber ? `${value} #${selectedResult.seriesNumber}` : value}
 													</p>
 												</div>
 											</label>
@@ -554,7 +561,7 @@
 							<div class="text-center p-8">
 								<Book class="w-12 h-12 mx-auto mb-3" style="color: var(--text-muted);" />
 								<p class="text-sm" style="color: var(--text-muted);">
-									Select a result to preview and apply
+									{t('metadataSearch.selectResult')}
 								</p>
 							</div>
 						</div>
@@ -566,9 +573,9 @@
 			<div class="flex items-center justify-between px-6 py-4 border-t" style="border-color: var(--border-color);">
 				<p class="text-xs" style="color: var(--text-muted);">
 					{#if selectedResult}
-						Source: {providerNames[selectedResult.provider] || selectedResult.provider}
+						{t('metadataSearch.source', { provider: providerNames[selectedResult.provider] || selectedResult.provider })}
 					{:else}
-						Search across Google Books, Open Library, Audible, and more
+						{t('metadataSearch.footerHint')}
 					{/if}
 				</p>
 				<div class="flex gap-3">
@@ -578,7 +585,7 @@
 						style="color: var(--text-muted);"
 						onclick={onClose}
 					>
-						Cancel
+						{t('common.cancel')}
 					</button>
 					<button
 						type="button"
@@ -588,7 +595,7 @@
 						disabled={!selectedResult || selectedFields.size === 0}
 					>
 						<Check class="w-4 h-4" />
-						Apply Selected Fields
+						{t('metadataSearch.applySelected')}
 					</button>
 				</div>
 			</div>

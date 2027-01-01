@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { isReleaseDate } from '#lib/utils/date.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	/**
 	 * Released field: a year (1862), a year and month (1862-03) or a full date (1862-03-30).
@@ -23,7 +24,7 @@
 	type="text"
 	autocomplete="off"
 	maxlength="10"
-	placeholder="YYYY, YYYY-MM or YYYY-MM-DD"
+	placeholder={t('releaseDateInput.placeholder')}
 	bind:value
 	aria-invalid={invalid}
 	aria-describedby={invalid && id ? `${id}-error` : undefined}
@@ -31,5 +32,5 @@
 	style={invalid ? `${style} border-color: #dc2626;` : style}
 />
 {#if invalid}
-	<p id={id ? `${id}-error` : undefined} class="text-xs mt-1 text-red-500">Use YYYY, YYYY-MM or YYYY-MM-DD</p>
+	<p id={id ? `${id}-error` : undefined} class="text-xs mt-1 text-red-500">{t('releaseDateInput.invalid')}</p>
 {/if}
