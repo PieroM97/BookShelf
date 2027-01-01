@@ -11,6 +11,7 @@
 	import ViewToggle from '#lib/components/ui/ViewToggle.svelte';
 	import PageSizeSelect from '#lib/components/ui/PageSizeSelect.svelte';
 	import { toasts } from '#lib/stores/toast.ts';
+	import { t } from '#lib/i18n/index.ts';
 	import { BROWSE_SURFACES, applySort, nextSort, saveBrowsePrefs, type BrowseView, type SortOrder } from '#lib/utils/browse.ts';
 
 	let { data } = $props();
@@ -173,7 +174,7 @@
 		{/if}
 
 		<div class="flex flex-wrap items-center gap-2">
-			<SortSelect surface="narrators" sort={data.sort} order={data.order} label="Sort narrators by" onchange={applySortChoice} />
+			<SortSelect surface="narrators" sort={data.sort} order={data.order} label={t('narratorsList.sortBy')} onchange={applySortChoice} />
 			<ViewToggle view={viewMode} views={BROWSE_SURFACES.narrators.views} onchange={setView} />
 			<PageSizeSelect surface="narrators" limit={data.limit} onchange={setLimit} />
 		</div>

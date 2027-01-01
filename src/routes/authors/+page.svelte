@@ -11,6 +11,7 @@
 	import AuthorModal from '#lib/components/author/AuthorModal.svelte';
 	import { Search, Plus, ChevronLeft, ChevronRight, Download, Users } from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
+	import { t } from '#lib/i18n/index.ts';
 	import type { Author } from '#lib/server/db/schema.ts';
 	import { BROWSE_SURFACES, applySort, nextSort, saveBrowsePrefs, type BrowseView, type SortOrder } from '#lib/utils/browse.ts';
 
@@ -164,7 +165,7 @@
 	<!-- View, sort and page size -->
 	{#if data.total > 0}
 		<div class="flex flex-wrap items-center justify-end gap-2 mb-4">
-			<SortSelect surface="authors" sort={data.sort} order={data.order} label="Sort authors by" onchange={applySortChoice} />
+			<SortSelect surface="authors" sort={data.sort} order={data.order} label={t('authorsList.sortBy')} onchange={applySortChoice} />
 			<ViewToggle view={viewMode} views={BROWSE_SURFACES.authors.views} onchange={setView} />
 			<PageSizeSelect surface="authors" limit={data.limit} onchange={setLimit} />
 		</div>

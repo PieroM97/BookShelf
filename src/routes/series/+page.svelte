@@ -11,6 +11,7 @@
 	import SeriesModal from '#lib/components/series/SeriesModal.svelte';
 	import { Search, Plus, ChevronLeft, ChevronRight, Headphones } from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
+	import { t } from '#lib/i18n/index.ts';
 	import type { Series } from '#lib/server/db/schema.ts';
 	import { BROWSE_SURFACES, applySort, nextSort, saveBrowsePrefs, type BrowseView, type SortOrder } from '#lib/utils/browse.ts';
 
@@ -146,7 +147,7 @@
 			{/if}
 		</p>
 		<div class="toolbar-controls">
-			<SortSelect surface="series" sort={data.sort} order={data.order} label="Sort series by" onchange={applySortChoice} />
+			<SortSelect surface="series" sort={data.sort} order={data.order} label={t('seriesList.sortBy')} onchange={applySortChoice} />
 			<ViewToggle view={viewMode} views={BROWSE_SURFACES.series.views} onchange={setView} />
 			<PageSizeSelect surface="series" limit={data.limit} onchange={setLimit} />
 		</div>

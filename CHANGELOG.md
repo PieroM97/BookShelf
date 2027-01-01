@@ -7,10 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.58.0] - 2027-01-01
+
+### Added
+- **Series, authors and narrators lists in Italian** - the sort menus of the series, authors and narrators lists are labelled in the interface language, and the Audible suggestion rows on a series page (narrators, running time, book number, release date, links and the add button with its messages) follow it too.
+
+### Changed
+- The icon picker of the format dialog uses the translated "Select icon..." hint.
+
 ## [2.57.0] - 2027-01-01
 
 ### Added
-- **Book editing in Italian** - the book edit page, the **Add Book** / edit dialog, the metadata search dialog and the release date field follow the interface language, with their tabs, labels, hints, confirmations and messages. The summary of an applied metadata search ("Applied 5 of 5 fields from openlibrary") is translated too.
+- **Book editing in Italian** - the book edit page, the Add Book and edit dialog, the metadata search dialog and the release date field follow the interface language, with their tabs, labels, hints, confirmations and messages. The summary of an applied metadata search ("Applied 5 of 5 fields from openlibrary") is translated too.
 - Contributor roles and book languages are shown translated in the edit forms (the stored values stay the same), and the book page shows the language in the interface language ("Italiano").
 
 ### Fixed

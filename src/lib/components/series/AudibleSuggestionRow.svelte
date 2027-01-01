@@ -2,7 +2,8 @@
 	import { Plus, Check, ExternalLink, Loader2 } from '@lucide/svelte';
 	import { invalidateAll } from '$app/navigation';
 	import type { AudibleSuggestion } from '#lib/types/index.ts';
-	import { isPrerelease, formatReleaseTooltip } from '#lib/utils/date.ts';
+	import { isPrerelease, formatReleaseDate } from '#lib/utils/date.ts';
+	import { t, currentLocale } from '#lib/i18n/index.ts';
 	import { toasts } from '#lib/stores/toast.ts';
 
 	let {
@@ -21,7 +22,7 @@
 
 	const prerelease = $derived(isPrerelease(suggestion.releaseDate));
 	const people = $derived(
-		[suggestion.authors.join(', '), suggestion.narrators.length ? `Narrated by ${suggestion.narrators.join(', ')}` : '']
+		[suggestion.authors.join(', '), suggestion.narrators.length ? t('audibleSuggestion.narratedBy', { names: suggestion.narrators.join(', ') }) : '']
 			.filter(Boolean)
 			.join(' · ')
 	);
@@ -30,7 +31,7 @@
 		if (!min || min <= 0) return null;
 		const h = Math.floor(min / 60);
 		const m = min % 60;
-		return h > 0 ? `${h}h ${m}m` : `${m}m`;
+		return h > 0 ? t('audibleSuggestion.runtimeHours', { hours: h, minutes: m }) : t('audibleSuggestion.runtimeMinutes', { minutes: m });
 	}
 	const runtime = $derived(formatRuntime(suggestion.runtimeMin));
 
@@ -46,13 +47,13 @@
 			const body = await res.json().catch(() => null);
 			if (res.status === 201 || res.status === 200) {
 				added = body.book;
-				toasts.success(res.status === 201 ? `Added "${body.book.title}"` : `You already have "${body.book.title}"`);
+				toasts.success(t(res.status === 201 ? 'audibleSuggestion.added' : 'audibleSuggestion.alreadyHave', { title: body.book.title }));
 				await invalidateAll();
 			} else {
-				toasts.error(body?.message || 'Could not add this book');
+				toasts.error(body?.message || t('audibleSuggestion.addFailed'));
 			}
 		} catch {
-			toasts.error('Could not add this book');
+			toasts.error(t('audibleSuggestion.addFailed'));
 		} finally {
 			adding = false;
 		}
@@ -72,13 +73,13 @@
 	<div class="title-info">
 		<h3 class="book-title">
 			{#if suggestion.sequenceLabel}
-				<span class="seq-badge">Book {suggestion.sequenceLabel}</span>
+				<span class="seq-badge">{t('audibleSuggestion.bookNumber', { number: suggestion.sequenceLabel })}</span>
 			{/if}
 			{suggestion.title}{#if suggestion.subtitle}<span class="subtitle">: {suggestion.subtitle}</span>{/if}
 		</h3>
 		<div class="meta-line">
 			{#if prerelease}
-				<span class="prerelease-chip" title={formatReleaseTooltip(suggestion.releaseDate)}>Pre-release</span>
+				<span class="prerelease-chip" title={t('audibleSuggestion.releases', { date: formatReleaseDate(suggestion.releaseDate, currentLocale()) })}>{t('audibleSuggestion.preRelease')}</span>
 			{/if}
 			{#if people}
 				<span class="book-author">{people}</span>
@@ -94,15 +95,15 @@
 			target="_blank"
 			rel="noopener noreferrer"
 			class="audible-link"
-			title="Open on Audible"
-			aria-label="Open {suggestion.title} on Audible"
+			title={t('audibleSuggestion.openOnAudible')}
+			aria-label={t('audibleSuggestion.openTitleOnAudible', { title: suggestion.title })}
 		>
 			<ExternalLink class="w-4 h-4" />
 		</a>
 		{#if added}
-			<a href="/books/{added.id}" class="added-link" title="Open the book">
+			<a href="/books/{added.id}" class="added-link" title={t('audibleSuggestion.openBook')}>
 				<Check class="w-4 h-4" />
-				Added
+				{t('audibleSuggestion.addedLabel')}
 			</a>
 		{:else if canAdd}
 			<button
@@ -110,8 +111,8 @@
 				class="add-btn"
 				onclick={add}
 				disabled={adding}
-				title="Add to my library"
-				aria-label="Add {suggestion.title} to my library"
+				title={t('audibleSuggestion.addToLibrary')}
+				aria-label={t('audibleSuggestion.addTitleToLibrary', { title: suggestion.title })}
 			>
 				{#if adding}
 					<Loader2 class="w-4 h-4 animate-spin" />

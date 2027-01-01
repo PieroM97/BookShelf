@@ -249,14 +249,6 @@ export function isPrerelease(releaseDate: string | null | undefined): boolean {
 }
 
 /**
- * Tooltip for the pre-release banner, e.g. "Releases Nov 17, 2026"
- */
-export function formatReleaseTooltip(releaseDate: string | null | undefined): string {
-	if (!releaseDate) return '';
-	return `Releases ${formatReleaseDate(releaseDate)}`;
-}
-
-/**
  * Release date as shown in the pre-release tooltip, e.g. "Nov 17, 2026" ("17 nov 2026" in 'it')
  */
 export function formatReleaseDate(releaseDate: string | null | undefined, locale: string = 'en-US'): string {

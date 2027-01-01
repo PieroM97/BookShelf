@@ -262,7 +262,7 @@
 			<div class="grid grid-cols-2 gap-4">
 				<div>
 					<span class="label">Icon</span>
-					<IconPicker icons={FORMAT_ICONS} bind:value={icon} placeholder="Select icon..." />
+					<IconPicker icons={FORMAT_ICONS} bind:value={icon} />
 				</div>
 
 				<div>
