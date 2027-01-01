@@ -134,7 +134,12 @@ export async function getRuleBasedRecommendations(userId: number): Promise<RuleB
 			.limit(3);
 
 		if (unreadBooks.length > 0) {
-			const progress = sp.totalBooks != null ? `${sp.readCount}/${sp.totalBooks} read` : `${sp.readCount} read`;
+			// The total only while it is still ahead: an extra book (a #0 prequel, a #2.5 novella) would
+			// otherwise read "3/3" or "4/3"
+			const progress =
+				sp.totalBooks != null && sp.readCount < sp.totalBooks
+					? `${sp.readCount}/${sp.totalBooks} read`
+					: `${sp.readCount} read`;
 			recommendations.push({
 				type: 'series',
 				title: 'Continue Your Series',

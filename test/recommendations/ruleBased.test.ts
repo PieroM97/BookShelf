@@ -65,6 +65,19 @@ describe('rule-based recommendations: series', () => {
 		expect(sec?.books.map((b) => [b.title, b.bookNum])).toEqual([['S2', 2]]);
 	});
 
+	it('series: once as many books as numBooks are read, the subtitle drops the total (no "3/3" or "4/3")', async () => {
+		const u = await newUser();
+		const s = await createSeries('Trio', 3);
+		const read = [];
+		for (const num of [1, 2, 3]) read.push(await addBook({ title: `T${num}`, ownerId: u, series: [{ id: s, bookNum: num }] }));
+		await addBook({ title: 'T0', ownerId: u, series: [{ id: s, bookNum: 0 }] });
+		await addBook({ title: 'T2.5', ownerId: u, series: [{ id: s, bookNum: 2.5 }] });
+		for (const id of read) await setState(u, id, { status: 'READ' });
+
+		const recs = await getRuleBasedRecommendations(u);
+		expect(section(recs, 'series', 'Trio (3 read)')?.books.map((b) => b.title)).toEqual(['T0', 'T2.5']);
+	});
+
 	it('series: a series without numBooks still appears', async () => {
 		const u = await newUser();
 		const s = await createSeries('Series N');
