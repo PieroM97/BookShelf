@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.70.0] - 2027-01-01
+
+### Changed
+- **Same author, other spelling** - an author written without accents, in capitals, with initials spaced differently or surname first ("Emile Zola", "Canfora Luciano", "Horine, Greg", "J. K. Rowling") is now recognised as the author already in the library instead of becoming a second one. BookDrop, the ebook, Audible and CSV imports, books added from recommendations and applying fetched metadata all reuse the existing author. A name with an extra middle name ("Lev Nikolaevič Tolstoj") still counts as a different author.
+- **Data Cleanup** - the duplicate authors list also finds these pairs, so the ones already in the library can be merged.
+
 ## [2.69.0] - 2027-01-01
 
 ### Added

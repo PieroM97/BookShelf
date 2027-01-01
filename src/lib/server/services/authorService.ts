@@ -7,7 +7,8 @@ import { reachableBookCond, reachableEntityCond, canReachEntity, type Viewer } f
 import { repointAndConcatEntityNotes } from './entityNotesService';
 import type { BookCardData } from '#lib/types/index.ts';
 import { dateInAppTz } from '#lib/server/utils/appTime.ts';
-import { duplicateNameKey } from '#lib/server/utils/nameNormalization.ts';
+import { personNameKey } from '#lib/server/utils/nameNormalization.ts';
+import type { Executor } from '#lib/server/db/tx.ts';
 import { nudgeEnrichment } from './enrichmentService';
 import { externalLink } from '#lib/utils/externalLink.ts';
 
@@ -465,16 +466,42 @@ export async function createAuthor(data: AuthorWrite): Promise<AuthorRow> {
 }
 
 /**
- * Author id for a name, matched by the duplicate name key so 'J.N. Chaney' reuses 'J. N. Chaney'
- * (lowest id wins, like the Audiobookshelf create path); creates the author when none matches.
+ * The author whose name is the same person's name (personNameKey: accents, case, punctuation,
+ * initials and surname-first ignored); lowest id wins. Synchronous, so it also runs inside a transaction.
+ */
+export function findAuthorByNameSync(ex: Executor, name: string): { id: number; name: string } | undefined {
+	const key = personNameKey(name);
+	if (!key) return undefined;
+	return ex
+		.select({ id: authors.id, name: authors.name })
+		.from(authors)
+		.orderBy(asc(authors.id))
+		.all()
+		.find((r) => personNameKey(r.name ?? '') === key);
+}
+
+/**
+ * Author id for a name: the same person already there (findAuthorByNameSync), else a new author.
+ * Empty name returns null. Synchronous, for the import paths that write a book in one transaction.
+ */
+export function findOrCreateAuthorSync(ex: Executor, name: string): number | null {
+	const trimmed = name.trim();
+	if (!personNameKey(trimmed)) return null;
+	const existing = findAuthorByNameSync(ex, trimmed);
+	if (existing) return existing.id;
+	const now = new Date().toISOString();
+	return ex.insert(authors).values({ name: trimmed, createdAt: now, updatedAt: now }).returning({ id: authors.id }).get().id;
+}
+
+/**
+ * Author id for a name, matched by person name so 'J.N. Chaney' reuses 'J. N. Chaney' and
+ * 'Canfora Luciano' reuses 'Luciano Canfora' (lowest id wins); creates the author when none matches.
  * Empty name returns null.
  */
 export async function findOrCreateAuthorByName(name: string): Promise<number | null> {
 	const trimmed = name.trim();
-	const key = duplicateNameKey(trimmed);
-	if (!key) return null;
-	const rows = await db.select({ id: authors.id, name: authors.name }).from(authors).orderBy(asc(authors.id));
-	const existing = rows.find((r) => duplicateNameKey(r.name ?? '') === key);
+	if (!personNameKey(trimmed)) return null;
+	const existing = findAuthorByNameSync(db, trimmed);
 	if (existing) return existing.id;
 	const created = await createAuthor({ name: trimmed });
 	return created.id;
@@ -568,7 +595,7 @@ export async function findDuplicateAuthors(): Promise<
 	const { getIgnoredPairs } = await import('./ignoredDuplicatesService');
 	const ignoredPairs = await getIgnoredPairs('author');
 
-	// Get all authors with similar names (case-insensitive)
+	// Every author, grouped below by person name (accents, case, initials and name order ignored)
 	const allAuthors = await db
 		.select({
 			id: authors.id,
@@ -579,11 +606,11 @@ export async function findDuplicateAuthors(): Promise<
 		.from(authors)
 		.orderBy(authors.name);
 
-	// Group by normalized name
+	// Group by person name key
 	const groups = new Map<string, Array<{ id: number; name: string; bookCount: number }>>();
 
 	for (const author of allAuthors) {
-		const normalized = duplicateNameKey(author.name);
+		const normalized = personNameKey(author.name);
 
 		if (!groups.has(normalized)) {
 			groups.set(normalized, []);

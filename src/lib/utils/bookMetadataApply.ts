@@ -3,7 +3,7 @@
 // Callers pass in what the book already has plus the picker lists, and get back the values to apply,
 // the relations to append, the refreshed lists and the toast to show.
 
-import { findByNameKey } from '#lib/utils/nameNormalization.ts';
+import { findByNameKey, personNameKey } from '#lib/utils/nameNormalization.ts';
 import { t, type MessageKey } from '#lib/i18n/index.ts';
 
 export interface MetadataResult {
@@ -63,9 +63,10 @@ export async function refreshOptionLists(lists: OptionListsRef): Promise<boolean
 	}
 }
 
-// Author names compare equal across case and punctuation spacing ("J. N. Chaney" == "J.N. Chaney")
+// Author names compare as the same person across case, accents, punctuation, initials spacing and
+// surname-first order ("J. N. Chaney" == "J.N. Chaney", "Émile Zola" == "Zola, Emile"): see personNameKey
 export function normAuthorName(name: string): string {
-	return name.toLowerCase().replace(/[.,]/g, ' ').replace(/\s+/g, ' ').trim();
+	return personNameKey(name);
 }
 
 // Create an entity during metadata apply. The pick lists can miss existing entities (e.g. bookless ones),
@@ -247,10 +248,10 @@ export async function applyMetadataResult(
 						if (!name) continue;
 
 						// Check if the book already has this author
-						if (authors.some(a => a.name.toLowerCase() === name.toLowerCase())) continue;
+						if (authors.some(a => normAuthorName(a.name) === normAuthorName(name))) continue;
 
 						// Check if author exists in available list
-						let existing = lists.current.authors.find(a => a.name.toLowerCase() === name.toLowerCase());
+						let existing = lists.current.authors.find(a => normAuthorName(a.name) === normAuthorName(name));
 
 						if (!existing) {
 							// Create new author
@@ -258,13 +259,12 @@ export async function applyMetadataResult(
 								lists,
 								'/api/authors',
 								{ name },
-								() => lists.current.authors.find(a => a.name.toLowerCase() === name.toLowerCase()),
+								() => lists.current.authors.find(a => normAuthorName(a.name) === normAuthorName(name)),
 								(created) => {
 									const entry = { id: created.id, name: created.name };
 									lists.current.authors = [...lists.current.authors, entry];
 									return entry;
-								},
-								() => lists.current.authors.find(a => normAuthorName(a.name) === normAuthorName(name))
+								}
 							);
 						}
 						// The normalized relookup can resolve to an author the book already has

@@ -1,10 +1,11 @@
-import { db, bookdropQueue, bookdropSettings, books, authors, bookAuthors, formats, statuses } from '#lib/server/db/index.ts';
+import { db, bookdropQueue, bookdropSettings, books, bookAuthors, formats, statuses } from '#lib/server/db/index.ts';
 import { eq, and, desc, asc, isNull, sql } from 'drizzle-orm';
 import { extractEbookMetadata, saveCoverImage, saveEbookFile, type EbookMetadata } from './ebookMetadataService';
 import { rememberEbookHashSync } from './ebookHashService';
 import { writePersonalSync } from './personalState';
 import { removeOrphanedBookFiles } from './bookFiles';
 import { getDefaultOwnerId } from './statusService';
+import { findOrCreateAuthorSync } from './authorService';
 import { createHash } from 'crypto';
 import { unlink, rename, mkdir, stat } from 'fs/promises';
 import { existsSync, createReadStream } from 'fs';
@@ -326,14 +327,8 @@ export async function importQueueItem(
 		// Every row of the import in one transaction: the author, the book, its hash, the
 		// importer's row, the author link and the queue status land together or not at all
 		const bookId = db.transaction((tx) => {
-			// Find or create author
-			let authorId: number | null = null;
-			if (authorName) {
-				const existingAuthor = tx.select({ id: authors.id }).from(authors).where(eq(authors.name, authorName)).limit(1).get();
-				authorId = existingAuthor
-					? existingAuthor.id
-					: tx.insert(authors).values({ name: authorName, createdAt: now, updatedAt: now }).returning({ id: authors.id }).get().id;
-			}
+			// The same person already there (accents, initials, surname first ignored), else a new author
+			const authorId = authorName ? findOrCreateAuthorSync(tx, authorName) : null;
 
 			// The picked or default format, else the one named after the extension
 			let formatId = pickedFormatId;

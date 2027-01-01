@@ -20,6 +20,7 @@ import { db, books, authors, series, narrators, statuses, formats, genres } from
 import { eq, asc, like } from 'drizzle-orm';
 import { hasPermission, Permission } from '#lib/server/services/permissionService.ts';
 import { createBook } from '#lib/server/services/bookService.ts';
+import { findOrCreateAuthorSync } from '#lib/server/services/authorService.ts';
 
 // Temporary storage for parsed import data (in production, use session or redis)
 const importSessions = new Map<string, { parsedBooks: ParsedBook[]; timestamp: number }>();
@@ -283,24 +284,9 @@ export const PUT: RequestHandler = async ({ request, locals }) => {
 				if (authorCache.has(authorKey)) {
 					authorId = authorCache.get(authorKey)!;
 				} else {
-					// Check if author exists
-					const existing = await db.select({ id: authors.id })
-						.from(authors)
-						.where(like(authors.name, book.author))
-						.limit(1);
-
-					if (existing.length > 0) {
-						authorId = existing[0].id;
-					} else {
-						// Create new author
-						const [newAuthor] = await db.insert(authors).values({
-							name: book.author,
-							createdAt: new Date().toISOString(),
-							updatedAt: new Date().toISOString()
-						}).returning();
-						authorId = newAuthor.id;
-					}
-					authorCache.set(authorKey, authorId);
+					// The same person already there (accents, initials, surname first ignored), else a new author
+					authorId = findOrCreateAuthorSync(db, book.author);
+					if (authorId) authorCache.set(authorKey, authorId);
 				}
 			}
 

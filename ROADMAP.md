@@ -142,7 +142,7 @@ Users can optionally share their library with other users (e.g., family members 
 - [x] "What's New" changelog modal - Shows latest changes after updates (admin only)
 - [x] **Data Cleanup Tool** - Find and merge duplicate authors, series, and books
   - Admin page at `/admin/data-cleanup`
-  - Detects duplicates using normalized string matching
+  - Detects duplicates using normalized string matching; authors also match across accents, initials and surname-first order
   - Merge functionality preserves all relationships
 
 ### Medium Term

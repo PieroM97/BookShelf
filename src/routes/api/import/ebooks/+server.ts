@@ -15,8 +15,9 @@ import { writePersonalSync } from '#lib/server/services/personalState.ts';
 import { writeUpload } from '#lib/server/services/ebookService.ts';
 import { removeOrphanedBookFiles } from '#lib/server/services/bookFiles.ts';
 import { hasPermission, Permission } from '#lib/server/services/permissionService.ts';
+import { findOrCreateAuthorSync } from '#lib/server/services/authorService.ts';
 import { db } from '#lib/server/db/index.ts';
-import { books, authors, bookAuthors, formats, statuses, genres, series, bookSeries } from '#lib/server/db/schema.ts';
+import { books, bookAuthors, formats, statuses, genres, series, bookSeries } from '#lib/server/db/schema.ts';
 import { eq, like } from 'drizzle-orm';
 
 // Store pending imports in memory (in production, use Redis or similar)
@@ -237,10 +238,9 @@ export const PUT: RequestHandler = async ({ request, locals }) => {
 				for (const authorName of authorNames) {
 					if (!authorName) continue;
 
-					const existingAuthor = tx.select().from(authors).where(like(authors.name, authorName)).get();
-					authorIds.push(existingAuthor
-						? existingAuthor.id
-						: tx.insert(authors).values({ name: authorName }).returning().get().id);
+					// The same person already there (accents, initials, surname first ignored), else a new author
+					const authorId = findOrCreateAuthorSync(tx, authorName);
+					if (authorId && !authorIds.includes(authorId)) authorIds.push(authorId);
 				}
 
 				// Create book

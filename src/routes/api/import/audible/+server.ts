@@ -11,6 +11,7 @@ import { books, authors, series, narrators, formats, statuses, genres, bookAutho
 import { eq, and, or, like, sql } from 'drizzle-orm';
 import { hasPermission, Permission } from '#lib/server/services/permissionService.ts';
 import { fuzzyMatch } from '#lib/server/services/importService.ts';
+import { findOrCreateAuthorSync } from '#lib/server/services/authorService.ts';
 
 // In-memory session storage for parsed data
 const audibleSessions = new Map<string, { books: AudibleBook[]; timestamp: number }>();
@@ -213,10 +214,8 @@ export const PUT: RequestHandler = async ({ request, locals }) => {
 				if (bookData.authorId) {
 					authorId = bookData.authorId;
 				} else if (bookData.author && bookData.author.trim()) {
-					const existingAuthor = tx.select().from(authors).where(eq(authors.name, bookData.author.trim())).get();
-					authorId = existingAuthor
-						? existingAuthor.id
-						: tx.insert(authors).values({ name: bookData.author.trim() }).returning().get().id;
+					// The same person already there (accents, initials, surname first ignored), else a new author
+					authorId = findOrCreateAuthorSync(tx, bookData.author);
 				}
 
 				// Handle series

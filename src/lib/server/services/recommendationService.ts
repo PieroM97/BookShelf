@@ -12,6 +12,7 @@ import { getStatusByKey } from './statusService';
 import { viewerBooks as vub, writePersonal } from './personalState';
 import { reachableBookCond } from './libraryShareService';
 import { primaryJunctionOrder } from './bookService';
+import { findOrCreateAuthorSync } from './authorService';
 
 /**
  * Everything here is one viewer's: taste comes from their own user_books rows (status, rating),
@@ -337,25 +338,8 @@ export async function addRecommendationToLibrary(data: {
 		// Find or create author
 		let authorId: number | null = null;
 		if (data.author) {
-			const existingAuthor = await db
-				.select({ id: authors.id })
-				.from(authors)
-				.where(sql`LOWER(${authors.name}) = LOWER(${data.author})`)
-				.limit(1);
-
-			if (existingAuthor.length > 0) {
-				authorId = existingAuthor[0].id;
-			} else {
-				const [newAuthor] = await db
-					.insert(authors)
-					.values({
-						name: data.author,
-						createdAt: new Date().toISOString(),
-						updatedAt: new Date().toISOString()
-					})
-					.returning({ id: authors.id });
-				authorId = newAuthor.id;
-			}
+			// The same person already there (accents, initials, surname first ignored), else a new author
+			authorId = findOrCreateAuthorSync(db, data.author);
 		}
 
 		// Find genre if provided
