@@ -41,6 +41,18 @@ The **Lookup** button works the same on the Add Book window, the edit page, the 
 
 Audible results can also fill the **narrator** (the first listed narrator, marked "first of N" when there are several). A provider's rating is saved as the book's community rating; your own star rating is never overwritten.
 
+### Changing a Cover
+
+The quickest way is to paste it:
+
+1. Copy an image (right-click it in your browser and choose **Copy Image**), or copy a link to an image
+2. Open the book's page and press **Ctrl+V** (**⌘V** on a Mac), anywhere outside a text field
+3. The cover is replaced and saved at once; the "Cover updated" notice has an **Undo** button that brings the previous cover back
+
+On the edit page the same paste changes the preview, and the new cover is kept when you click **Save**. The **Cover** tab there still takes an image URL to download.
+
+Pasting works for anyone who can edit the book. JPG, PNG, GIF and WebP images up to 10 MB are accepted. Phones have no paste shortcut, so use the **Cover** tab there.
+
 ### BookDrop Auto-Import
 
 Drop ebook files into a folder and have them queued for import:

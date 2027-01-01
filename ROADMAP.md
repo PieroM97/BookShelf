@@ -12,7 +12,7 @@ This document outlines planned features, improvements, and future direction for 
 - [x] Reading status tracking with DNF support
 - [x] Reading goals and challenges
 - [x] Statistics and analytics dashboard
-- [x] Cover image handling (upload, auto-download)
+- [x] Cover image handling (upload, paste, auto-download)
 
 ### User System
 - [x] Multi-user authentication
