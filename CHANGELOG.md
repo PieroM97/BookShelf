@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.75.1] - 2027-01-01
+
+### Changed
+- **One "You might also like" strip** - on a book's page, the Hardcover suggestions no longer have a strip of their own: they follow your own books in *You might also like*, marked *Not in your library*, with the same **+** button.
+
 ## [2.75.0] - 2027-01-01
 
 ### Added

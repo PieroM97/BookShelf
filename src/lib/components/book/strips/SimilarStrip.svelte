@@ -1,17 +1,24 @@
 <script lang="ts">
 	import { Plus, Loader2 } from '@lucide/svelte';
-	import type { HardcoverSuggestion } from '#lib/types/index.ts';
+	import type { HardcoverSuggestion, StripBook } from '#lib/types/index.ts';
 	import { toasts } from '#lib/stores/toast.ts';
 	import StripCard from './StripCard.svelte';
 	import StripCover from './StripCover.svelte';
 	import { t } from '#lib/i18n/index.ts';
 
+	/**
+	 * "You might also like": books like this one the viewer can open, then Hardcover books they
+	 * don't have yet (ghost covers with +), appended when they arrive so the row never reshuffles.
+	 */
 	let {
 		bookId,
+		books,
 		canAdd = false
 	}: {
 		bookId: number;
-		/** ADD_BOOKS: shows + on each suggestion */
+		/** Reachable books sharing the genre or tags */
+		books: StripBook[];
+		/** ADD_BOOKS: shows + on each Hardcover suggestion */
 		canAdd?: boolean;
 	} = $props();
 
@@ -28,7 +35,7 @@
 			.then((list: HardcoverSuggestion[]) => {
 				if (current && Array.isArray(list)) items = list;
 			})
-			.catch(() => undefined); // no strip on any failure
+			.catch(() => undefined); // library books only on any failure
 		return () => {
 			current = false;
 		};
@@ -58,8 +65,18 @@
 	}
 </script>
 
-{#if items.length > 0}
-	<StripCard title={t('strips.hardcoverTitle')}>
+{#if books.length > 0 || items.length > 0}
+	<StripCard title={t('bookDetail.youMightAlsoLike')}>
+		{#each books as book (book.id)}
+			<StripCover
+				href="/books/{book.id}"
+				cover={book.coverImageUrl}
+				title={book.title}
+				subtitle={book.authorName}
+				status={book.status}
+				dim={book.isDone}
+			/>
+		{/each}
 		{#each items as s (s.hardcoverId)}
 			<StripCover href={s.url} external ghost cover={s.coverUrl} title={s.title} subtitle={s.authors[0] ?? null}>
 				{#snippet action()}
