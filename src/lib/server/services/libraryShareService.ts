@@ -452,6 +452,26 @@ export async function canEditBookCatalog(user: { id: number; role: string | null
 }
 
 /**
+ * The ids among `bookIds` whose catalog fields this user can change (see canEditBookCatalog), for
+ * lists that offer inline genre and format edits
+ */
+export async function catalogEditableBookIds(
+	user: { id: number; role: string | null } | null | undefined,
+	bookIds: number[]
+): Promise<number[]> {
+	if (!user || bookIds.length === 0) return [];
+	const rows = await db
+		.select({ id: books.id, libraryType: books.libraryType })
+		.from(books)
+		.where(inArray(books.id, bookIds));
+	const editable = new Set<number>();
+	for (const book of rows) {
+		if (await canEditBookCatalog(user, book)) editable.add(book.id);
+	}
+	return bookIds.filter((id) => editable.has(id));
+}
+
+/**
  * What a delete by this user does to a book: 'delete' removes the book for everyone, 'remove'
  * takes a public book out of the user's own library only, 'deny' leaves it alone. Public books
  * are deleted by the catalog managers and removed by anyone holding them; a personal book needs

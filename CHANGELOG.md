@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.71.0] - 2027-01-01
+
+### Added
+- **Edit from the book list** - in list view (*Books*, an author's page, a series' page) the *Rating* column shows your rating as stars and takes a click to rate, and the status, format and genre badges open a menu to change them in place. Format and genre are offered only to whoever can edit the book (admins and librarians for the public library, the owner or a write share for personal books). The row still opens the book; the inline edits are off in select mode, and the public library list shows the stars read-only.
+- **Half stars** - ratings go in half-star steps wherever you rate: on the book page, in the list and in the grid's quick edit, the left half of a star gives half a star. Clicking your rating again removes it, and the keyboard works too (arrows, then Enter).
+
+### Fixed
+- **Grid quick edit** - the stars were cut off above a narrow cover; they now fit, and the overlay scrolls when it is taller than the cover.
+
 ## [2.70.0] - 2027-01-01
 
 ### Changed

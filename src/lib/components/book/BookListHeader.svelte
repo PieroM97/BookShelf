@@ -196,7 +196,7 @@
 			minmax(100px, 1fr)  /* Series */
 			90px               /* Status */
 			80px               /* Format */
-			60px               /* Rating */
+			80px               /* Rating */
 			80px               /* Genre */
 			minmax(100px, 1fr); /* Tags */
 		align-items: center;
@@ -219,7 +219,7 @@
 			minmax(100px, 1fr) /* Series */
 			90px               /* Status */
 			80px               /* Format */
-			60px               /* Rating */
+			80px               /* Rating */
 			80px               /* Genre */
 			minmax(100px, 1fr); /* Tags */
 	}
@@ -308,7 +308,7 @@
 				minmax(100px, 1fr)
 				90px
 				80px
-				60px
+				80px
 				80px;
 		}
 
@@ -319,7 +319,7 @@
 				minmax(100px, 1fr)
 				90px
 				80px
-				60px
+				80px
 				80px;
 		}
 
@@ -334,7 +334,7 @@
 				minmax(180px, 2fr)
 				minmax(80px, 1fr)
 				85px
-				60px;
+				80px;
 		}
 
 		.list-header.with-checkbox {
@@ -343,7 +343,7 @@
 				minmax(160px, 2fr)
 				minmax(80px, 1fr)
 				85px
-				60px;
+				80px;
 		}
 
 		.col-format,

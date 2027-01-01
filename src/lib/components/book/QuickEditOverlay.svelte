@@ -1,7 +1,8 @@
 <script lang="ts">
-	import { Star, Check } from '@lucide/svelte';
+	import { Check } from '@lucide/svelte';
 	import DynamicIcon from '#lib/components/ui/DynamicIcon.svelte';
-	import { t, tp } from '#lib/i18n/index.ts';
+	import StarRating from '#lib/components/ui/StarRating.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	interface Status {
 		id: number;
@@ -23,15 +24,15 @@
 		currentRating?: number | null;
 		currentStatusId?: number | null;
 		statuses: Status[];
-		onRatingChange: (bookId: number, rating: number) => Promise<void>;
+		/** null removes the rating (clicking the current one again) */
+		onRatingChange: (bookId: number, rating: number | null) => Promise<void>;
 		onStatusChange: (bookId: number, statusId: number) => Promise<void>;
 		onClose: () => void;
 	} = $props();
 
 	let saving = $state(false);
-	let hoverRating = $state<number | null>(null);
 
-	async function handleRating(rating: number) {
+	async function handleRating(rating: number | null) {
 		if (saving) return;
 		saving = true;
 		try {
@@ -63,7 +64,8 @@
 </script>
 
 <div
-	class="absolute inset-0 bg-black/80 flex flex-col justify-center items-center p-2 z-10 rounded-t-lg"
+	class="absolute inset-0 bg-black/80 flex flex-col items-center p-2 z-10 rounded-t-lg overflow-y-auto"
+	style="justify-content: safe center;"
 	onclick={handleOverlayClick}
 	onkeydown={handleKeydown}
 	role="dialog"
@@ -71,25 +73,9 @@
 	tabindex="-1"
 >
 	<!-- Star Rating -->
-	<div class="flex items-center gap-0.5 mb-3">
-		{#each [1, 2, 3, 4, 5] as star}
-			<button
-				type="button"
-				class="p-0.5 transition-transform hover:scale-110 disabled:opacity-50"
-				disabled={saving}
-				onclick={() => handleRating(star)}
-				onmouseenter={() => hoverRating = star}
-				onmouseleave={() => hoverRating = null}
-				title={tp('quickEdit.rateStars', star)}
-			>
-				<Star
-					class="w-5 h-5 transition-colors {(hoverRating !== null ? star <= hoverRating : star <= (currentRating || 0)) ? 'fill-yellow-400 text-yellow-400' : 'text-gray-400'}"
-				/>
-			</button>
-		{/each}
-		{#if currentRating}
-			<span class="text-white text-xs ml-1">{currentRating.toFixed(1)}</span>
-		{/if}
+	<!-- Sized to fit the narrowest card; the half stars already say the value -->
+	<div class="mb-3 shrink-0" style="--star-empty-color: #9ca3af;">
+		<StarRating value={currentRating} size={20} onChange={handleRating} />
 	</div>
 
 	<!-- Status Buttons -->

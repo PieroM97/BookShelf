@@ -99,7 +99,8 @@
 			});
 			if (res.ok) {
 				toasts.success(t('dashboard.fieldUpdated', { field: label }));
-				invalidateAll();
+				// Awaited: the quick-edit stars keep the new rating on screen until the data is back
+				await invalidateAll();
 				return;
 			}
 			let message: string | null = null;

@@ -25,6 +25,7 @@
 	import type { BookCardData } from '#lib/types/index.ts';
 	import { BROWSE_SURFACES, applySort, nextSort, saveBrowsePrefs, type BrowseView, type SortOrder } from '#lib/utils/browse.ts';
 	import { t, tp } from '#lib/i18n/index.ts';
+	import { quickEditBook } from '#lib/utils/bookQuickEdit.ts';
 
 	// Convert BookWithRelations to BookCardData for row/card components
 	function toBookCardData(book: BookWithRelations): BookCardData {
@@ -87,6 +88,7 @@
 	});
 
 	let totalPages = $derived(Math.ceil(data.total / data.limit));
+	let catalogEditable = $derived(new Set(data.catalogEditableIds));
 
 	let hasActiveFilters = $derived(
 		data.statusId !== undefined ||
@@ -310,7 +312,8 @@
 			});
 			if (res.ok) {
 				toasts.success(t('books.fieldUpdated', { field: label }));
-				invalidateAll();
+				// Awaited: the quick-edit stars keep the new rating on screen until the data is back
+				await invalidateAll();
 				return;
 			}
 			let message: string | null = null;
@@ -568,8 +571,13 @@
 									absBaseUrl={data.absBaseUrl ?? ''}
 									selectable={selectMode}
 									selected={$selectedBooks.has(book.id)}
+									statuses={data.options.statuses}
+									formats={data.options.formats}
+									genres={data.options.genres}
+									canEditCatalog={catalogEditable.has(book.id)}
 									onSelect={(id) => selectedBooks.toggle(id)}
 									onClick={handleRowClick}
+									onQuickEdit={quickEditBook}
 								/>
 							{/each}
 						</div>

@@ -9,7 +9,7 @@ import { getAllAuthors, getAllSeries } from '#lib/server/services/bookService.ts
 import { getSeriesSuggestions } from '#lib/server/services/audibleSuggestService.ts';
 import { hasPermission, Permission, canManageEntities, isAdmin } from '#lib/server/services/permissionService.ts';
 import { getEntityNotes } from '#lib/server/services/entityNotesService.ts';
-import { entityShareState } from '#lib/server/services/libraryShareService.ts';
+import { catalogEditableBookIds, entityShareState } from '#lib/server/services/libraryShareService.ts';
 import { db, seriesTags, tags } from '#lib/server/db/index.ts';
 import { eq, asc } from 'drizzle-orm';
 import { error } from '@sveltejs/kit';
@@ -60,6 +60,9 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		.innerJoin(tags, eq(seriesTags.tagId, tags.id))
 		.where(eq(seriesTags.seriesId, id));
 
+	// List rows offer the genre and format menus on these books only
+	const catalogEditableIds = await catalogEditableBookIds(locals.user, result.books.map((b) => b.id));
+
 	return {
 		series: result.series,
 		books: result.books,
@@ -70,6 +73,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		canAddBooks: hasPermission(locals.user ?? null, Permission.ADD_BOOKS),
 		isAdmin: isAdmin(locals.user ?? null),
 		canEdit,
+		catalogEditableIds,
 		myNotes,
 		canWriteNotes: hasPermission(locals.user ?? null, Permission.EDIT_OWN_BOOKS),
 		...share,

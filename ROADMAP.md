@@ -78,6 +78,7 @@ This document outlines planned features, improvements, and future direction for 
 - [x] **Inline Tag Editor** - Edit tags directly on detail pages without entering edit mode
 - [x] **Dynamic Date Filters** - Use "Today" as a relative date value in smart collection rules
 - [x] **Inline Rating & Status** - Edit book rating and status directly on detail page without entering edit mode
+- [x] **Inline edits in list view** - Rate in half stars and change status, format and genre from the book list
 - [x] **Enhanced Narrator System** - Narrators match author experience with tags, Wikipedia search, detail pages, and extended metadata fields
 - [x] **Inline Entity Creation** - Create authors, series, narrators, and genres directly from book add/edit forms without leaving the page
 - [x] **Bulk Edit Fixes** - Fixed bulk edit operations for series and authors in the action bar

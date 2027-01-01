@@ -44,9 +44,6 @@ export const en = {
 
 	// Rating and status
 	'bookDetail.rateThisBook': 'Rate this book',
-	'bookDetail.removeRatingHint': 'Click to remove rating',
-	'bookDetail.rateStars.one': 'Rate {count} star',
-	'bookDetail.rateStars.other': 'Rate {count} stars',
 	'bookDetail.ratedStars.one': 'Rated {count} star',
 	'bookDetail.ratedStars.other': 'Rated {count} stars',
 	'bookDetail.ratingCleared': 'Rating cleared',
@@ -271,9 +268,6 @@ export const it: Record<keyof typeof en, string> = {
 	'bookDetail.coverReplaceFailed': 'Impossibile sostituire la copertina',
 
 	'bookDetail.rateThisBook': 'Valuta questo libro',
-	'bookDetail.removeRatingHint': 'Fai clic per rimuovere la valutazione',
-	'bookDetail.rateStars.one': 'Dai {count} stella',
-	'bookDetail.rateStars.other': 'Dai {count} stelle',
 	'bookDetail.ratedStars.one': 'Valutazione: {count} stella',
 	'bookDetail.ratedStars.other': 'Valutazione: {count} stelle',
 	'bookDetail.ratingCleared': 'Valutazione rimossa',

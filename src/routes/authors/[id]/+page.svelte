@@ -36,6 +36,7 @@
 	import { t, tp, currentLocale } from '#lib/i18n/index.ts';
 	import { formatRating } from '#lib/i18n/numbers.ts';
 	import { externalLink } from '#lib/utils/externalLink.ts';
+	import { quickEditBook } from '#lib/utils/bookQuickEdit.ts';
 
 	let { data } = $props();
 
@@ -83,6 +84,7 @@
 
 	// Book IDs for selection
 	let bookIds = $derived(data.books.map(b => b.id));
+	let catalogEditable = $derived(new Set(data.catalogEditableIds));
 
 	// Selected book titles for delete modal
 	let selectedBookTitles = $derived(
@@ -632,8 +634,13 @@
 							showAuthor={false}
 							selectable={selectMode}
 							selected={$selectedBooks.has(book.id)}
+							statuses={data.options.statuses}
+							formats={data.options.formats}
+							genres={data.options.genres}
+							canEditCatalog={catalogEditable.has(book.id)}
 							onSelect={(id) => selectedBooks.toggle(id)}
 							onClick={() => openBook(book)}
+							onQuickEdit={quickEditBook}
 						/>
 					{/each}
 				</div>

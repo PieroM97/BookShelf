@@ -109,7 +109,8 @@ and discover patterns in their reading habits. Think of it as your cozy digital 
 - **Shelf view** - your books standing on shelves, with title, author and a status ribbon
 - **BookCard hover actions** - quick access to read, view details, or open menu
 - **Book detail tabs** - Details (summary, notes, what to read next, book details) and Media
-- **Quick edit overlay** - change rating and status without leaving the page
+- **Quick edit overlay** - change rating (in half stars) and status without leaving the page
+- **Edit from the list** - rate and change status, format and genre right in the list view
 - **Dark mode** with system preference detection
 - **English and Italian** interface, following the browser's language (a few pages, such as shelves, search, import and export and the reader, are still in English)
 - Responsive design for desktop and mobile

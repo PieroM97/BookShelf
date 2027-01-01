@@ -2,6 +2,7 @@ import type { PageServerLoad } from './$types';
 import { redirect } from '@sveltejs/kit';
 import { getBooks, type BookSort, getStatuses, getGenres, getFormats, getNarrators, getTags, getAllAuthors, getAllSeries } from '#lib/server/services/bookService.ts';
 import { getAbsLinkBaseUrl } from '#lib/server/services/absService.ts';
+import { catalogEditableBookIds } from '#lib/server/services/libraryShareService.ts';
 import { browseCookieName, pastEndRedirect, resolveBrowse } from '#lib/utils/browse.ts';
 
 export const load: PageServerLoad = async ({ url, locals, cookies }) => {
@@ -35,6 +36,9 @@ export const load: PageServerLoad = async ({ url, locals, cookies }) => {
 	const pastEnd = pastEndRedirect(url, { page, limit, total: booksResult.total, count: booksResult.items.length });
 	if (pastEnd) redirect(302, pastEnd);
 
+	// Rows offer the genre and format menus on these books only
+	const catalogEditableIds = await catalogEditableBookIds(locals.user, booksResult.items.map((b) => b.id));
+
 	return {
 		...booksResult,
 		search: search || '',
@@ -49,6 +53,7 @@ export const load: PageServerLoad = async ({ url, locals, cookies }) => {
 		authorId,
 		seriesId,
 		absBaseUrl,
+		catalogEditableIds,
 		isAdmin: locals.user?.role === 'admin',
 		options: {
 			statuses,

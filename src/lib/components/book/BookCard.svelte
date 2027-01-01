@@ -99,7 +99,7 @@
 		showQuickEditOverlay = true;
 	}
 
-	async function handleRatingChange(bookId: number, rating: number) {
+	async function handleRatingChange(bookId: number, rating: number | null) {
 		if (onQuickEdit) {
 			await onQuickEdit(bookId, 'rating', rating);
 		}

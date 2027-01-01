@@ -37,6 +37,8 @@
 	import { confirmDiscard, guardNavigation } from '#lib/utils/unsavedChanges.ts';
 	import { readPastedCover, storePastedCover, isTextEntryTarget, pasteShortcut } from '#lib/utils/coverPaste.ts';
 	import DynamicIcon from '#lib/components/ui/DynamicIcon.svelte';
+	import StarRating from '#lib/components/ui/StarRating.svelte';
+	import { formatRating } from '#lib/i18n/numbers.ts';
 	import LucideIcon from '#lib/components/ui/LucideIcon.svelte';
 	import InlineTagEditor from '#lib/components/tag/InlineTagEditor.svelte';
 	import MetadataSearchModal from '#lib/components/book/MetadataSearchModal.svelte';
@@ -162,9 +164,7 @@
 	// Inline rating/status state
 	let currentRating = $state(data.book.rating ?? 0);
 	let currentStatusId = $state(data.book.statusId);
-	let savingRating = $state(false);
 	let savingStatus = $state(false);
-	let hoverRating = $state(0);
 
 	// Track book ID to detect navigation between books
 	let lastBookId = $state(data.book.id);
@@ -176,7 +176,6 @@
 			// Reset all book-specific local state
 			currentRating = data.book.rating ?? 0;
 			currentStatusId = data.book.statusId;
-			hoverRating = 0;
 			activeTab = 'details';
 			editingSummary = false;
 			editingNotes = false;
@@ -187,27 +186,20 @@
 		}
 	});
 
-	// Update rating function
-	async function updateRating(newRating: number) {
-		// Allow clicking same star to remove rating
-		const ratingToSave = newRating === currentRating ? null : newRating;
-		savingRating = true;
-		try {
-			const res = await fetch(`/api/books/${data.book.id}`, {
-				method: 'PUT',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ rating: ratingToSave })
-			});
-			if (res.ok) {
-				currentRating = ratingToSave ?? 0;
-				toasts.success(ratingToSave ? tp('bookDetail.ratedStars', ratingToSave) : t('bookDetail.ratingCleared'));
-				invalidateAll();
-			} else {
-				const err = await res.json();
-				toasts.error(err.message || t('bookDetail.ratingFailed'));
-			}
-		} finally {
-			savingRating = false;
+	// Save the rating the stars picked, in half stars; null removes it
+	async function updateRating(ratingToSave: number | null) {
+		const res = await fetch(`/api/books/${data.book.id}`, {
+			method: 'PUT',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ rating: ratingToSave })
+		});
+		if (res.ok) {
+			currentRating = ratingToSave ?? 0;
+			toasts.success(ratingToSave ? tp('bookDetail.ratedStars', ratingToSave, { count: formatRating(ratingToSave) }) : t('bookDetail.ratingCleared'));
+			invalidateAll();
+		} else {
+			const err = await res.json().catch(() => null);
+			toasts.error(err?.message || t('bookDetail.ratingFailed'));
 		}
 	}
 
@@ -811,29 +803,14 @@
 				{#if data.canAdd}
 				<!-- Inline Rating -->
 				<div class="mb-3">
-					<div
-						class="flex items-center justify-center gap-0.5 py-1.5"
-						role="group"
-						aria-label={t('bookDetail.rateThisBook')}
-					>
-						{#each [1, 2, 3, 4, 5] as star}
-							<button
-								type="button"
-								class="rating-star p-0.5 transition-transform hover:scale-110 disabled:opacity-50"
-								onclick={() => updateRating(star)}
-								onmouseenter={() => hoverRating = star}
-								onmouseleave={() => hoverRating = 0}
-								disabled={savingRating}
-								title={star === currentRating ? t('bookDetail.removeRatingHint') : tp('bookDetail.rateStars', star)}
-							>
-								<Star
-									class="w-6 h-6 transition-colors {(hoverRating >= star || (!hoverRating && currentRating >= star)) ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300 dark:text-gray-600'}"
-								/>
-							</button>
-						{/each}
-						{#if currentRating > 0}
-							<span class="ml-2 text-sm font-medium" style="color: var(--text-secondary);">{currentRating.toFixed(1)}</span>
-						{/if}
+					<div class="flex items-center justify-center py-1.5 text-base">
+						<StarRating
+							value={currentRating}
+							size={28}
+							showValue
+							label={t('bookDetail.rateThisBook')}
+							onChange={updateRating}
+						/>
 					</div>
 				</div>
 
@@ -1712,24 +1689,6 @@
 	.tab-btn.active {
 		color: var(--accent);
 		border-bottom-color: var(--accent);
-	}
-
-	/* Inline Rating Stars */
-	.rating-star {
-		background: transparent;
-		border: none;
-		cursor: pointer;
-		line-height: 1;
-	}
-
-	.rating-star:focus {
-		outline: none;
-	}
-
-	.rating-star:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
-		border-radius: 4px;
 	}
 
 	/* Status Select */

@@ -117,8 +117,6 @@ export const en = {
 
 	// Quick edit overlay
 	'quickEdit.dialogLabel': 'Quick edit book',
-	'quickEdit.rateStars.one': 'Rate {count} star',
-	'quickEdit.rateStars.other': 'Rate {count} stars',
 	'quickEdit.clickOutside': 'Click outside to close'
 } as const;
 
@@ -230,7 +228,5 @@ export const it: Record<keyof typeof en, string> = {
 	'bookCardMenu.download': 'Scarica',
 
 	'quickEdit.dialogLabel': 'Modifica rapida del libro',
-	'quickEdit.rateStars.one': 'Dai {count} stella',
-	'quickEdit.rateStars.other': 'Dai {count} stelle',
 	'quickEdit.clickOutside': 'Clicca fuori per chiudere'
 };

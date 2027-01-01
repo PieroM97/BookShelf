@@ -8,7 +8,7 @@ import { getAllGenres } from '#lib/server/services/genreService.ts';
 import { getAllAuthors, getAllSeries } from '#lib/server/services/bookService.ts';
 import { hasPermission, Permission, canManageEntities } from '#lib/server/services/permissionService.ts';
 import { getEntityNotes } from '#lib/server/services/entityNotesService.ts';
-import { entityShareState } from '#lib/server/services/libraryShareService.ts';
+import { catalogEditableBookIds, entityShareState } from '#lib/server/services/libraryShareService.ts';
 import { error } from '@sveltejs/kit';
 
 export const load: PageServerLoad = async ({ params, locals }) => {
@@ -41,6 +41,8 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	const myNotes = locals.user ? await getEntityNotes(locals.user.id, 'author', id) : null;
 	// Share to public library (and the admin un-share) counts
 	const share = await entityShareState(locals.user, 'author', id);
+	// List rows offer the genre and format menus on these books only
+	const catalogEditableIds = await catalogEditableBookIds(locals.user, result.books.map((b) => b.id));
 
 	return {
 		author: result.author,
@@ -48,6 +50,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		books: result.books,
 		series: result.series,
 		canEdit,
+		catalogEditableIds,
 		myNotes,
 		canWriteNotes: hasPermission(locals.user ?? null, Permission.EDIT_OWN_BOOKS),
 		...share,
