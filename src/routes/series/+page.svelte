@@ -109,7 +109,7 @@
 		<div class="header-actions">
 			<!-- Search -->
 			<form onsubmit={(e) => { e.preventDefault(); handleSearch(); }} class="search-form">
-				<Search class="search-icon" />
+				<Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none" style="color: var(--text-muted);" />
 				<input
 					type="text"
 					placeholder="Search series..."
@@ -244,16 +244,6 @@
 
 	.search-form {
 		position: relative;
-	}
-
-	.search-icon {
-		position: absolute;
-		left: 0.75rem;
-		top: 50%;
-		transform: translateY(-50%);
-		width: 1rem;
-		height: 1rem;
-		color: var(--text-muted);
 	}
 
 	.search-input {
