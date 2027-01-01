@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
 	import { Terminal, AlertCircle, AlertTriangle, Info, Bug, Wifi, Trash2, RefreshCw, Filter, Pause, Play } from '@lucide/svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	interface LogEntry {
 		id: string;
@@ -42,6 +43,14 @@
 		debug: '#6b7280'
 	};
 
+	const levelLabels = $derived<Record<string, string>>({
+		error: t('console.levelError'),
+		warn: t('console.levelWarning'),
+		info: t('console.levelInfo'),
+		http: 'HTTP',
+		debug: t('console.levelDebug')
+	});
+
 	async function fetchLogs() {
 		try {
 			const params = new URLSearchParams();
@@ -52,10 +61,10 @@
 			const response = await fetch(`/api/admin/logs?${params}`);
 			if (!response.ok) {
 				if (response.status === 403) {
-					throw new Error('Admin access required to view logs');
+					throw new Error(t('console.adminRequired'));
 				}
 				const errorData = await response.json().catch(() => ({}));
-				throw new Error(errorData.message || `Failed to fetch logs (${response.status})`);
+				throw new Error(errorData.message || t('console.fetchFailedStatus', { status: response.status }));
 			}
 
 			const data = await response.json();
@@ -63,24 +72,24 @@
 			stats = data.stats || { total: 0, byLevel: {} };
 			error = '';
 		} catch (e) {
-			error = e instanceof Error ? e.message : 'Failed to fetch logs';
+			error = e instanceof Error ? e.message : t('console.fetchFailed');
 		} finally {
 			isLoading = false;
 		}
 	}
 
 	async function clearLogs() {
-		if (!confirm('Are you sure you want to clear all logs?')) return;
+		if (!confirm(t('console.confirmClear'))) return;
 
 		try {
 			const response = await fetch('/api/admin/logs', { method: 'DELETE' });
 			if (!response.ok) {
-				throw new Error('Failed to clear logs');
+				throw new Error(t('console.clearFailed'));
 			}
 			logs = [];
 			stats = { total: 0, byLevel: {} };
 		} catch (e) {
-			error = e instanceof Error ? e.message : 'Failed to clear logs';
+			error = e instanceof Error ? e.message : t('console.clearFailed');
 		}
 	}
 
@@ -139,7 +148,7 @@
 </script>
 
 <svelte:head>
-	<title>Console - BookShelf Admin</title>
+	<title>{t('console.pageTitle')}</title>
 </svelte:head>
 
 <div class="max-w-7xl mx-auto px-4 py-6">
@@ -150,8 +159,8 @@
 				<Terminal class="w-5 h-5" style="color: var(--accent);" />
 			</div>
 			<div>
-				<h1 class="text-2xl font-bold" style="color: var(--text-primary);">Console</h1>
-				<p class="text-sm" style="color: var(--text-muted);">View application logs and errors</p>
+				<h1 class="text-2xl font-bold" style="color: var(--text-primary);">{t('console.title')}</h1>
+				<p class="text-sm" style="color: var(--text-muted);">{t('console.subtitle')}</p>
 			</div>
 		</div>
 
@@ -163,10 +172,10 @@
 			>
 				{#if autoRefresh}
 					<Pause class="w-4 h-4" />
-					Auto-refresh ON
+					{t('console.autoRefreshOn')}
 				{:else}
 					<Play class="w-4 h-4" />
-					Auto-refresh OFF
+					{t('console.autoRefreshOff')}
 				{/if}
 			</button>
 
@@ -176,7 +185,7 @@
 				style="background: var(--bg-tertiary); color: var(--text-primary);"
 			>
 				<RefreshCw class="w-4 h-4" />
-				Refresh
+				{t('console.refresh')}
 			</button>
 
 			<button
@@ -185,7 +194,7 @@
 				style="background: rgba(239, 68, 68, 0.1); color: #ef4444;"
 			>
 				<Trash2 class="w-4 h-4" />
-				Clear
+				{t('console.clear')}
 			</button>
 		</div>
 	</div>
@@ -194,7 +203,7 @@
 	<div class="grid grid-cols-6 gap-3 mb-6">
 		<div class="rounded-lg p-3" style="background: var(--bg-secondary);">
 			<div class="text-2xl font-bold" style="color: var(--text-primary);">{stats.total}</div>
-			<div class="text-xs" style="color: var(--text-muted);">Total</div>
+			<div class="text-xs" style="color: var(--text-muted);">{t('console.total')}</div>
 		</div>
 		{#each Object.entries(levelColors) as [level, color]}
 			<button
@@ -203,7 +212,7 @@
 				style="background: {selectedLevel === level ? color + '20' : 'var(--bg-secondary)'}; border: 2px solid {selectedLevel === level ? color : 'transparent'};"
 			>
 				<div class="text-2xl font-bold" style="color: {color};">{stats.byLevel[level] || 0}</div>
-				<div class="text-xs capitalize" style="color: var(--text-muted);">{level}</div>
+				<div class="text-xs capitalize" style="color: var(--text-muted);">{levelLabels[level]}</div>
 			</button>
 		{/each}
 	</div>
@@ -216,17 +225,17 @@
 			class="px-3 py-1.5 rounded text-sm"
 			style="background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color);"
 		>
-			<option value="">All Levels</option>
-			<option value="error">Error</option>
-			<option value="warn">Warning</option>
-			<option value="info">Info</option>
+			<option value="">{t('console.allLevels')}</option>
+			<option value="error">{t('console.levelError')}</option>
+			<option value="warn">{t('console.levelWarning')}</option>
+			<option value="info">{t('console.levelInfo')}</option>
 			<option value="http">HTTP</option>
-			<option value="debug">Debug</option>
+			<option value="debug">{t('console.levelDebug')}</option>
 		</select>
 
 		<input
 			type="text"
-			placeholder="Filter by context..."
+			placeholder={t('console.filterByContext')}
 			bind:value={selectedContext}
 			class="px-3 py-1.5 rounded text-sm flex-1"
 			style="background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color);"
@@ -238,7 +247,7 @@
 				class="text-sm px-2 py-1 rounded"
 				style="color: var(--accent);"
 			>
-				Clear filters
+				{t('console.clearFilters')}
 			</button>
 		{/if}
 	</div>
@@ -255,11 +264,11 @@
 	<div class="rounded-xl overflow-hidden" style="background: var(--bg-secondary);">
 		{#if isLoading}
 			<div class="p-8 text-center" style="color: var(--text-muted);">
-				Loading logs...
+				{t('console.loadingLogs')}
 			</div>
 		{:else if logs.length === 0}
 			<div class="p-8 text-center" style="color: var(--text-muted);">
-				No logs to display
+				{t('console.noLogs')}
 			</div>
 		{:else}
 			<div class="divide-y" style="border-color: var(--border-color);">

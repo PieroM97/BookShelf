@@ -20,6 +20,7 @@
 		User,
 		ShoppingBag
 	} from '@lucide/svelte';
+	import { t, tp } from '#lib/i18n/index.ts';
 
 	let { data } = $props();
 
@@ -36,10 +37,10 @@
 			const res = await fetch('/api/admin/diagnostics');
 			if (res.ok) {
 				health = await res.json();
-				message = { type: 'success', text: 'Diagnostics refreshed' };
+				message = { type: 'success', text: t('diagnostics.refreshed') };
 			}
 		} catch {
-			message = { type: 'error', text: 'Failed to refresh diagnostics' };
+			message = { type: 'error', text: t('diagnostics.refreshFailed') };
 		} finally {
 			loading = false;
 		}
@@ -61,15 +62,15 @@
 			if (res.ok) {
 				message = {
 					type: 'success',
-					text: `Repair complete: ${result.repaired} items fixed`
+					text: tp('diagnostics.repairComplete', result.repaired)
 				};
 				// Refresh diagnostics
 				await refreshDiagnostics();
 			} else {
-				message = { type: 'error', text: result.message || 'Repair failed' };
+				message = { type: 'error', text: result.message || t('diagnostics.repairFailed') };
 			}
 		} catch {
-			message = { type: 'error', text: 'Failed to run repair' };
+			message = { type: 'error', text: t('diagnostics.repairRunFailed') };
 		} finally {
 			repairLoading = null;
 		}
@@ -91,14 +92,14 @@
 			if (res.ok) {
 				message = {
 					type: 'success',
-					text: `All repairs complete: ${result.totalRepaired} items fixed`
+					text: tp('diagnostics.allRepairsComplete', result.totalRepaired)
 				};
 				await refreshDiagnostics();
 			} else {
-				message = { type: 'error', text: result.message || 'Repairs failed' };
+				message = { type: 'error', text: result.message || t('diagnostics.repairsFailed') };
 			}
 		} catch {
-			message = { type: 'error', text: 'Failed to run repairs' };
+			message = { type: 'error', text: t('diagnostics.repairsRunFailed') };
 		} finally {
 			repairLoading = null;
 		}
@@ -139,15 +140,15 @@
 </script>
 
 <svelte:head>
-	<title>System Diagnostics - BookShelf Admin</title>
+	<title>{t('diagnostics.pageTitle')}</title>
 </svelte:head>
 
 <div class="p-6 max-w-6xl mx-auto">
 	<!-- Header -->
 	<div class="flex items-center justify-between mb-6">
 		<div>
-			<h1 class="text-2xl font-bold" style="color: var(--text-primary);">System Diagnostics</h1>
-			<p style="color: var(--text-secondary);">Monitor system health and repair database issues</p>
+			<h1 class="text-2xl font-bold" style="color: var(--text-primary);">{t('diagnostics.title')}</h1>
+			<p style="color: var(--text-secondary);">{t('diagnostics.subtitle')}</p>
 		</div>
 
 		<div class="flex gap-3">
@@ -161,7 +162,7 @@
 				{:else}
 					<RefreshCw class="w-4 h-4" />
 				{/if}
-				Refresh
+				{t('diagnostics.refresh')}
 			</button>
 
 			{#if health.issues.length > 0}
@@ -175,7 +176,7 @@
 					{:else}
 						<Wrench class="w-4 h-4" />
 					{/if}
-					Repair All
+					{t('diagnostics.repairAll')}
 				</button>
 			{/if}
 		</div>
@@ -205,12 +206,12 @@
 					<Activity class="w-5 h-5 text-white" />
 				</div>
 				<div>
-					<h3 class="font-semibold" style="color: var(--text-primary);">System Status</h3>
+					<h3 class="font-semibold" style="color: var(--text-primary);">{t('diagnostics.systemStatus')}</h3>
 					<p class="text-sm capitalize" style="color: var(--text-secondary);">{health.status}</p>
 				</div>
 			</div>
 			<p class="text-sm" style="color: var(--text-muted);">
-				{health.issues.length === 0 ? 'No issues detected' : `${health.issues.length} issue(s) found`}
+				{health.issues.length === 0 ? t('diagnostics.noIssues') : tp('diagnostics.issuesFound', health.issues.length)}
 			</p>
 		</div>
 
@@ -221,7 +222,7 @@
 					<Database class="w-5 h-5 text-white" />
 				</div>
 				<div>
-					<h3 class="font-semibold" style="color: var(--text-primary);">Database</h3>
+					<h3 class="font-semibold" style="color: var(--text-primary);">{t('diagnostics.database')}</h3>
 					<p class="text-sm" style="color: var(--text-secondary);">{health.database.size}</p>
 				</div>
 			</div>
@@ -235,49 +236,49 @@
 					<HardDrive class="w-5 h-5 text-white" />
 				</div>
 				<div>
-					<h3 class="font-semibold" style="color: var(--text-primary);">Storage</h3>
+					<h3 class="font-semibold" style="color: var(--text-primary);">{t('diagnostics.storage')}</h3>
 					<p class="text-sm" style="color: var(--text-secondary);">
-						Covers: {health.storage.coversSize} | Ebooks: {health.storage.ebooksSize}
+						{t('diagnostics.storageSizes', { covers: health.storage.coversSize, ebooks: health.storage.ebooksSize })}
 					</p>
 				</div>
 			</div>
 			<p class="text-sm" style="color: var(--text-muted);">
-				{health.storage.coversCount} covers, {health.storage.ebooksCount} ebooks
+				{t('diagnostics.storageCounts', { covers: health.storage.coversCount, ebooks: health.storage.ebooksCount })}
 			</p>
 		</div>
 	</div>
 
 	<!-- Data Counts -->
 	<div class="card p-4 mb-6">
-		<h3 class="font-semibold mb-4" style="color: var(--text-primary);">Database Tables</h3>
+		<h3 class="font-semibold mb-4" style="color: var(--text-primary);">{t('diagnostics.databaseTables')}</h3>
 		<div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-4">
 			<div class="text-center">
 				<div class="text-2xl font-bold" style="color: var(--accent);">{health.counts.books}</div>
-				<div class="text-sm" style="color: var(--text-muted);">Books</div>
+				<div class="text-sm" style="color: var(--text-muted);">{t('diagnostics.books')}</div>
 			</div>
 			<div class="text-center">
 				<div class="text-2xl font-bold" style="color: var(--accent);">{health.counts.authors}</div>
-				<div class="text-sm" style="color: var(--text-muted);">Authors</div>
+				<div class="text-sm" style="color: var(--text-muted);">{t('diagnostics.authors')}</div>
 			</div>
 			<div class="text-center">
 				<div class="text-2xl font-bold" style="color: var(--accent);">{health.counts.series}</div>
-				<div class="text-sm" style="color: var(--text-muted);">Series</div>
+				<div class="text-sm" style="color: var(--text-muted);">{t('diagnostics.series')}</div>
 			</div>
 			<div class="text-center">
 				<div class="text-2xl font-bold" style="color: var(--accent);">{health.counts.genres}</div>
-				<div class="text-sm" style="color: var(--text-muted);">Genres</div>
+				<div class="text-sm" style="color: var(--text-muted);">{t('diagnostics.genres')}</div>
 			</div>
 			<div class="text-center">
 				<div class="text-2xl font-bold" style="color: var(--accent);">{health.counts.mediaSources}</div>
-				<div class="text-sm" style="color: var(--text-muted);">Media Sources</div>
+				<div class="text-sm" style="color: var(--text-muted);">{t('diagnostics.mediaSources')}</div>
 			</div>
 			<div class="text-center">
 				<div class="text-2xl font-bold" style="color: var(--accent);">{health.counts.users}</div>
-				<div class="text-sm" style="color: var(--text-muted);">Users</div>
+				<div class="text-sm" style="color: var(--text-muted);">{t('diagnostics.users')}</div>
 			</div>
 			<div class="text-center">
 				<div class="text-2xl font-bold" style="color: var(--accent);">{health.counts.sessions}</div>
-				<div class="text-sm" style="color: var(--text-muted);">Sessions</div>
+				<div class="text-sm" style="color: var(--text-muted);">{t('diagnostics.sessions')}</div>
 			</div>
 		</div>
 	</div>
@@ -289,22 +290,22 @@
 				<ShoppingBag class="w-5 h-5 text-white" />
 			</div>
 			<div>
-				<h3 class="font-semibold" style="color: var(--text-primary);">Media Sources</h3>
-				<p class="text-sm" style="color: var(--text-secondary);">Where books are purchased or owned</p>
+				<h3 class="font-semibold" style="color: var(--text-primary);">{t('diagnostics.mediaSources')}</h3>
+				<p class="text-sm" style="color: var(--text-secondary);">{t('diagnostics.mediaSourcesHint')}</p>
 			</div>
 		</div>
 		<div class="grid grid-cols-3 gap-4">
 			<div class="p-3 rounded-lg text-center" style="background-color: var(--bg-tertiary);">
 				<div class="text-2xl font-bold" style="color: var(--accent);">{health.counts.mediaSources}</div>
-				<div class="text-sm" style="color: var(--text-muted);">Total Sources</div>
+				<div class="text-sm" style="color: var(--text-muted);">{t('diagnostics.totalSources')}</div>
 			</div>
 			<div class="p-3 rounded-lg text-center" style="background-color: var(--bg-tertiary);">
 				<div class="text-2xl font-bold" style="color: var(--accent);">{health.counts.systemMediaSources}</div>
-				<div class="text-sm" style="color: var(--text-muted);">System Sources</div>
+				<div class="text-sm" style="color: var(--text-muted);">{t('diagnostics.systemSources')}</div>
 			</div>
 			<div class="p-3 rounded-lg text-center" style="background-color: var(--bg-tertiary);">
 				<div class="text-2xl font-bold" style="color: var(--accent);">{health.counts.userMediaSources}</div>
-				<div class="text-sm" style="color: var(--text-muted);">User Sources</div>
+				<div class="text-sm" style="color: var(--text-muted);">{t('diagnostics.userSources')}</div>
 			</div>
 		</div>
 	</div>
@@ -318,36 +319,36 @@
 					<Library class="w-5 h-5 text-white" />
 				</div>
 				<div>
-					<h3 class="font-semibold" style="color: var(--text-primary);">Total Library</h3>
-					<p class="text-sm" style="color: var(--text-secondary);">All books in the system</p>
+					<h3 class="font-semibold" style="color: var(--text-primary);">{t('diagnostics.totalLibrary')}</h3>
+					<p class="text-sm" style="color: var(--text-secondary);">{t('diagnostics.totalLibraryHint')}</p>
 				</div>
 			</div>
 			<div class="grid grid-cols-2 gap-4">
 				<div class="p-3 rounded-lg" style="background-color: var(--bg-tertiary);">
 					<div class="flex items-center gap-2 mb-1">
 						<Book class="w-4 h-4" style="color: var(--text-muted);" />
-						<span class="text-sm" style="color: var(--text-muted);">Books</span>
+						<span class="text-sm" style="color: var(--text-muted);">{t('diagnostics.books')}</span>
 					</div>
 					<div class="text-xl font-bold" style="color: var(--accent);">{health.libraryStats.total.totalBooks}</div>
 				</div>
 				<div class="p-3 rounded-lg" style="background-color: var(--bg-tertiary);">
 					<div class="flex items-center gap-2 mb-1">
 						<FileText class="w-4 h-4" style="color: var(--text-muted);" />
-						<span class="text-sm" style="color: var(--text-muted);">With Ebooks</span>
+						<span class="text-sm" style="color: var(--text-muted);">{t('diagnostics.withEbooks')}</span>
 					</div>
 					<div class="text-xl font-bold" style="color: var(--accent);">{health.libraryStats.total.booksWithEbooks}</div>
 				</div>
 				<div class="p-3 rounded-lg" style="background-color: var(--bg-tertiary);">
 					<div class="flex items-center gap-2 mb-1">
 						<User class="w-4 h-4" style="color: var(--text-muted);" />
-						<span class="text-sm" style="color: var(--text-muted);">Authors (linked)</span>
+						<span class="text-sm" style="color: var(--text-muted);">{t('diagnostics.authorsLinked')}</span>
 					</div>
 					<div class="text-xl font-bold" style="color: var(--accent);">{health.libraryStats.total.totalAuthors}</div>
 				</div>
 				<div class="p-3 rounded-lg" style="background-color: var(--bg-tertiary);">
 					<div class="flex items-center gap-2 mb-1">
 						<BookOpen class="w-4 h-4" style="color: var(--text-muted);" />
-						<span class="text-sm" style="color: var(--text-muted);">Series (linked)</span>
+						<span class="text-sm" style="color: var(--text-muted);">{t('diagnostics.seriesLinked')}</span>
 					</div>
 					<div class="text-xl font-bold" style="color: var(--accent);">{health.libraryStats.total.totalSeries}</div>
 				</div>
@@ -361,36 +362,36 @@
 					<Globe class="w-5 h-5 text-white" />
 				</div>
 				<div>
-					<h3 class="font-semibold" style="color: var(--text-primary);">Public Library</h3>
-					<p class="text-sm" style="color: var(--text-secondary);">Shared books available to all users</p>
+					<h3 class="font-semibold" style="color: var(--text-primary);">{t('diagnostics.publicLibrary')}</h3>
+					<p class="text-sm" style="color: var(--text-secondary);">{t('diagnostics.publicLibraryHint')}</p>
 				</div>
 			</div>
 			<div class="grid grid-cols-2 gap-4">
 				<div class="p-3 rounded-lg" style="background-color: var(--bg-tertiary);">
 					<div class="flex items-center gap-2 mb-1">
 						<Book class="w-4 h-4" style="color: var(--text-muted);" />
-						<span class="text-sm" style="color: var(--text-muted);">Books</span>
+						<span class="text-sm" style="color: var(--text-muted);">{t('diagnostics.books')}</span>
 					</div>
 					<div class="text-xl font-bold" style="color: var(--accent);">{health.libraryStats.publicLibrary.totalBooks}</div>
 				</div>
 				<div class="p-3 rounded-lg" style="background-color: var(--bg-tertiary);">
 					<div class="flex items-center gap-2 mb-1">
 						<FileText class="w-4 h-4" style="color: var(--text-muted);" />
-						<span class="text-sm" style="color: var(--text-muted);">With Ebooks</span>
+						<span class="text-sm" style="color: var(--text-muted);">{t('diagnostics.withEbooks')}</span>
 					</div>
 					<div class="text-xl font-bold" style="color: var(--accent);">{health.libraryStats.publicLibrary.booksWithEbooks}</div>
 				</div>
 				<div class="p-3 rounded-lg" style="background-color: var(--bg-tertiary);">
 					<div class="flex items-center gap-2 mb-1">
 						<User class="w-4 h-4" style="color: var(--text-muted);" />
-						<span class="text-sm" style="color: var(--text-muted);">Authors (linked)</span>
+						<span class="text-sm" style="color: var(--text-muted);">{t('diagnostics.authorsLinked')}</span>
 					</div>
 					<div class="text-xl font-bold" style="color: var(--accent);">{health.libraryStats.publicLibrary.totalAuthors}</div>
 				</div>
 				<div class="p-3 rounded-lg" style="background-color: var(--bg-tertiary);">
 					<div class="flex items-center gap-2 mb-1">
 						<BookOpen class="w-4 h-4" style="color: var(--text-muted);" />
-						<span class="text-sm" style="color: var(--text-muted);">Series (linked)</span>
+						<span class="text-sm" style="color: var(--text-muted);">{t('diagnostics.seriesLinked')}</span>
 					</div>
 					<div class="text-xl font-bold" style="color: var(--accent);">{health.libraryStats.publicLibrary.totalSeries}</div>
 				</div>
@@ -405,17 +406,17 @@
 				<Users class="w-5 h-5 text-white" />
 			</div>
 			<div>
-				<h3 class="font-semibold" style="color: var(--text-primary);">User Libraries</h3>
-				<p class="text-sm" style="color: var(--text-secondary);">Books in each user's personal library</p>
+				<h3 class="font-semibold" style="color: var(--text-primary);">{t('diagnostics.userLibraries')}</h3>
+				<p class="text-sm" style="color: var(--text-secondary);">{t('diagnostics.userLibrariesHint')}</p>
 			</div>
 		</div>
 		<div class="overflow-x-auto">
 			<table class="w-full">
 				<thead>
 					<tr style="border-bottom: 1px solid var(--border-color);">
-						<th class="text-left py-2 px-3 text-sm font-medium" style="color: var(--text-muted);">User</th>
-						<th class="text-left py-2 px-3 text-sm font-medium" style="color: var(--text-muted);">Email</th>
-						<th class="text-right py-2 px-3 text-sm font-medium" style="color: var(--text-muted);">Books</th>
+						<th class="text-left py-2 px-3 text-sm font-medium" style="color: var(--text-muted);">{t('diagnostics.user')}</th>
+						<th class="text-left py-2 px-3 text-sm font-medium" style="color: var(--text-muted);">{t('diagnostics.email')}</th>
+						<th class="text-right py-2 px-3 text-sm font-medium" style="color: var(--text-muted);">{t('diagnostics.books')}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -442,12 +443,12 @@
 
 	<!-- Issues -->
 	<div class="card p-4">
-		<h3 class="font-semibold mb-4" style="color: var(--text-primary);">Issues & Repairs</h3>
+		<h3 class="font-semibold mb-4" style="color: var(--text-primary);">{t('diagnostics.issuesAndRepairs')}</h3>
 
 		{#if health.issues.length === 0}
 			<div class="flex items-center gap-3 p-4 rounded-lg" style="background-color: var(--bg-tertiary);">
 				<CheckCircle class="w-5 h-5 text-green-500" />
-				<span style="color: var(--text-primary);">No issues detected. Your database is healthy!</span>
+				<span style="color: var(--text-primary);">{t('diagnostics.healthy')}</span>
 			</div>
 		{:else}
 			<div class="space-y-3">
@@ -477,7 +478,7 @@
 								{:else}
 									<Wrench class="w-4 h-4" />
 								{/if}
-								Repair
+								{t('diagnostics.repair')}
 							</button>
 						{/if}
 					</div>
@@ -488,7 +489,7 @@
 
 	<!-- Quick Actions -->
 	<div class="card p-4 mt-6">
-		<h3 class="font-semibold mb-4" style="color: var(--text-primary);">Quick Actions</h3>
+		<h3 class="font-semibold mb-4" style="color: var(--text-primary);">{t('diagnostics.quickActions')}</h3>
 		<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
 			<button
 				class="p-4 rounded-lg text-left transition-colors hover:opacity-80"
@@ -502,9 +503,9 @@
 					{:else}
 						<Trash2 class="w-5 h-5" style="color: var(--accent);" />
 					{/if}
-					<span class="font-medium" style="color: var(--text-primary);">Clean Sessions</span>
+					<span class="font-medium" style="color: var(--text-primary);">{t('diagnostics.cleanSessions')}</span>
 				</div>
-				<p class="text-sm" style="color: var(--text-muted);">Remove expired user sessions</p>
+				<p class="text-sm" style="color: var(--text-muted);">{t('diagnostics.cleanSessionsHint')}</p>
 			</button>
 
 			<button
@@ -519,9 +520,9 @@
 					{:else}
 						<Wrench class="w-5 h-5" style="color: var(--accent);" />
 					{/if}
-					<span class="font-medium" style="color: var(--text-primary);">Clean Orphans</span>
+					<span class="font-medium" style="color: var(--text-primary);">{t('diagnostics.cleanOrphans')}</span>
 				</div>
-				<p class="text-sm" style="color: var(--text-muted);">Remove orphaned relationships</p>
+				<p class="text-sm" style="color: var(--text-muted);">{t('diagnostics.cleanOrphansHint')}</p>
 			</button>
 
 			<button
@@ -536,9 +537,9 @@
 					{:else}
 						<Database class="w-5 h-5" style="color: var(--accent);" />
 					{/if}
-					<span class="font-medium" style="color: var(--text-primary);">Fix References</span>
+					<span class="font-medium" style="color: var(--text-primary);">{t('diagnostics.fixReferences')}</span>
 				</div>
-				<p class="text-sm" style="color: var(--text-muted);">Fix invalid foreign key references</p>
+				<p class="text-sm" style="color: var(--text-muted);">{t('diagnostics.fixReferencesHint')}</p>
 			</button>
 		</div>
 	</div>

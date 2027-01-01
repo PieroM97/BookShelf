@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.63.0] - 2027-01-01
+
+### Added
+- **Admin: diagnostics, console, changelog and data cleanup in Italian** - the system diagnostics with its checks and repairs, the log console with its levels and filters, the changelog page (dates and the standard section headings) and the duplicate cleanup follow the interface language. Values reported by the server, log lines and the changelog entries themselves stay as they are.
+
+### Changed
+- Console level cards read "Warning" and "HTTP" instead of "Warn" and "Http"; counts use the singular where it belongs ("1 issue found").
+
 ## [2.62.0] - 2027-01-01
 
 ### Added

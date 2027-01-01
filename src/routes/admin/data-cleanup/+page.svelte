@@ -15,6 +15,7 @@
 		ArrowRight,
 		Mic
 	} from '@lucide/svelte';
+	import { t, tp } from '#lib/i18n/index.ts';
 
 	interface AuthorDuplicate {
 		name: string;
@@ -84,7 +85,7 @@
 				}
 			}
 		} catch {
-			message = { type: 'error', text: 'Failed to load author duplicates' };
+			message = { type: 'error', text: t('cleanup.loadAuthorsFailed') };
 		} finally {
 			loading.authors = false;
 		}
@@ -104,7 +105,7 @@
 				}
 			}
 		} catch {
-			message = { type: 'error', text: 'Failed to load series duplicates' };
+			message = { type: 'error', text: t('cleanup.loadSeriesFailed') };
 		} finally {
 			loading.series = false;
 		}
@@ -128,7 +129,7 @@
 				}
 			}
 		} catch {
-			message = { type: 'error', text: 'Failed to load narrator duplicates' };
+			message = { type: 'error', text: t('cleanup.loadNarratorsFailed') };
 		} finally {
 			loading.narrators = false;
 		}
@@ -148,7 +149,7 @@
 				}
 			}
 		} catch {
-			message = { type: 'error', text: 'Failed to load book duplicates' };
+			message = { type: 'error', text: t('cleanup.loadBooksFailed') };
 		} finally {
 			loading.books = false;
 		}
@@ -188,13 +189,13 @@
 			});
 			const data = await res.json();
 			if (data.success) {
-				message = { type: 'success', text: `Author merged successfully` };
+				message = { type: 'success', text: t('cleanup.authorMerged') };
 				await loadAuthorDuplicates();
 			} else {
-				message = { type: 'error', text: data.error || data.message || 'Merge failed' };
+				message = { type: 'error', text: data.error || data.message || t('cleanup.mergeFailed') };
 			}
 		} catch {
-			message = { type: 'error', text: 'Failed to merge authors' };
+			message = { type: 'error', text: t('cleanup.mergeAuthorsFailed') };
 		} finally {
 			merging = null;
 		}
@@ -211,13 +212,13 @@
 			});
 			const data = await res.json();
 			if (data.success) {
-				message = { type: 'success', text: `Series merged successfully` };
+				message = { type: 'success', text: t('cleanup.seriesMerged') };
 				await loadSeriesDuplicates();
 			} else {
-				message = { type: 'error', text: data.error || data.message || 'Merge failed' };
+				message = { type: 'error', text: data.error || data.message || t('cleanup.mergeFailed') };
 			}
 		} catch {
-			message = { type: 'error', text: 'Failed to merge series' };
+			message = { type: 'error', text: t('cleanup.mergeSeriesFailed') };
 		} finally {
 			merging = null;
 		}
@@ -236,12 +237,12 @@
 			if (data.success) {
 				// Reload first: the loader clears the message
 				await loadNarratorDuplicates();
-				message = { type: 'success', text: `Narrator merged successfully` };
+				message = { type: 'success', text: t('cleanup.narratorMerged') };
 			} else {
-				message = { type: 'error', text: data.error || data.message || 'Merge failed' };
+				message = { type: 'error', text: data.error || data.message || t('cleanup.mergeFailed') };
 			}
 		} catch {
-			message = { type: 'error', text: 'Failed to merge narrators' };
+			message = { type: 'error', text: t('cleanup.mergeNarratorsFailed') };
 		} finally {
 			merging = null;
 		}
@@ -258,13 +259,13 @@
 			});
 			const data = await res.json();
 			if (data.success) {
-				message = { type: 'success', text: `Book merged successfully` };
+				message = { type: 'success', text: t('cleanup.bookMerged') };
 				await loadBookDuplicates();
 			} else {
-				message = { type: 'error', text: data.error || data.message || 'Merge failed' };
+				message = { type: 'error', text: data.error || data.message || t('cleanup.mergeFailed') };
 			}
 		} catch {
-			message = { type: 'error', text: 'Failed to merge books' };
+			message = { type: 'error', text: t('cleanup.mergeBooksFailed') };
 		} finally {
 			merging = null;
 		}
@@ -288,14 +289,14 @@
 					});
 				}
 			}
-			message = { type: 'success', text: 'Marked as not duplicates' };
+			message = { type: 'success', text: t('cleanup.markedNotDuplicates') };
 			// Reload the appropriate list
 			if (entityType === 'author') await loadAuthorDuplicates();
 			else if (entityType === 'series') await loadSeriesDuplicates();
 			else if (entityType === 'narrator') await loadNarratorDuplicates();
 			else await loadBookDuplicates();
 		} catch {
-			message = { type: 'error', text: 'Failed to ignore duplicates' };
+			message = { type: 'error', text: t('cleanup.ignoreFailed') };
 		} finally {
 			ignoring = null;
 		}
@@ -308,15 +309,15 @@
 </script>
 
 <svelte:head>
-	<title>Data Cleanup - BookShelf Admin</title>
+	<title>{t('cleanup.pageTitle')}</title>
 </svelte:head>
 
 <div class="p-6 max-w-6xl mx-auto">
 	<!-- Header -->
 	<div class="flex items-center justify-between mb-6">
 		<div>
-			<h1 class="text-2xl font-bold" style="color: var(--text-primary);">Data Cleanup</h1>
-			<p style="color: var(--text-secondary);">Find and merge duplicate authors, series, narrators, and books</p>
+			<h1 class="text-2xl font-bold" style="color: var(--text-primary);">{t('cleanup.title')}</h1>
+			<p style="color: var(--text-secondary);">{t('cleanup.subtitle')}</p>
 		</div>
 
 		<button
@@ -329,7 +330,7 @@
 			{:else}
 				<RefreshCw class="w-4 h-4" />
 			{/if}
-			Refresh All
+			{t('cleanup.refreshAll')}
 		</button>
 	</div>
 
@@ -356,12 +357,12 @@
 					<Users class="w-5 h-5 text-white" />
 				</div>
 				<div>
-					<h3 class="font-semibold" style="color: var(--text-primary);">Duplicate Authors</h3>
+					<h3 class="font-semibold" style="color: var(--text-primary);">{t('cleanup.duplicateAuthors')}</h3>
 					<p class="text-sm" style="color: var(--text-secondary);">
 						{#if loading.authors}
-							Loading...
+							{t('common.loading')}
 						{:else}
-							{duplicates.authors.length} group(s) found
+							{tp('cleanup.groupsFound', duplicates.authors.length)}
 						{/if}
 					</p>
 				</div>
@@ -374,12 +375,12 @@
 					<BookOpen class="w-5 h-5 text-white" />
 				</div>
 				<div>
-					<h3 class="font-semibold" style="color: var(--text-primary);">Duplicate Series</h3>
+					<h3 class="font-semibold" style="color: var(--text-primary);">{t('cleanup.duplicateSeries')}</h3>
 					<p class="text-sm" style="color: var(--text-secondary);">
 						{#if loading.series}
-							Loading...
+							{t('common.loading')}
 						{:else}
-							{duplicates.series.length} group(s) found
+							{tp('cleanup.groupsFound', duplicates.series.length)}
 						{/if}
 					</p>
 				</div>
@@ -392,12 +393,12 @@
 					<Book class="w-5 h-5 text-white" />
 				</div>
 				<div>
-					<h3 class="font-semibold" style="color: var(--text-primary);">Duplicate Books</h3>
+					<h3 class="font-semibold" style="color: var(--text-primary);">{t('cleanup.duplicateBooks')}</h3>
 					<p class="text-sm" style="color: var(--text-secondary);">
 						{#if loading.books}
-							Loading...
+							{t('common.loading')}
 						{:else}
-							{duplicates.books.length} group(s) found
+							{tp('cleanup.groupsFound', duplicates.books.length)}
 						{/if}
 					</p>
 				</div>
@@ -410,12 +411,12 @@
 					<Mic class="w-5 h-5 text-white" />
 				</div>
 				<div>
-					<h3 class="font-semibold" style="color: var(--text-primary);">Duplicate Narrators</h3>
+					<h3 class="font-semibold" style="color: var(--text-primary);">{t('cleanup.duplicateNarrators')}</h3>
 					<p class="text-sm" style="color: var(--text-secondary);">
 						{#if loading.narrators}
-							Loading...
+							{t('common.loading')}
 						{:else}
-							{duplicates.narrators.length} group(s) found
+							{tp('cleanup.groupsFound', duplicates.narrators.length)}
 						{/if}
 					</p>
 				</div>
@@ -428,7 +429,7 @@
 		<div class="flex items-center justify-between mb-4">
 			<h3 class="font-semibold flex items-center gap-2" style="color: var(--text-primary);">
 				<Users class="w-5 h-5" />
-				Duplicate Authors
+				{t('cleanup.duplicateAuthors')}
 			</h3>
 			<button
 				class="btn-secondary text-sm flex items-center gap-2"
@@ -450,7 +451,7 @@
 		{:else if duplicates.authors.length === 0}
 			<div class="flex items-center gap-3 p-4 rounded-lg" style="background-color: var(--bg-tertiary);">
 				<CheckCircle class="w-5 h-5 text-green-500" />
-				<span style="color: var(--text-primary);">No duplicate authors found</span>
+				<span style="color: var(--text-primary);">{t('cleanup.noDuplicateAuthors')}</span>
 			</div>
 		{:else}
 			<div class="space-y-2">
@@ -477,14 +478,14 @@
 								style="color: var(--text-muted);"
 								onclick={() => ignoreGroup('author', group.authors, group.name)}
 								disabled={ignoring !== null}
-								title="Mark as not duplicates"
+								title={t('cleanup.markNotDuplicates')}
 							>
 								{#if ignoring === `author-${group.name}`}
 									<Loader2 class="w-4 h-4 animate-spin" />
 								{:else}
 									<X class="w-4 h-4" />
 								{/if}
-								Not duplicates
+								{t('cleanup.notDuplicates')}
 							</button>
 						</div>
 
@@ -505,10 +506,10 @@
 												<div>
 													<span style="color: var(--text-primary);">{author.name}</span>
 													<span class="text-sm ml-2" style="color: var(--text-muted);">
-														({author.bookCount} book{author.bookCount !== 1 ? 's' : ''})
+														({tp('common.books', author.bookCount)})
 													</span>
 													{#if isSelected}
-														<span class="text-xs ml-2 px-2 py-0.5 rounded bg-green-500/20 text-green-400">Keep</span>
+														<span class="text-xs ml-2 px-2 py-0.5 rounded bg-green-500/20 text-green-400">{t('cleanup.keep')}</span>
 													{/if}
 												</div>
 											</div>
@@ -523,7 +524,7 @@
 													{:else}
 														<ArrowRight class="w-4 h-4" />
 													{/if}
-													Merge
+													{t('cleanup.merge')}
 												</button>
 											{/if}
 										</div>
@@ -542,7 +543,7 @@
 		<div class="flex items-center justify-between mb-4">
 			<h3 class="font-semibold flex items-center gap-2" style="color: var(--text-primary);">
 				<BookOpen class="w-5 h-5" />
-				Duplicate Series
+				{t('cleanup.duplicateSeries')}
 			</h3>
 			<button
 				class="btn-secondary text-sm flex items-center gap-2"
@@ -564,7 +565,7 @@
 		{:else if duplicates.series.length === 0}
 			<div class="flex items-center gap-3 p-4 rounded-lg" style="background-color: var(--bg-tertiary);">
 				<CheckCircle class="w-5 h-5 text-green-500" />
-				<span style="color: var(--text-primary);">No duplicate series found</span>
+				<span style="color: var(--text-primary);">{t('cleanup.noDuplicateSeries')}</span>
 			</div>
 		{:else}
 			<div class="space-y-2">
@@ -591,14 +592,14 @@
 								style="color: var(--text-muted);"
 								onclick={() => ignoreGroup('series', group.series, group.title)}
 								disabled={ignoring !== null}
-								title="Mark as not duplicates"
+								title={t('cleanup.markNotDuplicates')}
 							>
 								{#if ignoring === `series-${group.title}`}
 									<Loader2 class="w-4 h-4 animate-spin" />
 								{:else}
 									<X class="w-4 h-4" />
 								{/if}
-								Not duplicates
+								{t('cleanup.notDuplicates')}
 							</button>
 						</div>
 
@@ -619,10 +620,10 @@
 												<div>
 													<span style="color: var(--text-primary);">{s.title}</span>
 													<span class="text-sm ml-2" style="color: var(--text-muted);">
-														({s.bookCount} book{s.bookCount !== 1 ? 's' : ''})
+														({tp('common.books', s.bookCount)})
 													</span>
 													{#if isSelected}
-														<span class="text-xs ml-2 px-2 py-0.5 rounded bg-green-500/20 text-green-400">Keep</span>
+														<span class="text-xs ml-2 px-2 py-0.5 rounded bg-green-500/20 text-green-400">{t('cleanup.keep')}</span>
 													{/if}
 												</div>
 											</div>
@@ -637,7 +638,7 @@
 													{:else}
 														<ArrowRight class="w-4 h-4" />
 													{/if}
-													Merge
+													{t('cleanup.merge')}
 												</button>
 											{/if}
 										</div>
@@ -656,7 +657,7 @@
 		<div class="flex items-center justify-between mb-4">
 			<h3 class="font-semibold flex items-center gap-2" style="color: var(--text-primary);">
 				<Mic class="w-5 h-5" />
-				Duplicate Narrators
+				{t('cleanup.duplicateNarrators')}
 			</h3>
 			<button
 				class="btn-secondary text-sm flex items-center gap-2"
@@ -678,7 +679,7 @@
 		{:else if duplicates.narrators.length === 0}
 			<div class="flex items-center gap-3 p-4 rounded-lg" style="background-color: var(--bg-tertiary);">
 				<CheckCircle class="w-5 h-5 text-green-500" />
-				<span style="color: var(--text-primary);">No duplicate narrators found</span>
+				<span style="color: var(--text-primary);">{t('cleanup.noDuplicateNarrators')}</span>
 			</div>
 		{:else}
 			<div class="space-y-2">
@@ -705,14 +706,14 @@
 								style="color: var(--text-muted);"
 								onclick={() => ignoreGroup('narrator', group.narrators, group.name)}
 								disabled={ignoring !== null}
-								title="Mark as not duplicates"
+								title={t('cleanup.markNotDuplicates')}
 							>
 								{#if ignoring === `narrator-${group.name}`}
 									<Loader2 class="w-4 h-4 animate-spin" />
 								{:else}
 									<X class="w-4 h-4" />
 								{/if}
-								Not duplicates
+								{t('cleanup.notDuplicates')}
 							</button>
 						</div>
 
@@ -733,10 +734,10 @@
 												<div>
 													<span style="color: var(--text-primary);">{narrator.name}</span>
 													<span class="text-sm ml-2" style="color: var(--text-muted);">
-														({narrator.bookCount} book{narrator.bookCount !== 1 ? 's' : ''})
+														({tp('common.books', narrator.bookCount)})
 													</span>
 													{#if isSelected}
-														<span class="text-xs ml-2 px-2 py-0.5 rounded bg-green-500/20 text-green-400">Keep</span>
+														<span class="text-xs ml-2 px-2 py-0.5 rounded bg-green-500/20 text-green-400">{t('cleanup.keep')}</span>
 													{/if}
 												</div>
 											</div>
@@ -751,7 +752,7 @@
 													{:else}
 														<ArrowRight class="w-4 h-4" />
 													{/if}
-													Merge
+													{t('cleanup.merge')}
 												</button>
 											{/if}
 										</div>
@@ -770,7 +771,7 @@
 		<div class="flex items-center justify-between mb-4">
 			<h3 class="font-semibold flex items-center gap-2" style="color: var(--text-primary);">
 				<Book class="w-5 h-5" />
-				Duplicate Books
+				{t('cleanup.duplicateBooks')}
 			</h3>
 			<button
 				class="btn-secondary text-sm flex items-center gap-2"
@@ -792,7 +793,7 @@
 		{:else if duplicates.books.length === 0}
 			<div class="flex items-center gap-3 p-4 rounded-lg" style="background-color: var(--bg-tertiary);">
 				<CheckCircle class="w-5 h-5 text-green-500" />
-				<span style="color: var(--text-primary);">No duplicate books found</span>
+				<span style="color: var(--text-primary);">{t('cleanup.noDuplicateBooks')}</span>
 			</div>
 		{:else}
 			<div class="space-y-2">
@@ -819,14 +820,14 @@
 								style="color: var(--text-muted);"
 								onclick={() => ignoreGroup('book', group.books, group.title)}
 								disabled={ignoring !== null}
-								title="Mark as not duplicates"
+								title={t('cleanup.markNotDuplicates')}
 							>
 								{#if ignoring === `book-${group.title}`}
 									<Loader2 class="w-4 h-4 animate-spin" />
 								{:else}
 									<X class="w-4 h-4" />
 								{/if}
-								Not duplicates
+								{t('cleanup.notDuplicates')}
 							</button>
 						</div>
 
@@ -858,10 +859,10 @@
 												<div>
 													<div style="color: var(--text-primary);">{book.title}</div>
 													{#if book.authorName}
-														<div class="text-sm" style="color: var(--text-muted);">by {book.authorName}</div>
+														<div class="text-sm" style="color: var(--text-muted);">{t('cleanup.byAuthor', { author: book.authorName })}</div>
 													{/if}
 													{#if isSelected}
-														<span class="text-xs px-2 py-0.5 rounded bg-green-500/20 text-green-400">Keep</span>
+														<span class="text-xs px-2 py-0.5 rounded bg-green-500/20 text-green-400">{t('cleanup.keep')}</span>
 													{/if}
 												</div>
 											</div>
@@ -876,7 +877,7 @@
 													{:else}
 														<ArrowRight class="w-4 h-4" />
 													{/if}
-													Merge
+													{t('cleanup.merge')}
 												</button>
 											{/if}
 										</div>
@@ -895,11 +896,11 @@
 		<div class="flex items-start gap-3">
 			<AlertTriangle class="w-5 h-5 text-yellow-500 mt-0.5" />
 			<div>
-				<h4 class="font-medium" style="color: var(--text-primary);">How It Works</h4>
+				<h4 class="font-medium" style="color: var(--text-primary);">{t('cleanup.howItWorks')}</h4>
 				<ul class="text-sm mt-1 space-y-1" style="color: var(--text-muted);">
-					<li><strong>Select which to keep:</strong> Use the radio buttons to choose which item should be preserved.</li>
-					<li><strong>Merge:</strong> Click "Merge" on any other item to transfer its data to the selected item, then delete it.</li>
-					<li><strong>Not duplicates:</strong> Click "Not duplicates" to hide a group if the items aren't actually duplicates.</li>
+					<li><strong>{t('cleanup.helpSelectLabel')}</strong> {t('cleanup.helpSelectText')}</li>
+					<li><strong>{t('cleanup.helpMergeLabel')}</strong> {t('cleanup.helpMergeText')}</li>
+					<li><strong>{t('cleanup.helpNotDuplicatesLabel')}</strong> {t('cleanup.helpNotDuplicatesText')}</li>
 				</ul>
 			</div>
 		</div>

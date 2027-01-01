@@ -19,8 +19,24 @@
 	import type { PageData } from './$types';
 	import { formatDate } from '#lib/utils/date.ts';
 	import InlineMarkdown from '#lib/components/ui/InlineMarkdown.svelte';
+	import { t, currentLocale, type MessageKey } from '#lib/i18n/index.ts';
 
 	let { data }: { data: PageData } = $props();
+
+	// The standard changelog headings in the interface language (same keys as What's New); any other as written
+	const SECTION_KEYS: Record<string, MessageKey> = {
+		added: 'whatsNew.section.added',
+		changed: 'whatsNew.section.changed',
+		fixed: 'whatsNew.section.fixed',
+		removed: 'whatsNew.section.removed',
+		deprecated: 'whatsNew.section.deprecated',
+		security: 'whatsNew.section.security'
+	};
+
+	function sectionTitle(title: string): string {
+		const key = SECTION_KEYS[title.trim().toLowerCase()];
+		return key ? t(key) : title;
+	}
 
 	// Map section title to icon component
 	function getIconComponent(sectionTitle: string) {
@@ -43,7 +59,7 @@
 </script>
 
 <svelte:head>
-	<title>Changelog - BookShelf</title>
+	<title>{t('changelog.pageTitle')}</title>
 </svelte:head>
 
 <div class="p-6 max-w-4xl mx-auto">
@@ -51,10 +67,10 @@
 	<div class="mb-8">
 		<div class="flex items-center gap-3 mb-2">
 			<FileText class="w-8 h-8" style="color: var(--accent);" />
-			<h1 class="text-3xl font-bold" style="color: var(--text-primary);">Changelog</h1>
+			<h1 class="text-3xl font-bold" style="color: var(--text-primary);">{t('changelog.title')}</h1>
 		</div>
 		<p class="text-lg" style="color: var(--text-muted);">
-			All notable changes to BookShelf
+			{t('changelog.subtitle')}
 		</p>
 	</div>
 
@@ -76,14 +92,14 @@
 								class="px-2 py-0.5 rounded text-xs font-medium"
 								style="background-color: var(--success); color: white;"
 							>
-								Latest
+								{t('changelog.latest')}
 							</span>
 						{/if}
 					</div>
 					{#if version.date}
 						<div class="flex items-center gap-2 text-sm" style="color: var(--text-muted);">
 							<Calendar class="w-4 h-4" />
-							<span>{formatDate(version.date)}</span>
+							<span>{formatDate(version.date, 'long', currentLocale())}</span>
 						</div>
 					{/if}
 				</div>
@@ -101,7 +117,7 @@
 									<IconComponent class="w-4 h-4" style="color: var(--accent);" />
 								</div>
 								<h3 class="font-semibold" style="color: var(--text-primary);">
-									{section.title}
+									{sectionTitle(section.title)}
 								</h3>
 							</div>
 
@@ -145,8 +161,8 @@
 	{#if data.changelog.length === 0}
 		<div class="card p-12 text-center">
 			<FileText class="w-16 h-16 mx-auto mb-4" style="color: var(--text-muted);" />
-			<h2 class="text-xl font-semibold mb-2" style="color: var(--text-primary);">No changelog available</h2>
-			<p style="color: var(--text-muted);">The changelog file could not be found or is empty.</p>
+			<h2 class="text-xl font-semibold mb-2" style="color: var(--text-primary);">{t('changelog.emptyTitle')}</h2>
+			<p style="color: var(--text-muted);">{t('changelog.emptyText')}</p>
 		</div>
 	{/if}
 </div>
