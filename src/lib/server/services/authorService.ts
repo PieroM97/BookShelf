@@ -8,6 +8,7 @@ import { repointAndConcatEntityNotes } from './entityNotesService';
 import type { BookCardData } from '#lib/types/index.ts';
 import { dateInAppTz } from '#lib/server/utils/appTime.ts';
 import { duplicateNameKey } from '#lib/server/utils/nameNormalization.ts';
+import { nudgeEnrichment } from './enrichmentService';
 
 interface TagInfo {
 	id: number;
@@ -27,10 +28,14 @@ function viewerJoin(userId: number | undefined) {
 	return sql`LEFT JOIN user_books vub ON vub.bookId = b.id AND vub.userId = ${userId ?? -1}`;
 }
 
-/** An author as served: the shared comments column is deprecated (2.31.0) and never read or written */
-export type AuthorRow = Omit<Author, 'comments'>;
-export type AuthorWrite = Omit<NewAuthor, 'comments'>;
-const { comments: _comments, ...authorColumns } = getTableColumns(authors);
+/**
+ * An author as served: the shared comments column is deprecated (2.31.0) and never read or written;
+ * the photo lookup markers belong to the background enrichment (enrichmentService)
+ */
+type InternalAuthorColumn = 'comments' | 'photoLookupStatus' | 'photoLookupAt';
+export type AuthorRow = Omit<Author, InternalAuthorColumn>;
+export type AuthorWrite = Omit<NewAuthor, InternalAuthorColumn>;
+const { comments: _comments, photoLookupStatus: _lookupStatus, photoLookupAt: _lookupAt, ...authorColumns } = getTableColumns(authors);
 
 export interface AuthorWithStats extends AuthorRow {
 	bookCount: number;
@@ -445,6 +450,8 @@ export async function createAuthor(data: AuthorWrite): Promise<AuthorRow> {
 			updatedAt: now
 		})
 		.returning(authorColumns);
+	// Photo from Wikipedia, in the background
+	nudgeEnrichment();
 	return newAuthor;
 }
 

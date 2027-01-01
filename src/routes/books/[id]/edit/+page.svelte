@@ -28,7 +28,8 @@
 	} from 'lucide-svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import { readPastedCover, storePastedCover, isTextEntryTarget, pasteShortcut } from '#lib/utils/coverPaste.ts';
-	import { toInputDate } from '#lib/utils/date.ts';
+	import { toInputDate, toReleaseInput, isReleaseDate } from '#lib/utils/date.ts';
+	import ReleaseDateInput from '#lib/components/book/ReleaseDateInput.svelte';
 	import { pushLayer } from '#lib/utils/layers.ts';
 	import { guardNavigation, sortedIds, trackDirty } from '#lib/utils/unsavedChanges.ts';
 	import { saveBookEdits, splitBookBody } from '#lib/utils/bookSave.ts';
@@ -63,7 +64,29 @@
 	let statusId = $state(book.statusId?.toString() || '');
 	let genreId = $state(book.genreId?.toString() || '');
 	let formatId = $state(book.formatId?.toString() || '');
-	let releaseDate = $state(toInputDate(book.releaseDate));
+	let releaseDate = $state(toReleaseInput(book.releaseDate));
+	let releaseDateValid = $derived(!releaseDate.trim() || isReleaseDate(releaseDate.trim()));
+	let findingFirstPublished = $state(false);
+
+	// Released = when the work first came out (Wikidata / Open Library); fills the field, Save stores it
+	async function findFirstPublication() {
+		findingFirstPublished = true;
+		try {
+			const res = await fetch(`/api/books/${book.id}/first-published`);
+			if (res.ok) {
+				const found: { releaseDate: string } = await res.json();
+				releaseDate = found.releaseDate;
+				toasts.success(`First published ${found.releaseDate}`);
+			} else {
+				const err = await res.json().catch(() => ({}));
+				toasts.error(err.message || 'Could not find the first publication');
+			}
+		} catch {
+			toasts.error('Could not find the first publication');
+		} finally {
+			findingFirstPublished = false;
+		}
+	}
 	let startReadingDate = $state(toInputDate(book.startReadingDate));
 	let completedDate = $state(toInputDate(book.completedDate));
 	let isbn10 = $state(book.isbn10 || '');
@@ -568,7 +591,7 @@
 			genreId: genreId ? parseInt(genreId) : null,
 			formatId: formatId ? parseInt(formatId) : null,
 			narratorId: selectedNarrator?.id ?? null,
-			releaseDate: releaseDate || null,
+			releaseDate: releaseDate.trim() || null,
 			startReadingDate: startReadingDate || null,
 			completedDate: completedDate || null,
 			isbn10: isbn10.trim() || null,
@@ -639,7 +662,7 @@
 	});
 
 	async function handleSave() {
-		if (!title.trim()) return;
+		if (!title.trim() || !releaseDateValid) return;
 		saving = true;
 		// The baseline adopts what was sent, so anything typed during the PUT stays dirty
 		const payload = buildPayload();
@@ -743,7 +766,7 @@
 					<button
 						type="button"
 						class="btn-accent px-4 py-1.5 text-sm flex items-center gap-2"
-						disabled={saving || !title.trim()}
+						disabled={saving || !title.trim() || !releaseDateValid}
 						onclick={handleSave}
 					>
 						{#if saving}
@@ -1512,13 +1535,21 @@
 										</div>
 										<div>
 											<label for="releaseDate" class="block text-xs mb-1" style="color: var(--text-muted);">Released</label>
-											<input
+											<ReleaseDateInput
 												id="releaseDate"
-												type="date"
 												bind:value={releaseDate}
 												class="w-full px-2 py-1.5 rounded-md text-sm"
 												style="background-color: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-primary);"
 											/>
+											<button
+												type="button"
+												class="mt-1 text-xs hover:underline disabled:no-underline"
+												style="color: {findingFirstPublished ? 'var(--text-muted)' : 'var(--accent)'};"
+												onclick={findFirstPublication}
+												disabled={findingFirstPublished}
+											>
+												{findingFirstPublished ? 'Searching…' : 'Find first publication'}
+											</button>
 										</div>
 									</div>
 								</div>

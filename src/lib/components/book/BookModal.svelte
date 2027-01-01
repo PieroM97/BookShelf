@@ -8,7 +8,8 @@
 	} from 'lucide-svelte';
 	import type { BookWithRelations } from '#lib/server/services/bookService.ts';
 	import { toasts } from '#lib/stores/toast.ts';
-	import { toInputDate, isPrerelease, formatReleaseTooltip } from '#lib/utils/date.ts';
+	import { toInputDate, toReleaseInput, isReleaseDate, isPrerelease, formatReleaseTooltip } from '#lib/utils/date.ts';
+	import ReleaseDateInput from './ReleaseDateInput.svelte';
 	import AbsLinkSection from '#lib/components/audiobook/AbsLinkSection.svelte';
 	import { applyMetadataResult, metadataApplyToast, type MetadataResult } from '#lib/utils/bookMetadataApply.ts';
 	import { findByNameKey, nameMatchesSearch } from '#lib/utils/nameNormalization.ts';
@@ -63,7 +64,8 @@
 	let originalCoverUrl = $state(book?.originalCoverUrl || '');
 	let statusId = $state(book?.statusId?.toString() || '');
 	let formatId = $state(book?.formatId?.toString() || '');
-	let releaseDate = $state(toInputDate(book?.releaseDate));
+	let releaseDate = $state(toReleaseInput(book?.releaseDate));
+	let releaseDateValid = $derived(!releaseDate.trim() || isReleaseDate(releaseDate.trim()));
 	let startReadingDate = $state(toInputDate(book?.startReadingDate));
 	let completedDate = $state(toInputDate(book?.completedDate));
 	let isbn10 = $state(book?.isbn10 || '');
@@ -588,7 +590,7 @@
 			genreId: selectedGenre?.id ?? null,
 			formatId: formatId ? parseInt(formatId) : null,
 			narratorId: selectedNarrator?.id ?? null,
-			releaseDate: releaseDate || null,
+			releaseDate: releaseDate.trim() || null,
 			startReadingDate: startReadingDate || null,
 			completedDate: completedDate || null,
 			isbn10: isbn10.trim() || null,
@@ -645,7 +647,7 @@
 	});
 
 	async function handleSave() {
-		if (!title.trim()) return;
+		if (!title.trim() || !releaseDateValid) return;
 		saving = true;
 		// onSave can navigate on its own, after saving alone stops covering it
 		form.markSubmitted();
@@ -1472,7 +1474,7 @@
 									</div>
 									<div>
 										<label for="releaseDate" class="block text-sm font-medium text-gray-700 mb-1">Release Date</label>
-										<input id="releaseDate" type="date" bind:value={releaseDate} class="w-full px-3 py-2 border border-gray-300 rounded-lg" />
+										<ReleaseDateInput id="releaseDate" bind:value={releaseDate} class="w-full px-3 py-2 border border-gray-300 rounded-lg" />
 									</div>
 								</div>
 
@@ -1625,7 +1627,7 @@
 						</button>
 						<button
 							type="submit"
-							disabled={saving || !title.trim()}
+							disabled={saving || !title.trim() || !releaseDateValid}
 							class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 flex items-center gap-2"
 						>
 							{#if saving}

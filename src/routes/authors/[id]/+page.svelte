@@ -45,6 +45,27 @@
 	let showStatusModal = $state(false);
 	let showDeleteModal = $state(false);
 
+	let fetchingPhoto = $state(false);
+
+	// Photo from the author's Wikipedia article, saved at once (the background job may not have found it yet)
+	async function fetchWikipediaPhoto() {
+		fetchingPhoto = true;
+		try {
+			const res = await fetch(`/api/authors/${data.author.id}/wikipedia-photo`, { method: 'POST' });
+			if (res.ok) {
+				toasts.success('Photo saved from Wikipedia');
+				await invalidateAll();
+			} else {
+				const err = await res.json().catch(() => ({}));
+				toasts.error(err.message || 'Could not fetch a photo from Wikipedia');
+			}
+		} catch {
+			toasts.error('Could not fetch a photo from Wikipedia');
+		} finally {
+			fetchingPhoto = false;
+		}
+	}
+
 	// Inline editing state
 	let editingBio = $state(false);
 	let editingNotes = $state(false);
@@ -232,8 +253,15 @@
 			{#if data.author.photoUrl}
 				<img src={data.author.photoUrl} alt={data.author.name} class="author-photo" />
 			{:else}
-				<div class="author-photo-placeholder">
-					<User class="w-12 h-12" />
+				<div class="author-photo-slot">
+					<div class="author-photo-placeholder">
+						<User class="w-12 h-12" />
+					</div>
+					{#if data.canEdit}
+						<button type="button" class="fetch-photo" onclick={fetchWikipediaPhoto} disabled={fetchingPhoto}>
+							{fetchingPhoto ? 'Searching…' : 'Fetch from Wikipedia'}
+						</button>
+					{/if}
 				</div>
 			{/if}
 			<div class="header-info">
@@ -723,6 +751,33 @@
 		border-radius: 0.5rem;
 		object-fit: cover;
 		flex-shrink: 0;
+	}
+
+	.author-photo-slot {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.375rem;
+		flex-shrink: 0;
+	}
+
+	.fetch-photo {
+		font-size: 0.6875rem;
+		color: var(--accent);
+		background: none;
+		border: none;
+		padding: 0;
+		cursor: pointer;
+		white-space: nowrap;
+	}
+
+	.fetch-photo:hover:not(:disabled) {
+		text-decoration: underline;
+	}
+
+	.fetch-photo:disabled {
+		color: var(--text-muted);
+		cursor: default;
 	}
 
 	.author-photo-placeholder {

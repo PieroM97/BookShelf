@@ -10,6 +10,7 @@ import { applyAbsTagParity } from '#lib/server/services/absService.ts';
 import { overlayPersonal, writePersonal, hasPersonal, type PersonalWrite } from '#lib/server/services/personalState.ts';
 import { db, books } from '#lib/server/db/index.ts';
 import { eq } from 'drizzle-orm';
+import { parseReleaseDateInput } from '#lib/utils/date.ts';
 
 // One ABS item, one book; the other book's title is only shown to users who can see that book
 async function absLinkConflict(err: AbsItemAlreadyLinkedError, userId: number): Promise<Response> {
@@ -138,7 +139,11 @@ export const PUT: RequestHandler = async ({ params, request, locals }) => {
 	if (data.narratorId !== undefined) updateData.narratorId = data.narratorId || null;
 
 	// Date fields
-	if (data.releaseDate !== undefined) updateData.releaseDate = data.releaseDate || null;
+	if (data.releaseDate !== undefined) {
+		const releaseDate = parseReleaseDateInput(data.releaseDate);
+		if (releaseDate === false) throw error(400, 'Released must be YYYY, YYYY-MM or YYYY-MM-DD');
+		updateData.releaseDate = releaseDate;
+	}
 
 	// Relation arrays (only include if explicitly provided)
 	if (data.authors !== undefined) updateData.authors = data.authors;

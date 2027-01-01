@@ -8,6 +8,7 @@ import { checkSetupNeeded } from '#lib/server/services/setupService.ts';
 import { migrationStatus } from '#lib/server/db/index.ts';
 import { startAbsSyncScheduler } from '#lib/server/services/absSyncService.ts';
 import { startAudibleSuggestScheduler } from '#lib/server/services/audibleSuggestService.ts';
+import { startEnrichmentScheduler } from '#lib/server/services/enrichmentService.ts';
 import { bypassNeedsRepair } from '#lib/server/services/localLoginService.ts';
 import { logSecretBoxStatusAtBoot } from '#lib/server/services/absConnectionService.ts';
 
@@ -30,6 +31,12 @@ export const init: ServerInit = () => {
 		startAudibleSuggestScheduler();
 	} catch (e) {
 		log.error('Failed to start Audible series refresh scheduler', { error: e instanceof Error ? e.message : String(e) });
+	}
+	try {
+		// Author photos from Wikipedia, Released from the first publication
+		startEnrichmentScheduler();
+	} catch (e) {
+		log.error('Failed to start the author photo and first publication scheduler', { error: e instanceof Error ? e.message : String(e) });
 	}
 	// Read-only: password sign-in off with no emergency URL can only come from a hand edit or a restore
 	bypassNeedsRepair()

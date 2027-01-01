@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.46.0] - 2027-01-01
+
+### Added
+- **Author photos from Wikipedia**: an author without a photo gets the one from their English Wikipedia article, with the article's link, when the match is certain: the article carries the author's name (or "Name (author)" and the like), is not a disambiguation page and describes a writer. A photo you set is never replaced. On an author page without a photo, *Fetch from Wikipedia* tries straight away.
+- **Released is the first publication**: a book with an empty Released gets the date the work was first published, from Wikidata (Open Library when Wikidata has no match), as precise as the source knows it. Year, the edition you own, is never touched. On the edit page, *Find first publication* fills the field; Save keeps it.
+- Both run in the background a few at a time: new authors and books within seconds, the rest of the library over the following hours. A source that cannot be reached is asked again a day later, and adding a book never waits for it. Only author names and book titles are sent.
+- Docker: a `bookshelf_photos` volume (`/app/static/photos`) keeps author and narrator photos across container updates. Add it to your own compose file (see `docs/getting-started.md`).
+
+### Changed
+- Released accepts a year (`1862`) or a year and month (`1862-03`) as well as a full date, and shows only what is known. Kobo still receives a full date. Date-range searches and smart-shelf rules count a partial date from its first day.
+
+### Fixed
+- Docker: the photos folder now exists and belongs to the app user; before, the app could fail to create it and photos were not saved.
+- Goodreads export: Year Published no longer shows the previous year for a date without a day on servers west of UTC.
+
 ## [2.45.0] - 2027-01-01
 
 ### Added

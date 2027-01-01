@@ -24,6 +24,60 @@ export function isDateOnly(value: unknown): value is string {
 	return typeof value === 'string' && DATE_ONLY_RE.test(value);
 }
 
+const YEAR_RE = /^\d{4}$/;
+const YEAR_MONTH_RE = /^(\d{4})-(\d{2})$/;
+
+/**
+ * True for a Released value: a year (1862), a year and month (1862-03) or a full
+ * calendar date (1862-03-30). A book's first publication is often known only to the year.
+ */
+export function isReleaseDate(value: string): boolean {
+	if (YEAR_RE.test(value)) return true;
+	const ym = value.match(YEAR_MONTH_RE);
+	if (ym) return Number(ym[2]) >= 1 && Number(ym[2]) <= 12;
+	if (!DATE_ONLY_RE.test(value)) return false;
+	const [year, month, day] = value.split('-').map(Number);
+	const utc = new Date(Date.UTC(year, month - 1, day));
+	return utc.getUTCFullYear() === year && utc.getUTCMonth() === month - 1 && utc.getUTCDate() === day;
+}
+
+/**
+ * Value for a Released form field: partial dates stay as they are (toInputDate would
+ * turn 1862 into a day), anything else goes through toInputDate
+ */
+export function toReleaseInput(value: string | null | undefined): string {
+	if (!value) return '';
+	const trimmed = value.trim();
+	if (YEAR_RE.test(trimmed) || YEAR_MONTH_RE.test(trimmed)) return trimmed;
+	return toInputDate(trimmed);
+}
+
+/**
+ * A Released value from a request body: the value to store, null for nothing, false when
+ * it is not a year, year-month or calendar date (a legacy timestamp becomes its day)
+ */
+export function parseReleaseDateInput(value: unknown): string | null | false {
+	if (value === null || value === undefined || value === '') return null;
+	if (typeof value !== 'string') return false;
+	const trimmed = value.trim();
+	if (!trimmed) return null;
+	if (isReleaseDate(trimmed)) return trimmed;
+	// ISO timestamps only: new Date() would also read free text like "March 1862" as a day
+	if (!/^\d{4}-\d{2}-\d{2}[T ]/.test(trimmed)) return false;
+	const day = toInputDate(trimmed);
+	return isReleaseDate(day) ? day : false;
+}
+
+/**
+ * A full YYYY-MM-DD for consumers that need one (Kobo): a partial date gets the first
+ * month and day. Other values are returned unchanged.
+ */
+export function padReleaseDate(value: string): string {
+	if (YEAR_RE.test(value)) return `${value}-01-01`;
+	if (YEAR_MONTH_RE.test(value)) return `${value}-01`;
+	return value;
+}
+
 /**
  * The YYYY-MM-DD calendar date carried by a value, or null if it is a true timestamp
  */
@@ -40,6 +94,9 @@ function calendarDate(dateStr: string): string | null {
  * local fields (getMonth, getDate, toLocaleDateString) from a possibly date-only value.
  */
 export function toLocalDate(dateStr: string): Date {
+	// A year or year-month (a partial release date) is its first local day, not UTC midnight
+	const partial = /^(\d{4})(?:-(\d{2}))?$/.exec(dateStr.trim());
+	if (partial) return new Date(Number(partial[1]), partial[2] ? Number(partial[2]) - 1 : 0, 1);
 	const day = calendarDate(dateStr);
 	if (!day) return new Date(dateStr);
 	const [year, month, date] = day.split('-').map(Number);
@@ -54,6 +111,16 @@ export function toLocalDate(dateStr: string): Date {
  */
 export function formatDate(dateStr: string | null | undefined, format: DateDisplayFormat = 'long'): string {
 	if (!dateStr) return '';
+
+	// Partial release dates show only what is known: "1862", "March 1862"
+	if (YEAR_RE.test(dateStr)) return dateStr;
+	const ym = dateStr.match(YEAR_MONTH_RE);
+	if (ym) {
+		if (format !== 'long') return dateStr;
+		const utc = new Date(Date.UTC(Number(ym[1]), Number(ym[2]) - 1, 1));
+		if (isNaN(utc.getTime())) return '';
+		return new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'long', timeZone: 'UTC' }).format(utc);
+	}
 
 	try {
 		if (format === 'iso') return toInputDate(dateStr);

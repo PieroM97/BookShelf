@@ -72,6 +72,9 @@ services:
       # Ebooks - uploaded ebook files
       - bookshelf_ebooks:/app/static/ebooks
 
+      # Photos - author and narrator photos (uploaded or fetched from Wikipedia)
+      - bookshelf_photos:/app/static/photos
+
       # Audiobooks - uploaded audiobook files
       - bookshelf_audiobooks:/data/audiobooks
 
@@ -91,6 +94,8 @@ volumes:
   bookshelf_covers:
     driver: local
   bookshelf_ebooks:
+    driver: local
+  bookshelf_photos:
     driver: local
   bookshelf_audiobooks:
     driver: local

@@ -176,6 +176,7 @@ DATABASE_PATH=./testing/databases/current.sqlite npm run dev
 | `bookshelf_logs` | Application logs |
 | `bookshelf_covers` | Book cover images |
 | `bookshelf_ebooks` | User ebook files |
+| `bookshelf_photos` | Author and narrator photos |
 | `bookshelf_audiobooks` | Audiobook files |
 
 ## Common Tasks

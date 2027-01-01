@@ -92,6 +92,13 @@
       "when": 1798807570639,
       "tag": "0012_user_avatar",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1798810187454,
+      "tag": "0013_wiki_enrichment",
+      "breakpoints": true
     }
   ]
 }

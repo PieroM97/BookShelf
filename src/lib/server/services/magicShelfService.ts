@@ -3,6 +3,7 @@ import type { MagicShelf, NewMagicShelf, Book } from '#lib/server/db/schema.ts';
 import { eq, and, or, like, gt, lt, gte, lte, isNull, isNotNull, inArray, notInArray, sql, desc, asc, type SQL } from 'drizzle-orm';
 import { todayInAppTz } from '#lib/server/utils/appTime.ts';
 import { personalCols, overlayPersonal, viewerBooks } from './personalState';
+import { releaseDateFromFirstDay } from './releaseDateSql';
 
 // ============================================
 // Filter Rule Types
@@ -238,6 +239,8 @@ function buildCondition(rule: FilterRule): SQL<unknown> | null {
 
 	const column = personalColumn ?? books[columnName];
 	if (!column) return null;
+	// Ranges count a year-only or year-month Released from its first day
+	const ordered = field === 'releaseDate' ? releaseDateFromFirstDay : column;
 
 	switch (operator) {
 		case 'equals':
@@ -249,13 +252,13 @@ function buildCondition(rule: FilterRule): SQL<unknown> | null {
 		case 'not_contains':
 			return sql`${column} NOT LIKE ${'%' + value + '%'}`;
 		case 'greater_than':
-			return sql`${column} > ${value}`;
+			return sql`${ordered} > ${value}`;
 		case 'less_than':
-			return sql`${column} < ${value}`;
+			return sql`${ordered} < ${value}`;
 		case 'greater_or_equal':
-			return sql`${column} >= ${value}`;
+			return sql`${ordered} >= ${value}`;
 		case 'less_or_equal':
-			return sql`${column} <= ${value}`;
+			return sql`${ordered} <= ${value}`;
 		case 'is_null':
 			return sql`${column} IS NULL`;
 		case 'is_not_null':
@@ -275,7 +278,7 @@ function buildCondition(rule: FilterRule): SQL<unknown> | null {
 			return null;
 		case 'between':
 			if (Array.isArray(value) && value.length === 2) {
-				return sql`${column} BETWEEN ${value[0]} AND ${value[1]}`;
+				return sql`${ordered} BETWEEN ${value[0]} AND ${value[1]}`;
 			}
 			return null;
 		default:

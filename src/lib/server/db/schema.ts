@@ -16,7 +16,10 @@ export const books = sqliteTable('books', {
 	booksContained: integer('booksContained').default(1), // For omnibus: how many books this counts as in stats
 	summary: text('summary'),
 	comments: text('comments'),
-	releaseDate: text('releaseDate'), // ISO date string
+	releaseDate: text('releaseDate'), // YYYY, YYYY-MM or YYYY-MM-DD: the work's first publication
+	// Automatic first-publication lookup (Wikidata / Open Library): found | no_match | failed; NULL = never tried
+	firstPublishedStatus: text('firstPublishedStatus'),
+	firstPublishedAt: text('firstPublishedAt'),
 	startReadingDate: text('startReadingDate'),
 	completedDate: text('completedDate'),
 	isbn10: text('isbn10'),
@@ -76,6 +79,9 @@ export const authors = sqliteTable('authors', {
 	website: text('website'),
 	wikipediaUrl: text('wikipediaUrl'),
 	comments: text('comments'), // Deprecated in place (2.31.0): per-user notes replace it; blanked at boot once the copied note matches
+	// Automatic Wikipedia photo lookup: found | no_match | failed; NULL = never tried
+	photoLookupStatus: text('photoLookupStatus'),
+	photoLookupAt: text('photoLookupAt'),
 	createdAt: text('createdAt').default('CURRENT_TIMESTAMP'),
 	updatedAt: text('updatedAt').default('CURRENT_TIMESTAMP')
 });

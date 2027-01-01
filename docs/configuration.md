@@ -39,6 +39,7 @@ BookShelf keeps its data in these container paths:
 | `/logs` | Application logs | bookshelf_logs |
 | `/app/static/covers` | Book cover images | bookshelf_covers |
 | `/app/static/ebooks` | Uploaded ebook files | bookshelf_ebooks |
+| `/app/static/photos` | Author and narrator photos | bookshelf_photos |
 | `/app/bookdrop` | BookDrop auto-import folder (optional) | a host folder, e.g. `./bookdrop` |
 
 Audiobooks are not stored by BookShelf. They live in [Audiobookshelf](listening.md), which BookShelf links to.

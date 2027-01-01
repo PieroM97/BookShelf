@@ -53,6 +53,7 @@ services:
       - bookshelf_logs:/logs
       - bookshelf_covers:/app/static/covers
       - bookshelf_ebooks:/app/static/ebooks
+      - bookshelf_photos:/app/static/photos
       # Optional: a host folder for BookDrop auto-import
       # - ./bookdrop:/app/bookdrop
     healthcheck:
@@ -67,6 +68,7 @@ volumes:
   bookshelf_logs:
   bookshelf_covers:
   bookshelf_ebooks:
+  bookshelf_photos:
 ```
 
 ### 2. Create the Environment File
@@ -111,6 +113,7 @@ docker run -d \
   -v bookshelf_logs:/logs \
   -v bookshelf_covers:/app/static/covers \
   -v bookshelf_ebooks:/app/static/ebooks \
+  -v bookshelf_photos:/app/static/photos \
   -e SESSION_SECRET=$(openssl rand -hex 32) \
   -e ORIGIN=http://localhost:3000 \
   -e DATABASE_PATH=/data/bookshelf.sqlite \

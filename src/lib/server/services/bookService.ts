@@ -6,6 +6,7 @@ import { carryEbookHashes } from './ebookHashService';
 import { applyStatusChange, recomputeSeriesStatuses, recomputeSeriesStatusesForBooks } from './statusService';
 import { reachableEntityCond, type Viewer } from './libraryShareService';
 import { personalCols, overlayPersonal, splitPersonal, hasPersonal, writePersonal, viewerBooks, type PersonalWrite } from './personalState';
+import { nudgeEnrichment } from './enrichmentService';
 
 /** One Audiobookshelf item links to at most one book */
 export class AbsItemAlreadyLinkedError extends Error {
@@ -432,6 +433,8 @@ export async function createBook(data: CreateBookData, personalUserId?: number |
 	}
 
 	await recomputeSeriesStatusesForBooks([newBook.id]);
+	// Released from the first publication, in the background
+	nudgeEnrichment();
 
 	return newBook;
 }

@@ -9,6 +9,7 @@ import { db } from '#lib/server/db/index.ts';
 import { books, authors, bookAuthors, series, bookSeries, genres } from '#lib/server/db/schema.ts';
 import { eq } from 'drizzle-orm';
 import { todayInAppTz } from '#lib/server/utils/appTime.ts';
+import { padReleaseDate } from '#lib/utils/date.ts';
 import { getOrCreateSyncState } from './koboService';
 import { ebookExists, getEbookPath } from './ebookService';
 import { statSync } from 'fs';
@@ -339,7 +340,7 @@ export async function generateBookMetadata(
 		IsSocialEnabled: false,
 		Language: book.language || 'en',
 		PhoneticPronunciations: {},
-		PublicationDate: book.releaseDate || todayInAppTz(),
+		PublicationDate: book.releaseDate ? padReleaseDate(book.releaseDate) : todayInAppTz(),
 		Publisher: {
 			Imprint: book.publisher || '',
 			Name: book.publisher || ''

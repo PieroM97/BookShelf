@@ -9,6 +9,8 @@
 	} from 'lucide-svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import MetadataSearchModal from '#lib/components/book/MetadataSearchModal.svelte';
+	import ReleaseDateInput from '#lib/components/book/ReleaseDateInput.svelte';
+	import { isReleaseDate } from '#lib/utils/date.ts';
 	import { applyMetadataResult, metadataApplyToast, type MetadataResult } from '#lib/utils/bookMetadataApply.ts';
 	import { findByNameKey, nameMatchesSearch } from '#lib/utils/nameNormalization.ts';
 	import { pushLayer } from '#lib/utils/layers.ts';
@@ -94,6 +96,7 @@
 
 	// Dates
 	let releaseDate = $state('');
+	let releaseDateValid = $derived(!releaseDate.trim() || isReleaseDate(releaseDate.trim()));
 	let startReadingDate = $state('');
 	let completedDate = $state('');
 
@@ -574,7 +577,7 @@
 			publishYear: publishYear ? parseInt(publishYear) : null,
 			pageCount: pageCount ? parseInt(pageCount) : null,
 			language: language || 'English',
-			releaseDate: releaseDate || null,
+			releaseDate: releaseDate.trim() || null,
 			startReadingDate: startReadingDate || null,
 			completedDate: completedDate || null,
 			authors: selectedAuthors.map(a => ({ id: a.id, role: a.role })),
@@ -616,6 +619,7 @@
 	});
 
 	async function handleSubmit() {
+		if (!releaseDateValid) return;
 		console.log('[library/add] handleSubmit called');
 		console.log('[library/add] title:', title);
 		console.log('[library/add] mediaType:', mediaType);
@@ -1613,7 +1617,7 @@
 						<div class="grid grid-cols-3 gap-3">
 							<div>
 								<label class="block text-xs mb-1" style="color: var(--text-muted);">Release Date</label>
-								<input type="date" bind:value={releaseDate} class="w-full px-3 py-2 rounded-lg border text-sm" style="background: var(--bg-primary); border-color: var(--border-color); color: var(--text-primary);" />
+								<ReleaseDateInput bind:value={releaseDate} class="w-full px-3 py-2 rounded-lg border text-sm" style="background: var(--bg-primary); border-color: var(--border-color); color: var(--text-primary);" />
 							</div>
 							<div>
 								<label class="block text-xs mb-1" style="color: var(--text-muted);">Started Reading</label>
@@ -1642,7 +1646,7 @@
 				</button>
 				<button
 					type="submit"
-					disabled={isSubmitting || (!selectedExistingBook && !title.trim()) || (data.isPublic && !uploadedFile) || (selectedExistingBook && !uploadedFile)}
+					disabled={isSubmitting || !releaseDateValid || (!selectedExistingBook && !title.trim()) || (data.isPublic && !uploadedFile) || (selectedExistingBook && !uploadedFile)}
 					class="flex-1 px-6 py-2.5 rounded-lg font-medium transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
 					style="background: {selectedExistingBook ? '#10b981' : (data.isPublic ? '#10b981' : 'var(--accent)')}; color: white;"
 				>

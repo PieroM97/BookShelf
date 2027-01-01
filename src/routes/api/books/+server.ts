@@ -6,6 +6,7 @@ import { notifyBookAdded } from '#lib/server/services/notificationService.ts';
 import { downloadCoverImage } from '#lib/server/services/coverService.ts';
 import { getAuthorById } from '#lib/server/services/authorService.ts';
 import { canManagePublicLibrary, hasPermission, Permission } from '#lib/server/services/permissionService.ts';
+import { parseReleaseDateInput } from '#lib/utils/date.ts';
 
 export const GET: RequestHandler = async ({ url, locals }) => {
 	const page = parseInt(url.searchParams.get('page') || '1');
@@ -39,6 +40,10 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 
 	if (!data.title?.trim()) {
 		throw error(400, 'Title is required');
+	}
+	const releaseDate = parseReleaseDateInput(data.releaseDate);
+	if (releaseDate === false) {
+		throw error(400, 'Released must be YYYY, YYYY-MM or YYYY-MM-DD');
 	}
 
 	// Adds default to the personal library; public library adds are librarian/admin only
@@ -75,7 +80,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 			genreId: data.genreId || null,
 			formatId: data.formatId || null,
 			narratorId: data.narratorId || null,
-			releaseDate: data.releaseDate || null,
+			releaseDate,
 			startReadingDate: data.startReadingDate || null,
 			completedDate: data.completedDate || null,
 			isbn10: data.isbn10?.trim() || null,

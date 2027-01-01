@@ -2565,6 +2565,17 @@ function runMigrations() {
 
 	completeStep('Creating Audible series suggestion tables');
 
+	// ========== Automatic author photos and first publication (2.46.0) ==========
+	// Same columns as drizzle/0013_wiki_enrichment.sql
+	if (tableExists('authors')) {
+		safeAddColumn('authors', 'photoLookupStatus', 'TEXT');
+		safeAddColumn('authors', 'photoLookupAt', 'TEXT');
+	}
+	if (tableExists('books')) {
+		safeAddColumn('books', 'firstPublishedStatus', 'TEXT');
+		safeAddColumn('books', 'firstPublishedAt', 'TEXT');
+	}
+
 	// ========== Owned books are in their owner's library ==========
 	// An owned book with no user_books row for its owner gets a bare one. Personal state is never
 	// copied here: copyPersonalStateToUserBooks moved it once, and the row no longer holds it live.

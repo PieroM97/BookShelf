@@ -2,6 +2,7 @@ import { db, books, authors, series, narrators, bookAuthors, bookSeries, statuse
 import { like, eq, sql, asc, desc, and, or, gte, lte, ne, isNull, isNotNull, inArray } from 'drizzle-orm';
 import { personalCols, overlayPersonal, viewerBooks as vub } from './personalState';
 import { reachableBookCond, reachableEntityCond, type Viewer } from './libraryShareService';
+import { releaseDateFromFirstDay } from './releaseDateSql';
 
 export interface AutocompleteResult {
 	books: {
@@ -270,10 +271,10 @@ export async function advancedSearch(filters: AdvancedSearchFilters, viewer: Vie
 		conditions.push(lte(vub.completedDate, filters.completedTo));
 	}
 	if (filters.releaseFrom) {
-		conditions.push(gte(books.releaseDate, filters.releaseFrom));
+		conditions.push(gte(releaseDateFromFirstDay, filters.releaseFrom));
 	}
 	if (filters.releaseTo) {
-		conditions.push(lte(books.releaseDate, filters.releaseTo));
+		conditions.push(lte(releaseDateFromFirstDay, filters.releaseTo));
 	}
 
 	// Boolean filters
