@@ -1,26 +1,27 @@
 <script lang="ts">
 	import { ArrowLeft, Headphones } from '@lucide/svelte';
 	import AudibleSuggestionRow from '#lib/components/series/AudibleSuggestionRow.svelte';
+	import { t, tp } from '#lib/i18n/index.ts';
 
 	let { data } = $props();
 </script>
 
 <svelte:head>
-	<title>Next Up on Audible - BookShelf</title>
+	<title>{t('nextUp.title')} - BookShelf</title>
 </svelte:head>
 
 <div class="page-container">
 	<a href="/series" class="back-link">
 		<ArrowLeft class="w-4 h-4" />
-		Series
+		{t('nav.series')}
 	</a>
 
 	<div class="page-header">
 		<h1 class="page-title">
 			<Headphones class="w-6 h-6" />
-			Next Up on Audible
+			{t('nextUp.title')}
 		</h1>
-		<p class="page-subtitle">One line per series you're reading: the highest book you own and the next one on Audible.</p>
+		<p class="page-subtitle">{t('nextUp.subtitle')}</p>
 	</div>
 
 	{#if data.nextUp.items.length > 0}
@@ -30,13 +31,13 @@
 					<p class="next-line">
 						<a href="/series/{item.seriesId}" class="series-link">{item.seriesTitle}</a>
 						<span class="muted">
-							— {#if item.ownedThrough !== null}you own through #{item.ownedThrough} · {/if}next: {item.next.sequenceLabel ? `#${item.next.sequenceLabel} ${item.next.title}` : item.next.title}
+							— {#if item.ownedThrough !== null}{t('nextUp.ownedThrough', { number: item.ownedThrough })}{' · '}{/if}{t('nextUp.next', { title: item.next.sequenceLabel ? `#${item.next.sequenceLabel} ${item.next.title}` : item.next.title })}
 						</span>
 					</p>
 					<AudibleSuggestionRow suggestion={item.next} seriesId={item.seriesId} canAdd={data.canAddBooks} />
 					{#if item.missing.length > 0}
 						<details class="missing" open={item.missing.length <= 2}>
-							<summary>+{item.missing.length} earlier {item.missing.length === 1 ? 'book' : 'books'} you're missing</summary>
+							<summary>{tp('nextUp.missing', item.missing.length)}</summary>
 							<div class="missing-list">
 								{#each item.missing as s (s.asin)}
 									<AudibleSuggestionRow suggestion={s} seriesId={item.seriesId} canAdd={data.canAddBooks} />
@@ -48,12 +49,12 @@
 			{/each}
 		</div>
 	{:else}
-		<p class="empty">Nothing to suggest right now.</p>
+		<p class="empty">{t('nextUp.empty')}</p>
 	{/if}
 
 	{#if data.nextUp.caughtUp > 0 || data.nextUp.unchecked > 0}
 		<p class="footer">
-			{#if data.nextUp.caughtUp > 0}{data.nextUp.caughtUp} series all caught up{/if}{#if data.nextUp.caughtUp > 0 && data.nextUp.unchecked > 0} · {/if}{#if data.nextUp.unchecked > 0}{data.nextUp.unchecked} not checked on Audible yet{/if}
+			{#if data.nextUp.caughtUp > 0}{tp('nextUp.caughtUp', data.nextUp.caughtUp)}{/if}{#if data.nextUp.caughtUp > 0 && data.nextUp.unchecked > 0}{' · '}{/if}{#if data.nextUp.unchecked > 0}{tp('nextUp.unchecked', data.nextUp.unchecked)}{/if}
 		</p>
 	{/if}
 </div>

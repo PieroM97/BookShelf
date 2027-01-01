@@ -24,6 +24,8 @@
 	import { toasts } from '#lib/stores/toast.ts';
 	import { formatDate, toInputDate } from '#lib/utils/date.ts';
 	import { externalLink } from '#lib/utils/externalLink.ts';
+	import { t, tp, currentLocale } from '#lib/i18n/index.ts';
+	import { formatRating as formatDecimal } from '#lib/i18n/numbers.ts';
 
 	interface WikiSearchResult {
 		title: string;
@@ -120,7 +122,7 @@
 	}
 
 	async function handleDelete() {
-		if (!onDelete || !confirm('Are you sure you want to delete this author?')) return;
+		if (!onDelete || !confirm(t('authorModal.confirmDelete'))) return;
 		deleting = true;
 		try {
 			await onDelete();
@@ -132,7 +134,7 @@
 
 	async function searchWikipedia() {
 		if (!name.trim()) {
-			toasts.warning('Enter an author name first');
+			toasts.warning(t('authorModal.enterNameFirst'));
 			return;
 		}
 
@@ -151,11 +153,11 @@
 				wikiResults = data.results;
 				showWikiSearch = true;
 			} else {
-				wikiError = data.error || 'No results found';
+				wikiError = data.error || t('authorModal.noResults');
 				showWikiSearch = true;
 			}
 		} catch (e) {
-			wikiError = 'Failed to search';
+			wikiError = t('authorModal.searchFailed');
 			showWikiSearch = true;
 		} finally {
 			wikiSearching = false;
@@ -202,10 +204,10 @@
 					// The server already saved these
 					if (wasClean) form.capture();
 
-					toasts.success('Data imported successfully');
+					toasts.success(t('authorModal.imported'));
 					showWikiSearch = false;
 				} else {
-					toasts.error('Failed to import data');
+					toasts.error(t('authorModal.importFailed'));
 				}
 			} else {
 				// Just update form fields for new author
@@ -217,7 +219,7 @@
 				if (preview.website) website = preview.website;
 				if (preview.wikipediaUrl) wikipediaUrl = preview.wikipediaUrl;
 
-				toasts.success('Data imported to form');
+				toasts.success(t('authorModal.importedToForm'));
 				showWikiSearch = false;
 			}
 		} finally {
@@ -226,8 +228,8 @@
 	}
 
 	function formatRating(rating: number | null | undefined): string {
-		if (rating === null || rating === undefined) return 'N/A';
-		return rating.toFixed(1);
+		if (rating === null || rating === undefined) return t('authorModal.notAvailable');
+		return formatDecimal(rating);
 	}
 
 	function goToSeries(seriesId: number) {
@@ -239,7 +241,7 @@
 <Modal
 	open={true}
 	onClose={requestClose}
-	title={currentMode === 'add' ? 'Add Author' : author?.name || 'Author'}
+	title={currentMode === 'add' ? t('authorsList.add') : author?.name || t('authorModal.fallbackTitle')}
 	size="lg"
 >
 	{#if currentMode === 'view' && author}
@@ -264,17 +266,17 @@
 					<div class="stat-card">
 						<BookOpen class="w-5 h-5" />
 						<div class="stat-value">{author.bookCount ?? 0}</div>
-						<div class="stat-label">Books</div>
+						<div class="stat-label">{t('authorModal.statBooks')}</div>
 					</div>
 					<div class="stat-card">
 						<BarChart3 class="w-5 h-5" />
 						<div class="stat-value">{author.completionPercentage ?? 0}%</div>
-						<div class="stat-label">Read</div>
+						<div class="stat-label">{t('authorModal.statRead')}</div>
 					</div>
 					<div class="stat-card">
 						<Star class="w-5 h-5" />
 						<div class="stat-value">{formatRating(author.averageRating)}</div>
-						<div class="stat-label">Rating</div>
+						<div class="stat-label">{t('authorModal.statRating')}</div>
 					</div>
 				</div>
 			</div>
@@ -287,8 +289,8 @@
 							<div class="detail-item">
 								<Calendar class="w-4 h-4" />
 								<span>
-									{formatDate(author.birthDate)}{author.deathDate
-										? ` – ${formatDate(author.deathDate)}`
+									{formatDate(author.birthDate, 'long', currentLocale())}{author.deathDate
+										? ` – ${formatDate(author.deathDate, 'long', currentLocale())}`
 										: ''}
 								</span>
 							</div>
@@ -307,7 +309,7 @@
 						{#if author.website}
 							<a href={externalLink(author.website)} target="_blank" rel="noopener" class="link-item">
 								<Globe class="w-4 h-4" />
-								<span>Website</span>
+								<span>{t('person.website')}</span>
 								<ExternalLink class="w-3 h-3" />
 							</a>
 						{/if}
@@ -324,7 +326,7 @@
 
 			{#if author.bio}
 				<div class="bio-section">
-					<h3 class="section-title">Biography</h3>
+					<h3 class="section-title">{t('person.biography')}</h3>
 					<p class="bio-text">{author.bio}</p>
 				</div>
 			{/if}
@@ -333,7 +335,7 @@
 				<div class="books-section">
 					<h3 class="section-title">
 						<BookOpen class="w-4 h-4" />
-						Books ({books.length})
+						{t('authorModal.books', { count: books.length })}
 					</h3>
 					<div class="books-grid">
 						{#each books as book}
@@ -354,13 +356,13 @@
 				<div class="series-section">
 					<h3 class="section-title">
 						<Library class="w-4 h-4" />
-						Series ({series.length})
+						{t('authorModal.series', { count: series.length })}
 					</h3>
 					<div class="series-list">
 						{#each series as s}
 							<button type="button" class="series-item" onclick={() => goToSeries(s.id)}>
 								<span class="series-name">{s.title}</span>
-								<span class="series-count">{s.bookCount} {s.bookCount === 1 ? 'book' : 'books'}</span>
+								<span class="series-count">{tp('common.books', s.bookCount)}</span>
 							</button>
 						{/each}
 					</div>
@@ -371,11 +373,11 @@
 			<div class="modal-actions">
 				<button type="button" class="btn-danger" onclick={handleDelete} disabled={deleting}>
 					<Trash2 class="w-4 h-4" />
-					Delete
+					{t('common.delete')}
 				</button>
 				<button type="button" class="btn-primary" onclick={() => (currentMode = 'edit')}>
 					<Edit2 class="w-4 h-4" />
-					Edit
+					{t('common.edit')}
 				</button>
 			</div>
 		</div>
@@ -385,7 +387,7 @@
 			<!-- Wikipedia/Fandom Search -->
 			<div class="search-section">
 				<div class="search-header">
-					<span class="search-label">Import from:</span>
+					<span class="search-label">{t('authorModal.importFrom')}</span>
 					<div class="search-sources">
 						<button
 							type="button"
@@ -393,7 +395,7 @@
 							class:active={searchSource === 'all'}
 							onclick={() => (searchSource = 'all')}
 						>
-							All
+							{t('authorModal.sourceAll')}
 						</button>
 						<button
 							type="button"
@@ -423,7 +425,7 @@
 						{:else}
 							<Search class="w-4 h-4" />
 						{/if}
-						Search
+						{t('common.search')}
 					</button>
 				</div>
 
@@ -431,11 +433,12 @@
 				{#if showWikiSearch}
 					<div class="search-results">
 						<div class="results-header">
-							<span class="results-title">Search Results</span>
+							<span class="results-title">{t('authorModal.searchResults')}</span>
 							<button
 								type="button"
 								class="close-results"
 								onclick={() => (showWikiSearch = false)}
+								aria-label={t('common.close')}
 							>
 								<X class="w-4 h-4" />
 							</button>
@@ -471,7 +474,7 @@
 												</span>
 											</div>
 											{#if result.preview?.birthDate}
-												<p class="result-meta">Born: {formatDate(result.preview.birthDate)}</p>
+												<p class="result-meta">{t('authorModal.born', { date: formatDate(result.preview.birthDate, 'long', currentLocale()) })}</p>
 											{/if}
 											{#if result.preview?.bio}
 												<p class="result-bio">{result.preview.bio.substring(0, 120)}...</p>
@@ -490,15 +493,15 @@
 								>
 									{#if importing}
 										<Loader2 class="w-4 h-4 animate-spin" />
-										Importing...
+										{t('authorModal.importing')}
 									{:else}
 										<Download class="w-4 h-4" />
-										Import Selected
+										{t('authorModal.importSelected')}
 									{/if}
 								</button>
 							{/if}
 						{:else}
-							<p class="no-results">No results found</p>
+							<p class="no-results">{t('authorModal.noResults')}</p>
 						{/if}
 					</div>
 				{/if}
@@ -507,42 +510,42 @@
 			<!-- Form Fields -->
 			<div class="form-grid">
 				<div class="form-group full-width">
-					<label for="name">Name *</label>
+					<label for="name">{t('person.name')} *</label>
 					<input id="name" type="text" bind:value={name} required class="input" />
 				</div>
 
 				<div class="form-group full-width">
-					<label for="bio">Biography</label>
+					<label for="bio">{t('person.biography')}</label>
 					<textarea id="bio" bind:value={bio} rows="4" class="input"></textarea>
 				</div>
 
 				<div class="form-group">
-					<label for="birthDate">Birth Date</label>
+					<label for="birthDate">{t('person.birthDate')}</label>
 					<input id="birthDate" type="date" bind:value={birthDate} class="input" />
 				</div>
 
 				<div class="form-group">
-					<label for="deathDate">Death Date</label>
+					<label for="deathDate">{t('person.deathDate')}</label>
 					<input id="deathDate" type="date" bind:value={deathDate} class="input" />
 				</div>
 
 				<div class="form-group full-width">
-					<label for="birthPlace">Birth Place</label>
+					<label for="birthPlace">{t('person.birthPlace')}</label>
 					<input id="birthPlace" type="text" bind:value={birthPlace} class="input" />
 				</div>
 
 				<div class="form-group full-width">
-					<label for="photoUrl">Photo URL</label>
+					<label for="photoUrl">{t('person.photoUrl')}</label>
 					<input id="photoUrl" type="url" bind:value={photoUrl} class="input" />
 				</div>
 
 				<div class="form-group">
-					<label for="website">Website</label>
+					<label for="website">{t('person.website')}</label>
 					<input id="website" type="url" bind:value={website} class="input" />
 				</div>
 
 				<div class="form-group">
-					<label for="wikipediaUrl">Wikipedia URL</label>
+					<label for="wikipediaUrl">{t('person.wikipediaUrl')}</label>
 					<input id="wikipediaUrl" type="url" bind:value={wikipediaUrl} class="input" />
 				</div>
 			</div>
@@ -554,13 +557,13 @@
 					class="btn-secondary"
 					onclick={() => (currentMode === 'add' ? requestClose() : (currentMode = 'view'))}
 				>
-					Cancel
+					{t('common.cancel')}
 				</button>
 				<button type="submit" class="btn-primary" disabled={saving || !name.trim()}>
 					{#if saving}
 						<Loader2 class="w-4 h-4 animate-spin" />
 					{/if}
-					{saving ? 'Saving...' : 'Save'}
+					{saving ? t('common.saving') : t('common.save')}
 				</button>
 			</div>
 		</form>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Mic, Star } from '@lucide/svelte';
+	import { formatRating } from '#lib/i18n/numbers.ts';
 	import type { NarratorListItem } from '#lib/server/services/narratorService.ts';
 
 	let { narrator }: { narrator: NarratorListItem } = $props();
@@ -33,7 +34,7 @@
 		<div class="cell hide-640">
 			{#if narrator.avgRating}
 				<Star class="w-3.5 h-3.5 star-icon" />
-				<span>{narrator.avgRating.toFixed(1)}</span>
+				<span>{formatRating(narrator.avgRating)}</span>
 			{:else}
 				<span class="empty-cell">—</span>
 			{/if}

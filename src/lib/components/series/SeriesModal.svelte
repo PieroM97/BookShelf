@@ -5,6 +5,8 @@
 	import { Library, BookOpen, Edit2, Trash2, Star, TrendingUp, AlertTriangle, CircleCheck } from '@lucide/svelte';
 	import type { Series } from '#lib/server/db/schema.ts';
 	import type { SeriesStats } from '#lib/server/services/seriesService.ts';
+	import { t, tp } from '#lib/i18n/index.ts';
+	import { formatNumber, formatRating } from '#lib/i18n/numbers.ts';
 
 	let {
 		series,
@@ -58,7 +60,7 @@
 	}
 
 	async function handleDelete() {
-		if (!onDelete || !confirm('Are you sure you want to delete this series?')) return;
+		if (!onDelete || !confirm(t('seriesModal.confirmDelete'))) return;
 		deleting = true;
 		try {
 			await onDelete();
@@ -69,7 +71,7 @@
 	}
 </script>
 
-<Modal open={true} onClose={requestClose} title={currentMode === 'add' ? 'Add Series' : series?.title || 'Series'} size="lg">
+<Modal open={true} onClose={requestClose} title={currentMode === 'add' ? t('seriesList.add') : series?.title || t('seriesModal.fallbackTitle')} size="lg">
 	{#if currentMode === 'view' && series}
 		<!-- View Mode -->
 		<div class="modal-content">
@@ -81,7 +83,7 @@
 				<div class="series-meta">
 					{#if series.numBooks}
 						<p class="meta-text">
-							{series.numBooks} books in series
+							{tp('seriesModal.booksInSeries', series.numBooks)}
 						</p>
 					{/if}
 				</div>
@@ -92,53 +94,53 @@
 				<div class="stats-grid">
 					<div class="stat-card">
 						<div class="stat-value">{stats.totalBooks}</div>
-						<div class="stat-label">Total Books</div>
+						<div class="stat-label">{t('seriesModal.totalBooks')}</div>
 					</div>
 					<div class="stat-card">
 						<div class="stat-value">{stats.readBooks}</div>
-						<div class="stat-label">Books Read</div>
+						<div class="stat-label">{t('seriesModal.booksRead')}</div>
 					</div>
 					<div class="stat-card">
 						<div class="stat-value {stats.unreadBooks === 0 ? 'complete' : ''}">
 							{#if stats.unreadBooks === 0}
-								<CircleCheck class="inline-block w-5 h-5" role="img" aria-label="All read" />
+								<CircleCheck class="inline-block w-5 h-5" role="img" aria-label={t('seriesModal.allReadIcon')} />
 							{:else}
 								{stats.unreadBooks}
 							{/if}
 						</div>
-						<div class="stat-label">{stats.unreadBooks === 0 ? 'All Read!' : 'Left to Read'}</div>
+						<div class="stat-label">{stats.unreadBooks === 0 ? t('seriesModal.allRead') : t('seriesModal.leftToRead')}</div>
 					</div>
 					<div class="stat-card">
 						<div class="stat-value">
 							{#if stats.averageRating}
 								<Star class="w-4 h-4 inline-block fill-yellow-400 text-yellow-400" />
-								{stats.averageRating}
+								{formatRating(stats.averageRating)}
 							{:else}
 								<span class="no-data">-</span>
 							{/if}
 						</div>
-						<div class="stat-label">Average Rating</div>
+						<div class="stat-label">{t('seriesModal.averageRating')}</div>
 					</div>
 					{#if stats.totalPages > 0}
 						<div class="stat-card">
-							<div class="stat-value">{stats.totalPages.toLocaleString()}</div>
-							<div class="stat-label">Total Pages</div>
+							<div class="stat-value">{formatNumber(stats.totalPages)}</div>
+							<div class="stat-label">{t('seriesModal.totalPages')}</div>
 						</div>
 						<div class="stat-card">
-							<div class="stat-value">~{stats.avgPages}</div>
-							<div class="stat-label">Avg Pages/Book</div>
+							<div class="stat-value">~{formatNumber(stats.avgPages)}</div>
+							<div class="stat-label">{t('seriesModal.avgPages')}</div>
 						</div>
 					{/if}
 					{#if stats.lastReadBook}
 						<div class="stat-card">
 							<div class="stat-value text-small">{stats.lastReadBook}</div>
-							<div class="stat-label">Last Read</div>
+							<div class="stat-label">{t('seriesModal.lastRead')}</div>
 						</div>
 					{/if}
 					{#if stats.nextBook}
 						<div class="stat-card">
 							<div class="stat-value text-small">{stats.nextBook}</div>
-							<div class="stat-label">Next Up</div>
+							<div class="stat-label">{t('seriesModal.nextUp')}</div>
 						</div>
 					{/if}
 					<!-- Completion Progress -->
@@ -155,7 +157,7 @@
 								style="width: {stats.completionPercentage}%"
 							></div>
 						</div>
-						<div class="stat-label">Completion Progress</div>
+						<div class="stat-label">{t('seriesModal.completion')}</div>
 					</div>
 				</div>
 
@@ -164,15 +166,14 @@
 					<div class="gap-warning">
 						<div class="gap-header">
 							<AlertTriangle class="w-5 h-5" />
-							<span>Missing Books in Series</span>
+							<span>{t('seriesModal.missingTitle')}</span>
 						</div>
 						<p class="gap-text">
-							Your collection is missing <strong>{stats.gapAnalysis.missingBooks.length}</strong>
-							book{stats.gapAnalysis.missingBooks.length > 1 ? 's' : ''} from this series:
+							{tp('seriesModal.missingText', stats.gapAnalysis.missingBooks.length)}
 						</p>
 						<div class="missing-books">
 							{#each stats.gapAnalysis.missingBooks as num}
-								<span class="missing-badge">Book #{num}</span>
+								<span class="missing-badge">{t('seriesModal.missingBook', { number: num })}</span>
 							{/each}
 						</div>
 					</div>
@@ -181,7 +182,7 @@
 
 			{#if series.description}
 				<div class="content-section">
-					<h3 class="section-label">Description</h3>
+					<h3 class="section-label">{t('seriesModal.description')}</h3>
 					<p class="section-text">{series.description}</p>
 				</div>
 			{/if}
@@ -190,7 +191,7 @@
 				<div class="content-section">
 					<h3 class="section-label books-label">
 						<BookOpen class="w-4 h-4" />
-						Books ({books.length})
+						{t('seriesModal.books', { count: books.length })}
 					</h3>
 					<div class="books-list">
 						{#each books as book}
@@ -220,7 +221,7 @@
 					disabled={deleting}
 				>
 					<Trash2 class="w-4 h-4" />
-					Delete
+					{t('common.delete')}
 				</button>
 				<button
 					type="button"
@@ -228,7 +229,7 @@
 					onclick={() => currentMode = 'edit'}
 				>
 					<Edit2 class="w-4 h-4" />
-					Edit
+					{t('common.edit')}
 				</button>
 			</div>
 		</div>
@@ -236,7 +237,7 @@
 		<!-- Edit/Add Mode -->
 		<form onsubmit={(e) => { e.preventDefault(); handleSave(); }} class="modal-content form-mode">
 			<div class="form-group">
-				<label for="title" class="form-label">Title *</label>
+				<label for="title" class="form-label">{t('seriesModal.titleLabel')} *</label>
 				<input
 					id="title"
 					type="text"
@@ -247,7 +248,7 @@
 			</div>
 
 			<div class="form-group">
-				<label for="description" class="form-label">Description</label>
+				<label for="description" class="form-label">{t('seriesModal.description')}</label>
 				<textarea
 					id="description"
 					bind:value={description}
@@ -257,7 +258,7 @@
 			</div>
 
 			<div class="form-group">
-				<label for="numBooks" class="form-label">Number of Books</label>
+				<label for="numBooks" class="form-label">{t('seriesModal.numBooks')}</label>
 				<input
 					id="numBooks"
 					type="number"
@@ -274,14 +275,14 @@
 					class="btn-cancel"
 					onclick={() => currentMode === 'add' ? requestClose() : currentMode = 'view'}
 				>
-					Cancel
+					{t('common.cancel')}
 				</button>
 				<button
 					type="submit"
 					disabled={saving || !title.trim()}
 					class="btn-save"
 				>
-					{saving ? 'Saving...' : 'Save'}
+					{saving ? t('common.saving') : t('common.save')}
 				</button>
 			</div>
 		</form>

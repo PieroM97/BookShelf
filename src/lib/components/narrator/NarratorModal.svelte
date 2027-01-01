@@ -4,6 +4,8 @@
 	import { guardedClose, trackDirty } from '#lib/utils/unsavedChanges.ts';
 	import { Mic, BookOpen, Star, Edit2, Trash2, AlertCircle, ExternalLink } from '@lucide/svelte';
 	import { externalLink } from '#lib/utils/externalLink.ts';
+	import { t, tp } from '#lib/i18n/index.ts';
+	import { formatRating } from '#lib/i18n/numbers.ts';
 
 	let {
 		narrator,
@@ -56,7 +58,7 @@
 
 	async function handleDelete() {
 		if (!onDelete) return;
-		if (!confirm('Are you sure you want to delete this narrator?')) return;
+		if (!confirm(t('narratorModal.confirmDelete'))) return;
 		deleting = true;
 		deleteError = null;
 		try {
@@ -66,7 +68,7 @@
 			if (err instanceof Error) {
 				deleteError = err.message;
 			} else {
-				deleteError = 'Failed to delete narrator';
+				deleteError = t('narratorModal.deleteFailed');
 			}
 		} finally {
 			deleting = false;
@@ -74,7 +76,7 @@
 	}
 </script>
 
-<Modal open={true} onClose={requestClose} title={currentMode === 'add' ? 'Add Narrator' : narrator?.name || 'Narrator'} size="md">
+<Modal open={true} onClose={requestClose} title={currentMode === 'add' ? t('narratorsList.add') : narrator?.name || t('narratorModal.fallbackTitle')} size="md">
 	{#if currentMode === 'view' && narrator}
 		<!-- View Mode -->
 		<div class="p-6 space-y-6">
@@ -88,12 +90,12 @@
 					<div class="flex items-center gap-3 mt-1 text-sm" style="color: var(--text-muted);">
 						<span class="flex items-center gap-1">
 							<BookOpen class="w-4 h-4" />
-							{narrator.bookCount ?? books.length} {(narrator.bookCount ?? books.length) === 1 ? 'book' : 'books'}
+							{tp('common.books', narrator.bookCount ?? books.length)}
 						</span>
 						{#if narrator.avgRating}
 							<span class="flex items-center gap-1">
 								<Star class="w-4 h-4 fill-yellow-400 text-yellow-400" />
-								{narrator.avgRating}
+								{formatRating(narrator.avgRating)}
 							</span>
 						{/if}
 					</div>
@@ -103,13 +105,13 @@
 			{#if narrator.url}
 				<a href={externalLink(narrator.url)} target="_blank" rel="noopener" class="text-blue-600 hover:underline dark:text-blue-400 flex items-center gap-2 text-sm">
 					<ExternalLink class="w-4 h-4" />
-					View Profile
+					{t('narratorModal.viewProfile')}
 				</a>
 			{/if}
 
 			{#if narrator.bio}
 				<div>
-					<h3 class="text-sm font-medium mb-2" style="color: var(--text-secondary);">Biography</h3>
+					<h3 class="text-sm font-medium mb-2" style="color: var(--text-secondary);">{t('person.biography')}</h3>
 					<p class="whitespace-pre-wrap" style="color: var(--text-muted);">{narrator.bio}</p>
 				</div>
 			{/if}
@@ -118,7 +120,7 @@
 				<div>
 					<h3 class="text-sm font-medium mb-3 flex items-center gap-2" style="color: var(--text-secondary);">
 						<BookOpen class="w-4 h-4" />
-						Audiobooks narrated
+						{t('narratorModal.narrated')}
 					</h3>
 					<div class="grid grid-cols-4 sm:grid-cols-6 gap-3">
 						{#each books.slice(0, 12) as book}
@@ -133,7 +135,7 @@
 						{/each}
 					</div>
 					{#if books.length > 12}
-						<p class="text-sm mt-2" style="color: var(--text-muted);">and {books.length - 12} more...</p>
+						<p class="text-sm mt-2" style="color: var(--text-muted);">{t('narratorModal.andMore', { count: books.length - 12 })}</p>
 					{/if}
 				</div>
 			{/if}
@@ -154,7 +156,7 @@
 					disabled={deleting}
 				>
 					<Trash2 class="w-4 h-4" />
-					Delete
+					{t('common.delete')}
 				</button>
 				<button
 					type="button"
@@ -162,7 +164,7 @@
 					onclick={() => { currentMode = 'edit'; deleteError = null; }}
 				>
 					<Edit2 class="w-4 h-4" />
-					Edit
+					{t('common.edit')}
 				</button>
 			</div>
 		</div>
@@ -170,7 +172,7 @@
 		<!-- Edit/Add Mode -->
 		<form onsubmit={(e) => { e.preventDefault(); handleSave(); }} class="p-6 space-y-4">
 			<div>
-				<label for="name" class="label">Name <span class="text-red-500">*</span></label>
+				<label for="name" class="label">{t('person.name')} <span class="text-red-500">*</span></label>
 				<input
 					id="name"
 					type="text"
@@ -181,7 +183,7 @@
 			</div>
 
 			<div>
-				<label for="bio" class="label">Biography</label>
+				<label for="bio" class="label">{t('person.biography')}</label>
 				<textarea
 					id="bio"
 					bind:value={bio}
@@ -191,7 +193,7 @@
 			</div>
 
 			<div>
-				<label for="url" class="label">Profile URL</label>
+				<label for="url" class="label">{t('narratorModal.profileUrl')}</label>
 				<input
 					id="url"
 					type="url"
@@ -208,14 +210,14 @@
 					class="btn-secondary"
 					onclick={() => currentMode === 'add' ? requestClose() : currentMode = 'view'}
 				>
-					Cancel
+					{t('common.cancel')}
 				</button>
 				<button
 					type="submit"
 					disabled={saving || !name.trim()}
 					class="btn-accent"
 				>
-					{saving ? 'Saving...' : 'Save'}
+					{saving ? t('common.saving') : t('common.save')}
 				</button>
 			</div>
 		</form>

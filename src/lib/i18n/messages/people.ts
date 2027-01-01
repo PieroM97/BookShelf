@@ -1,10 +1,152 @@
-/** Authors and narrators pages */
+/** Authors and narrators pages and dialogs */
 export const en = {
 	'authorsList.sortBy': 'Sort authors by',
-	'narratorsList.sortBy': 'Sort narrators by'
+	'narratorsList.sortBy': 'Sort narrators by',
+
+	// Fields shared by authors and narrators
+	'person.name': 'Name',
+	'person.biography': 'Biography',
+	'person.birthDate': 'Birth Date',
+	'person.deathDate': 'Death Date',
+	'person.birthPlace': 'Birth Place',
+	'person.photoUrl': 'Photo URL',
+	'person.website': 'Website',
+	'person.wikipediaUrl': 'Wikipedia URL',
+	'person.totalBooks': 'Total books',
+	'person.averageRating': 'Average rating',
+	'person.readProgress': 'Read progress',
+
+	// Authors list
+	'authorsList.searchPlaceholder': 'Search authors...',
+	'authorsList.export': 'Export to CSV',
+	'authorsList.add': 'Add Author',
+	'authorsList.count.one': '{count} author',
+	'authorsList.count.other': '{count} authors',
+	'authorsList.noMatchTitle': 'No authors found',
+	'authorsList.noMatch': 'No authors matching "{search}"',
+	'authorsList.emptyTitle': 'No authors yet',
+	'authorsList.emptyHint': 'Add your first author to get started',
+	'authorsList.created': 'Author created',
+	'authorsList.createFailed': 'Failed to create author',
+
+	// Author dialog
+	'authorModal.fallbackTitle': 'Author',
+	'authorModal.confirmDelete': 'Are you sure you want to delete this author?',
+	'authorModal.enterNameFirst': 'Enter an author name first',
+	'authorModal.noResults': 'No results found',
+	'authorModal.searchFailed': 'Failed to search',
+	'authorModal.imported': 'Data imported successfully',
+	'authorModal.importFailed': 'Failed to import data',
+	'authorModal.importedToForm': 'Data imported to form',
+	'authorModal.notAvailable': 'N/A',
+	'authorModal.statBooks': 'Books',
+	'authorModal.statRead': 'Read',
+	'authorModal.statRating': 'Rating',
+	'authorModal.books': 'Books ({count})',
+	'authorModal.series': 'Series ({count})',
+	'authorModal.importFrom': 'Import from:',
+	'authorModal.sourceAll': 'All',
+	'authorModal.searchResults': 'Search Results',
+	'authorModal.born': 'Born: {date}',
+	'authorModal.importing': 'Importing...',
+	'authorModal.importSelected': 'Import Selected',
+
+	// Narrators list
+	'narratorsList.searchPlaceholder': 'Search narrators...',
+	'narratorsList.add': 'Add Narrator',
+	'narratorsList.count.one': '{count} narrator',
+	'narratorsList.count.other': '{count} narrators',
+	'narratorsList.clearTag': 'Clear tag filter',
+	'narratorsList.tag': 'Tag: {name}',
+	'narratorsList.emptyTitle': 'No narrators found',
+	'narratorsList.tryDifferent': 'Try a different search term',
+	'narratorsList.emptyHint': 'Get started by creating your first narrator',
+	'narratorsList.usingExisting': 'Using existing narrator "{name}"',
+	'narratorsList.saveFailed': 'Failed to save narrator',
+	'narratorsList.created': 'Narrator created',
+
+	// Narrator dialog
+	'narratorModal.fallbackTitle': 'Narrator',
+	'narratorModal.viewProfile': 'View Profile',
+	'narratorModal.narrated': 'Audiobooks narrated',
+	'narratorModal.andMore': 'and {count} more...',
+	'narratorModal.confirmDelete': 'Are you sure you want to delete this narrator?',
+	'narratorModal.deleteFailed': 'Failed to delete narrator',
+	'narratorModal.profileUrl': 'Profile URL'
 } as const;
 
 export const it: Record<keyof typeof en, string> = {
 	'authorsList.sortBy': 'Ordina gli autori per',
-	'narratorsList.sortBy': 'Ordina i narratori per'
+	'narratorsList.sortBy': 'Ordina i narratori per',
+
+	// Fields shared by authors and narrators
+	'person.name': 'Nome',
+	'person.biography': 'Biografia',
+	'person.birthDate': 'Data di nascita',
+	'person.deathDate': 'Data di morte',
+	'person.birthPlace': 'Luogo di nascita',
+	'person.photoUrl': 'URL della foto',
+	'person.website': 'Sito web',
+	'person.wikipediaUrl': 'URL di Wikipedia',
+	'person.totalBooks': 'Libri totali',
+	'person.averageRating': 'Valutazione media',
+	'person.readProgress': 'Avanzamento lettura',
+
+	// Authors list
+	'authorsList.searchPlaceholder': 'Cerca autori...',
+	'authorsList.export': 'Esporta in CSV',
+	'authorsList.add': 'Aggiungi autore',
+	'authorsList.count.one': '{count} autore',
+	'authorsList.count.other': '{count} autori',
+	'authorsList.noMatchTitle': 'Nessun autore trovato',
+	'authorsList.noMatch': 'Nessun autore per "{search}"',
+	'authorsList.emptyTitle': 'Ancora nessun autore',
+	'authorsList.emptyHint': 'Aggiungi il primo autore per iniziare',
+	'authorsList.created': 'Autore creato',
+	'authorsList.createFailed': 'Impossibile creare l\'autore',
+
+	// Author dialog
+	'authorModal.fallbackTitle': 'Autore',
+	'authorModal.confirmDelete': 'Vuoi davvero eliminare questo autore?',
+	'authorModal.enterNameFirst': 'Inserisci prima il nome dell\'autore',
+	'authorModal.noResults': 'Nessun risultato',
+	'authorModal.searchFailed': 'Ricerca non riuscita',
+	'authorModal.imported': 'Dati importati',
+	'authorModal.importFailed': 'Impossibile importare i dati',
+	'authorModal.importedToForm': 'Dati inseriti nel modulo',
+	'authorModal.notAvailable': 'N/D',
+	'authorModal.statBooks': 'Libri',
+	'authorModal.statRead': 'Letti',
+	'authorModal.statRating': 'Valutazione',
+	'authorModal.books': 'Libri ({count})',
+	'authorModal.series': 'Serie ({count})',
+	'authorModal.importFrom': 'Importa da:',
+	'authorModal.sourceAll': 'Tutte',
+	'authorModal.searchResults': 'Risultati della ricerca',
+	'authorModal.born': 'Nascita: {date}',
+	'authorModal.importing': 'Importazione...',
+	'authorModal.importSelected': 'Importa selezionato',
+
+	// Narrators list
+	'narratorsList.searchPlaceholder': 'Cerca narratori...',
+	'narratorsList.add': 'Aggiungi narratore',
+	'narratorsList.count.one': '{count} narratore',
+	'narratorsList.count.other': '{count} narratori',
+	'narratorsList.clearTag': 'Rimuovi il filtro per tag',
+	'narratorsList.tag': 'Tag: {name}',
+	'narratorsList.emptyTitle': 'Nessun narratore trovato',
+	'narratorsList.tryDifferent': 'Prova con un altro termine di ricerca',
+	'narratorsList.emptyHint': 'Inizia aggiungendo il primo narratore',
+	'narratorsList.usingExisting': 'Narratore già presente: "{name}"',
+	'narratorsList.saveFailed': 'Impossibile salvare il narratore',
+	'narratorsList.created': 'Narratore creato',
+
+	// Narrator dialog
+	'narratorModal.fallbackTitle': 'Narratore',
+	'narratorModal.viewProfile': 'Vedi profilo',
+	'narratorModal.narrated': 'Audiolibri narrati',
+	'narratorModal.andMore': 'e altri {count}...',
+	'narratorModal.confirmDelete': 'Vuoi davvero eliminare questo narratore?',
+	'narratorModal.deleteFailed': 'Impossibile eliminare il narratore',
+	'narratorModal.profileUrl': 'URL del profilo'
 };

@@ -11,7 +11,7 @@
 	import AuthorModal from '#lib/components/author/AuthorModal.svelte';
 	import { Search, Plus, ChevronLeft, ChevronRight, Download, Users } from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
-	import { t } from '#lib/i18n/index.ts';
+	import { t, tp } from '#lib/i18n/index.ts';
 	import type { Author } from '#lib/server/db/schema.ts';
 	import { BROWSE_SURFACES, applySort, nextSort, saveBrowsePrefs, type BrowseView, type SortOrder } from '#lib/utils/browse.ts';
 
@@ -94,20 +94,20 @@
 		});
 		if (res.ok) {
 			const newAuthor = await res.json();
-			toasts.success('Author created');
+			toasts.success(t('authorsList.created'));
 			showAddModal = false;
 			// Navigate to the new author page
 			goto(`/authors/${newAuthor.id}`);
 		} else {
 			const err = await res.json();
-			toasts.error(err.message || 'Failed to create author');
+			toasts.error(err.message || t('authorsList.createFailed'));
 			throw new Error(err.message);
 		}
 	}
 </script>
 
 <svelte:head>
-	<title>Authors - BookShelf</title>
+	<title>{t('nav.authors')} - BookShelf</title>
 </svelte:head>
 
 <div class="container mx-auto px-4 py-6">
@@ -116,12 +116,12 @@
 		<div>
 			<h1 class="text-2xl font-bold flex items-center gap-2" style="color: var(--text-primary);">
 				<Users class="w-7 h-7" style="color: var(--accent);" />
-				Authors
+				{t('nav.authors')}
 			</h1>
 			<p class="text-sm mt-1" style="color: var(--text-muted);">
-				{data.total} {data.total === 1 ? 'author' : 'authors'}
+				{tp('authorsList.count', data.total)}
 				{#if data.search}
-					matching "{data.search}"
+					{t('books.matchingSearch', { search: data.search })}
 				{/if}
 			</p>
 		</div>
@@ -132,7 +132,8 @@
 				<Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" style="color: var(--text-muted);" />
 				<input
 					type="text"
-					placeholder="Search authors..."
+					placeholder={t('authorsList.searchPlaceholder')}
+					aria-label={t('authorsList.searchPlaceholder')}
 					bind:value={searchInput}
 					class="search-input"
 				/>
@@ -143,7 +144,8 @@
 				type="button"
 				class="btn-secondary"
 				onclick={exportAuthors}
-				title="Export to CSV"
+				title={t('authorsList.export')}
+				aria-label={t('authorsList.export')}
 			>
 				<Download class="w-4 h-4" />
 			</button>
@@ -156,7 +158,7 @@
 				onclick={() => (showAddModal = true)}
 			>
 				<Plus class="w-4 h-4" />
-				<span class="hidden sm:inline">Add Author</span>
+				<span class="hidden sm:inline">{t('authorsList.add')}</span>
 			</button>
 			{/if}
 		</div>
@@ -198,12 +200,13 @@
 					class="pagination-btn"
 					disabled={data.page <= 1}
 					onclick={() => goToPage(data.page - 1)}
+					aria-label={t('books.previousPage')}
 				>
 					<ChevronLeft class="w-5 h-5" />
 				</button>
 
 				<span class="pagination-info">
-					Page {data.page} of {totalPages}
+					{t('common.pageOf', { page: data.page, total: totalPages })}
 				</span>
 
 				<button
@@ -211,6 +214,7 @@
 					class="pagination-btn"
 					disabled={data.page >= totalPages}
 					onclick={() => goToPage(data.page + 1)}
+					aria-label={t('books.nextPage')}
 				>
 					<ChevronRight class="w-5 h-5" />
 				</button>
@@ -221,18 +225,18 @@
 			<Users class="w-16 h-16 mx-auto mb-4" style="color: var(--text-muted);" />
 			{#if data.search}
 				<h2 class="text-lg font-semibold mb-2" style="color: var(--text-primary);">
-					No authors found
+					{t('authorsList.noMatchTitle')}
 				</h2>
 				<p style="color: var(--text-muted);">
-					No authors matching "{data.search}"
+					{t('authorsList.noMatch', { search: data.search })}
 				</p>
 			{:else}
 				<h2 class="text-lg font-semibold mb-2" style="color: var(--text-primary);">
-					No authors yet
+					{t('authorsList.emptyTitle')}
 				</h2>
 				{#if data.canCreate}
 				<p class="mb-4" style="color: var(--text-muted);">
-					Add your first author to get started
+					{t('authorsList.emptyHint')}
 				</p>
 				<button
 					type="button"
@@ -240,7 +244,7 @@
 					onclick={() => (showAddModal = true)}
 				>
 					<Plus class="w-4 h-4" />
-					Add Author
+					{t('authorsList.add')}
 				</button>
 				{/if}
 			{/if}

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Star } from '@lucide/svelte';
+	import { formatRating } from '#lib/i18n/numbers.ts';
 	import type { AuthorWithStats } from '#lib/server/services/authorService.ts';
 
 	let { author }: { author: AuthorWithStats } = $props();
@@ -41,7 +42,7 @@
 		<div class="cell hide-640">
 			{#if author.averageRating}
 				<Star class="w-3.5 h-3.5 star-icon" />
-				<span>{author.averageRating.toFixed(1)}</span>
+				<span>{formatRating(author.averageRating)}</span>
 			{:else}
 				<span class="empty-cell">—</span>
 			{/if}

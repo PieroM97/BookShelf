@@ -3,6 +3,7 @@
 	import DynamicIcon from '#lib/components/ui/DynamicIcon.svelte';
 	import type { SeriesCardData } from '#lib/server/services/seriesService.ts';
 	import { t, tp } from '#lib/i18n/index.ts';
+	import { formatRating } from '#lib/i18n/numbers.ts';
 
 	let {
 		series,
@@ -137,7 +138,7 @@
 				{#if series.averageRating && series.averageRating > 0}
 					<span class="rating">
 						<Star class="w-3 h-3" />
-						{series.averageRating.toFixed(1)}
+						{formatRating(series.averageRating)}
 					</span>
 				{/if}
 			</div>

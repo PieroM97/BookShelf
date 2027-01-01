@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { Mic, Headphones, Star } from '@lucide/svelte';
 	import DynamicIcon from '#lib/components/ui/DynamicIcon.svelte';
+	import { t } from '#lib/i18n/index.ts';
+	import { formatRating } from '#lib/i18n/numbers.ts';
 
 	interface TagInfo {
 		id: number;
@@ -32,7 +34,7 @@
 
 	// Format rating for display
 	let displayRating = $derived(
-		narrator.avgRating ? narrator.avgRating.toFixed(1) : null
+		narrator.avgRating ? formatRating(narrator.avgRating) : null
 	);
 
 	// Get image to display - prioritize narrator photo, then cover book, then placeholder
@@ -81,13 +83,13 @@
 
 			<!-- Stats row -->
 			<div class="stats-row">
-				<span class="stat" title="Total books">
+				<span class="stat" title={t('person.totalBooks')}>
 					<Headphones class="w-3.5 h-3.5" />
 					{totalCount}
 				</span>
 
 				{#if displayRating}
-					<span class="stat" title="Average rating">
+					<span class="stat" title={t('person.averageRating')}>
 						<Star class="w-3.5 h-3.5" />
 						{displayRating}
 					</span>

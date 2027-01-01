@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.59.0] - 2027-01-01
+
+### Added
+- **Series, authors and narrators in Italian** - the series, authors and narrators lists follow the interface language: titles, search, counts, list columns, empty states, pagination and messages. So do the Add Series, Add Author and Add Narrator dialogs (with the Wikipedia and Fandom import of the author dialog) and the Next Up on Audible page.
+- Ratings on these lists use the decimal separator of the interface language ("4,5").
+
+### Fixed
+- The Next Up on Audible page lost the space after the "·" separator ("#3 ·next").
+- The export, search and pagination buttons of these lists, and the button that closes the author search results, now have accessible names.
+
 ## [2.58.0] - 2027-01-01
 
 ### Added

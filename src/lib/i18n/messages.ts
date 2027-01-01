@@ -18,9 +18,10 @@ import * as whatsNew from './messages/whatsNew.ts';
 import * as bookEdit from './messages/bookEdit.ts';
 import * as series from './messages/series.ts';
 import * as people from './messages/people.ts';
+import * as lists from './messages/lists.ts';
 
 /** Every area, for the tests */
-export const AREAS = { shell, common, dashboard, books, bookDetail, stats, account, whatsNew, bookEdit, series, people };
+export const AREAS = { shell, common, dashboard, books, bookDetail, stats, account, whatsNew, bookEdit, series, people, lists };
 
 export const en = {
 	...shell.en,
@@ -33,7 +34,8 @@ export const en = {
 	...whatsNew.en,
 	...bookEdit.en,
 	...series.en,
-	...people.en
+	...people.en,
+	...lists.en
 };
 
 export type MessageKey = keyof typeof en;
@@ -49,5 +51,6 @@ export const it: Record<MessageKey, string> = {
 	...whatsNew.it,
 	...bookEdit.it,
 	...series.it,
-	...people.it
+	...people.it,
+	...lists.it
 };

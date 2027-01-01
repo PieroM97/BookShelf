@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { Star } from '@lucide/svelte';
+	import { t } from '#lib/i18n/index.ts';
+	import { formatRating } from '#lib/i18n/numbers.ts';
 	import type { SeriesCardData } from '#lib/server/services/seriesService.ts';
 
 	let { series }: { series: SeriesCardData } = $props();
@@ -60,7 +62,7 @@
 				{#if storedFinished}
 					<span class="empty-cell">—</span>
 				{:else}
-					<span class="complete">Complete</span>
+					<span class="complete">{t('seriesRow.complete')}</span>
 				{/if}
 			{:else if series.nextBook}
 				{#if series.nextBook.bookNum != null}
@@ -75,7 +77,7 @@
 		<div class="cell hide-900">
 			{#if series.averageRating}
 				<Star class="w-3.5 h-3.5 star-icon" />
-				<span>{series.averageRating.toFixed(1)}</span>
+				<span>{formatRating(series.averageRating)}</span>
 			{:else}
 				<span class="empty-cell">—</span>
 			{/if}
@@ -83,7 +85,7 @@
 
 		<div class="cell hide-900">
 			{#if genre}
-				<span class="truncate-text" class:inferred={genre.inferred} title={genre.inferred ? `${genre.name} (from its books)` : genre.name}>{genre.name}</span>
+				<span class="truncate-text" class:inferred={genre.inferred} title={genre.inferred ? t('seriesRow.inferredGenre', { genre: genre.name }) : genre.name}>{genre.name}</span>
 			{:else}
 				<span class="empty-cell">—</span>
 			{/if}

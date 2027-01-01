@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { User, BookOpen, Star, TrendingUp } from '@lucide/svelte';
 	import DynamicIcon from '#lib/components/ui/DynamicIcon.svelte';
+	import { t } from '#lib/i18n/index.ts';
+	import { formatRating } from '#lib/i18n/numbers.ts';
 
 	interface TagInfo {
 		id: number;
@@ -35,7 +37,7 @@
 
 	// Format rating for display
 	let displayRating = $derived(
-		author.averageRating ? author.averageRating.toFixed(1) : null
+		author.averageRating ? formatRating(author.averageRating) : null
 	);
 
 	// Get completion percentage
@@ -96,20 +98,20 @@
 
 			<!-- Stats row -->
 			<div class="stats-row">
-				<span class="stat" title="Total books">
+				<span class="stat" title={t('person.totalBooks')}>
 					<BookOpen class="w-3.5 h-3.5" />
 					{author.bookCount}
 				</span>
 
 				{#if displayRating}
-					<span class="stat" title="Average rating">
+					<span class="stat" title={t('person.averageRating')}>
 						<Star class="w-3.5 h-3.5" />
 						{displayRating}
 					</span>
 				{/if}
 
 				{#if author.readCount !== undefined && author.readCount > 0}
-					<span class="stat" title="Read progress">
+					<span class="stat" title={t('person.readProgress')}>
 						<TrendingUp class="w-3.5 h-3.5" />
 						{completionPct}%
 					</span>

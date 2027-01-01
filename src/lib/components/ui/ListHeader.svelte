@@ -1,6 +1,24 @@
 <script lang="ts">
 	import { ArrowUp, ArrowDown } from '@lucide/svelte';
 	import type { ListColumn, SortOrder } from '#lib/utils/browse.ts';
+	import { t, type MessageKey } from '#lib/i18n/index.ts';
+
+	// browse.ts holds the English column names
+	const LABELS: Record<string, MessageKey> = {
+		Series: 'listControls.fieldSeries',
+		Books: 'listControls.fieldBooks',
+		Next: 'listHeader.next',
+		Rating: 'listControls.fieldRating',
+		Genre: 'listControls.fieldGenre',
+		Status: 'listControls.fieldStatus',
+		Name: 'listControls.fieldName',
+		Read: 'listControls.fieldRead',
+		Tags: 'bookListHeader.tags'
+	};
+
+	function columnLabel(label: string): string {
+		return LABELS[label] ? t(LABELS[label]) : label;
+	}
 
 	let {
 		gridClass,
@@ -28,18 +46,18 @@
 				class:active
 				onclick={() => onSort(column.sort!)}
 			>
-				<span>{column.label}</span>
+				<span>{columnLabel(column.label)}</span>
 				{#if active}
 					{#if sortOrder === 'asc'}
 						<ArrowUp class="sort-icon" aria-hidden="true" />
 					{:else}
 						<ArrowDown class="sort-icon" aria-hidden="true" />
 					{/if}
-					<span class="sr-only">, sorted {sortOrder === 'asc' ? 'ascending' : 'descending'}</span>
+					<span class="sr-only">{sortOrder === 'asc' ? t('listHeader.sortedAscending') : t('listHeader.sortedDescending')}</span>
 				{/if}
 			</button>
 		{:else}
-			<div class="col {column.hide ?? ''}">{column.label}</div>
+			<div class="col {column.hide ?? ''}">{columnLabel(column.label)}</div>
 		{/if}
 	{/each}
 </div>

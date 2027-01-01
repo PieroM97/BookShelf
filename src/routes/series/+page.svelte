@@ -11,7 +11,7 @@
 	import SeriesModal from '#lib/components/series/SeriesModal.svelte';
 	import { Search, Plus, ChevronLeft, ChevronRight, Headphones } from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
-	import { t } from '#lib/i18n/index.ts';
+	import { t, tp } from '#lib/i18n/index.ts';
 	import type { Series } from '#lib/server/db/schema.ts';
 	import { BROWSE_SURFACES, applySort, nextSort, saveBrowsePrefs, type BrowseView, type SortOrder } from '#lib/utils/browse.ts';
 
@@ -86,26 +86,26 @@
 		});
 		if (res.ok) {
 			const newSeries = await res.json();
-			toasts.success('Series created');
+			toasts.success(t('seriesList.created'));
 			showAddModal = false;
 			// Navigate to the new series page
 			goto(`/series/${newSeries.id}`);
 		} else {
 			const err = await res.json();
-			toasts.error(err.message || 'Failed to create series');
+			toasts.error(err.message || t('seriesList.createFailed'));
 			throw new Error(err.message);
 		}
 	}
 </script>
 
 <svelte:head>
-	<title>Series - BookShelf</title>
+	<title>{t('nav.series')} - BookShelf</title>
 </svelte:head>
 
 <div class="page-container">
 	<!-- Header -->
 	<div class="page-header">
-		<h1 class="page-title">Series</h1>
+		<h1 class="page-title">{t('nav.series')}</h1>
 
 		<div class="header-actions">
 			<!-- Search -->
@@ -113,15 +113,16 @@
 				<Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none" style="color: var(--text-muted);" />
 				<input
 					type="text"
-					placeholder="Search series..."
+					placeholder={t('seriesList.searchPlaceholder')}
+					aria-label={t('seriesList.searchPlaceholder')}
 					bind:value={searchInput}
 					class="search-input"
 				/>
 			</form>
 
-			<a href="/series/next-up" class="btn-secondary" title="The next book on Audible for each series you're reading">
+			<a href="/series/next-up" class="btn-secondary" title={t('seriesList.nextUpTooltip')}>
 				<Headphones class="w-4 h-4" />
-				Next Up
+				{t('seriesList.nextUp')}
 			</a>
 
 			<!-- Add button -->
@@ -132,7 +133,7 @@
 				onclick={() => (showAddModal = true)}
 			>
 				<Plus class="w-4 h-4" />
-				Add Series
+				{t('seriesList.add')}
 			</button>
 			{/if}
 		</div>
@@ -141,9 +142,9 @@
 	<!-- Results info + view, sort and page size -->
 	<div class="browse-toolbar">
 		<p class="results-info">
-			{data.total} {data.total === 1 ? 'series' : 'series'}
+			{tp('seriesList.count', data.total)}
 			{#if data.search}
-				matching "{data.search}"
+				{t('books.matchingSearch', { search: data.search })}
 			{/if}
 		</p>
 		<div class="toolbar-controls">
@@ -180,12 +181,13 @@
 					class="pagination-btn"
 					disabled={data.page <= 1}
 					onclick={() => goToPage(data.page - 1)}
+					aria-label={t('books.previousPage')}
 				>
 					<ChevronLeft class="w-5 h-5" />
 				</button>
 
 				<span class="pagination-info">
-					Page {data.page} of {totalPages}
+					{t('common.pageOf', { page: data.page, total: totalPages })}
 				</span>
 
 				<button
@@ -193,6 +195,7 @@
 					class="pagination-btn"
 					disabled={data.page >= totalPages}
 					onclick={() => goToPage(data.page + 1)}
+					aria-label={t('books.nextPage')}
 				>
 					<ChevronRight class="w-5 h-5" />
 				</button>
@@ -201,9 +204,9 @@
 	{:else}
 		<div class="empty-state">
 			{#if data.search}
-				No series found matching "{data.search}"
+				{t('seriesList.noMatch', { search: data.search })}
 			{:else}
-				No series yet.{#if data.canCreate} Add your first series!{/if}
+				{t('seriesList.empty')}{#if data.canCreate}{' '}{t('seriesList.emptyAdd')}{/if}
 			{/if}
 		</div>
 	{/if}

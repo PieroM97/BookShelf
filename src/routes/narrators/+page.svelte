@@ -11,7 +11,7 @@
 	import ViewToggle from '#lib/components/ui/ViewToggle.svelte';
 	import PageSizeSelect from '#lib/components/ui/PageSizeSelect.svelte';
 	import { toasts } from '#lib/stores/toast.ts';
-	import { t } from '#lib/i18n/index.ts';
+	import { t, tp } from '#lib/i18n/index.ts';
 	import { BROWSE_SURFACES, applySort, nextSort, saveBrowsePrefs, type BrowseView, type SortOrder } from '#lib/utils/browse.ts';
 
 	let { data } = $props();
@@ -100,22 +100,22 @@
 			const error = await response.json();
 			// A near-duplicate already exists: open that narrator instead of failing
 			if (response.status === 409 && error.existing) {
-				toasts.info(`Using existing narrator "${error.existing.name}"`);
+				toasts.info(t('narratorsList.usingExisting', { name: error.existing.name }));
 				showAddModal = false;
 				await goto(`/narrators/${error.existing.id}`);
 				return;
 			}
-			throw new Error(error.message || 'Failed to save narrator');
+			throw new Error(error.message || t('narratorsList.saveFailed'));
 		}
 
-		toasts.success('Narrator created');
+		toasts.success(t('narratorsList.created'));
 		showAddModal = false;
 		await invalidateAll();
 	}
 </script>
 
 <svelte:head>
-	<title>Narrators - BookShelf</title>
+	<title>{t('nav.narrators')} - BookShelf</title>
 </svelte:head>
 
 <div class="container mx-auto px-4 py-8">
@@ -124,12 +124,12 @@
 		<div>
 			<h1 class="text-2xl font-bold flex items-center gap-2" style="color: var(--text-primary);">
 				<Mic class="w-7 h-7" />
-				Narrators
+				{t('nav.narrators')}
 			</h1>
 			<p class="mt-1" style="color: var(--text-muted);">
-				{data.total} {data.total === 1 ? 'narrator' : 'narrators'}
+				{tp('narratorsList.count', data.total)}
 				{#if data.search}
-					matching "{data.search}"
+					{t('books.matchingSearch', { search: data.search })}
 				{/if}
 			</p>
 		</div>
@@ -141,7 +141,7 @@
 			onclick={() => (showAddModal = true)}
 		>
 			<Plus class="w-5 h-5" />
-			Add Narrator
+			{t('narratorsList.add')}
 		</button>
 		{/if}
 	</div>
@@ -154,7 +154,8 @@
 				<input
 					type="text"
 					bind:value={searchInput}
-					placeholder="Search narrators..."
+					placeholder={t('narratorsList.searchPlaceholder')}
+					aria-label={t('narratorsList.searchPlaceholder')}
 					class="input w-full pl-10"
 				/>
 			</div>
@@ -162,13 +163,13 @@
 				type="submit"
 				class="btn-secondary"
 			>
-				Search
+				{t('common.search')}
 			</button>
 		</form>
 
 		{#if data.tag}
-			<button type="button" class="btn-ghost flex items-center gap-1 text-sm" onclick={clearTag} title="Clear tag filter">
-				Tag: {data.tag.name}
+			<button type="button" class="btn-ghost flex items-center gap-1 text-sm" onclick={clearTag} title={t('narratorsList.clearTag')}>
+				{t('narratorsList.tag', { name: data.tag.name })}
 				<X class="w-3.5 h-3.5" />
 			</button>
 		{/if}
@@ -184,9 +185,9 @@
 	{#if data.items.length === 0}
 		<div class="text-center py-12">
 			<Mic class="w-12 h-12 mx-auto mb-4" style="color: var(--text-muted);" />
-			<h3 class="text-lg font-medium mb-2" style="color: var(--text-primary);">No narrators found</h3>
+			<h3 class="text-lg font-medium mb-2" style="color: var(--text-primary);">{t('narratorsList.emptyTitle')}</h3>
 			<p class="mb-4" style="color: var(--text-muted);">
-				{data.search || data.tag ? 'Try a different search term' : 'Get started by creating your first narrator'}
+				{data.search || data.tag ? t('narratorsList.tryDifferent') : t('narratorsList.emptyHint')}
 			</p>
 			{#if data.canCreate && !data.search && !data.tag}
 				<button
@@ -195,7 +196,7 @@
 					onclick={() => (showAddModal = true)}
 				>
 					<Plus class="w-5 h-5" />
-					Add Narrator
+					{t('narratorsList.add')}
 				</button>
 			{/if}
 		</div>
@@ -225,13 +226,13 @@
 					class="btn-ghost p-2 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
 					disabled={data.page <= 1}
 					onclick={() => goToPage(data.page - 1)}
-					aria-label="Previous page"
+					aria-label={t('books.previousPage')}
 				>
 					<ChevronLeft class="w-5 h-5" />
 				</button>
 
 				<span class="px-4 py-2 text-sm" style="color: var(--text-secondary);">
-					Page {data.page} of {totalPages}
+					{t('common.pageOf', { page: data.page, total: totalPages })}
 				</span>
 
 				<button
@@ -239,7 +240,7 @@
 					class="btn-ghost p-2 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
 					disabled={data.page >= totalPages}
 					onclick={() => goToPage(data.page + 1)}
-					aria-label="Next page"
+					aria-label={t('books.nextPage')}
 				>
 					<ChevronRight class="w-5 h-5" />
 				</button>
