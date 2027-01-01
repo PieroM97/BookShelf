@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.62.0] - 2027-01-01
+
+### Added
+- **Admin: users, invite codes and widgets in Italian** - the user list with its role counts, filters, the add, edit and delete dialogs, the invite codes page and the widgets page follow the interface language. Role names are the same as on the account page, and dates are written in the chosen language.
+
 ## [2.61.0] - 2027-01-01
 
 ### Added

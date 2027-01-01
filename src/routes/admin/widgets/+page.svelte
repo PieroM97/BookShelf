@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { Copy, Check, RefreshCw, Eye, EyeOff, Loader2, LayoutGrid } from '@lucide/svelte';
+	import { t, currentLocale } from '#lib/i18n/index.ts';
 
 	let { data } = $props();
 
@@ -14,18 +15,18 @@
 	let showRegenerateConfirm = $state(false);
 	let busyWidgetId = $state<number | null>(null);
 
-	const typeLabels: Record<string, string> = {
-		'currently-reading': 'Currently Reading',
-		'recent-reads': 'Recent Reads',
-		stats: 'Reading Stats',
-		goal: 'Reading Goal',
-		'next-up': 'Next Up',
-		'upcoming-releases': 'Upcoming Releases'
-	};
+	const typeLabels: Record<string, string> = $derived({
+		'currently-reading': t('adminWidgets.typeCurrentlyReading'),
+		'recent-reads': t('adminWidgets.typeRecentReads'),
+		stats: t('adminWidgets.typeStats'),
+		goal: t('adminWidgets.typeGoal'),
+		'next-up': t('adminWidgets.typeNextUp'),
+		'upcoming-releases': t('adminWidgets.typeUpcoming')
+	});
 
 	function formatDate(dateStr: string | null): string {
-		if (!dateStr) return 'Never';
-		return new Date(dateStr).toLocaleString(undefined, {
+		if (!dateStr) return t('adminWidgets.never');
+		return new Date(dateStr).toLocaleString(currentLocale(), {
 			year: 'numeric',
 			month: 'short',
 			day: 'numeric',
@@ -42,15 +43,15 @@
 </script>
 
 <svelte:head>
-	<title>Widgets & API - BookShelf Admin</title>
+	<title>{t('adminWidgets.pageTitle')}</title>
 </svelte:head>
 
 <div class="p-6 max-w-6xl mx-auto">
 	<!-- Header -->
 	<div class="mb-6">
-		<h1 class="text-2xl font-bold" style="color: var(--text-primary);">Widgets & API</h1>
+		<h1 class="text-2xl font-bold" style="color: var(--text-primary);">{t('adminWidgets.title')}</h1>
 		<p style="color: var(--text-secondary);">
-			Control public widgets and the v1 API. Users create their own widgets under Account &gt; Widgets.
+			{t('adminWidgets.intro')}
 		</p>
 	</div>
 
@@ -58,10 +59,9 @@
 	<div class="card p-4 mb-6">
 		<div class="flex items-center justify-between">
 			<div>
-				<h3 class="font-semibold" style="color: var(--text-primary);">Widget Access</h3>
+				<h3 class="font-semibold" style="color: var(--text-primary);">{t('adminWidgets.widgetAccess')}</h3>
 				<p class="text-sm" style="color: var(--text-muted);">
-					{enabled ? 'Public widgets are enabled' : 'Public widgets are disabled'}. When off, every
-					user's widget URLs return Not found. Off by default.
+					{enabled ? t('adminWidgets.widgetsOn') : t('adminWidgets.widgetsOff')}
 				</p>
 			</div>
 			<form
@@ -76,7 +76,7 @@
 				}}
 			>
 				<input type="hidden" name="enabled" value={enabled ? 'false' : 'true'} />
-				<button aria-label="Toggle widget access"
+				<button aria-label={t('adminWidgets.toggleWidgets')}
 					type="submit"
 					class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors"
 					style="background-color: {enabled ? 'var(--accent)' : 'var(--bg-tertiary)'};"
@@ -94,10 +94,9 @@
 	<div class="card p-4 mb-6">
 		<div class="flex items-center justify-between">
 			<div>
-				<h3 class="font-semibold" style="color: var(--text-primary);">API Access</h3>
+				<h3 class="font-semibold" style="color: var(--text-primary);">{t('adminWidgets.apiAccess')}</h3>
 				<p class="text-sm" style="color: var(--text-muted);">
-					{apiEnabled ? 'The v1 API is enabled' : 'The v1 API is disabled'}. Lets scripts and
-					automations read and edit your library over /api/v1 using the API token. On by default.
+					{apiEnabled ? t('adminWidgets.apiOn') : t('adminWidgets.apiOff')}
 				</p>
 			</div>
 			<form
@@ -112,7 +111,7 @@
 				}}
 			>
 				<input type="hidden" name="enabled" value={apiEnabled ? 'false' : 'true'} />
-				<button aria-label="Toggle API access"
+				<button aria-label={t('adminWidgets.toggleApi')}
 					type="submit"
 					class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors"
 					style="background-color: {apiEnabled ? 'var(--accent)' : 'var(--bg-tertiary)'};"
@@ -129,10 +128,9 @@
 	{#if apiEnabled}
 		<!-- Token Management -->
 		<div class="card p-4 mb-6">
-			<h3 class="font-semibold mb-3" style="color: var(--text-primary);">API Token</h3>
+			<h3 class="font-semibold mb-3" style="color: var(--text-primary);">{t('adminWidgets.apiToken')}</h3>
 			<p class="text-sm mb-4" style="color: var(--text-muted);">
-				This token authenticates the v1 API (used by external automations). Widgets don't need a
-				token. Keep it private.
+				{t('adminWidgets.tokenHelp')}
 			</p>
 
 			<div class="flex items-center gap-3 mb-4">
@@ -175,7 +173,7 @@
 					onclick={() => (showRegenerateConfirm = true)}
 				>
 					<RefreshCw class="w-4 h-4" />
-					Regenerate
+					{t('adminWidgets.regenerate')}
 				</button>
 			</div>
 		</div>
@@ -185,26 +183,25 @@
 	<div class="card p-4">
 		<div class="flex items-center gap-2 mb-1">
 			<LayoutGrid class="w-5 h-5" style="color: var(--accent);" />
-			<h3 class="font-semibold" style="color: var(--text-primary);">Widget Registry</h3>
+			<h3 class="font-semibold" style="color: var(--text-primary);">{t('adminWidgets.registry')}</h3>
 		</div>
 		<p class="text-sm mb-4" style="color: var(--text-muted);">
-			Every widget users have created. Disabling one makes its URL return Not found; the owner
-			can't undo it by rotating the key.
+			{t('adminWidgets.registryHelp')}
 		</p>
 
 		{#if data.widgets.length === 0}
-			<p class="text-sm py-6 text-center" style="color: var(--text-muted);">No widgets yet</p>
+			<p class="text-sm py-6 text-center" style="color: var(--text-muted);">{t('adminWidgets.empty')}</p>
 		{:else}
 			<div class="overflow-x-auto">
 				<table class="w-full text-sm">
 					<thead>
 						<tr class="text-left" style="color: var(--text-muted);">
-							<th class="py-2 pr-4 font-medium">Owner</th>
-							<th class="py-2 pr-4 font-medium">Name</th>
-							<th class="py-2 pr-4 font-medium">Type</th>
-							<th class="py-2 pr-4 font-medium">Created</th>
-							<th class="py-2 pr-4 font-medium">Last fetched</th>
-							<th class="py-2 pr-4 font-medium">Status</th>
+							<th class="py-2 pr-4 font-medium">{t('adminWidgets.owner')}</th>
+							<th class="py-2 pr-4 font-medium">{t('adminUsers.name')}</th>
+							<th class="py-2 pr-4 font-medium">{t('adminWidgets.type')}</th>
+							<th class="py-2 pr-4 font-medium">{t('adminUsers.created')}</th>
+							<th class="py-2 pr-4 font-medium">{t('adminWidgets.lastFetched')}</th>
+							<th class="py-2 pr-4 font-medium">{t('adminUsers.status')}</th>
 							<th class="py-2 font-medium"></th>
 						</tr>
 					</thead>
@@ -222,14 +219,14 @@
 											class="text-xs px-2 py-0.5 rounded-full"
 											style="background: rgba(239, 68, 68, 0.1); color: #ef4444;"
 										>
-											Disabled
+											{t('adminWidgets.disabled')}
 										</span>
 									{:else}
 										<span
 											class="text-xs px-2 py-0.5 rounded-full"
 											style="background: rgba(34, 197, 94, 0.1); color: #22c55e;"
 										>
-											Active
+											{t('adminUsers.active')}
 										</span>
 									{/if}
 								</td>
@@ -254,7 +251,7 @@
 											{#if busyWidgetId === widget.id}
 												<Loader2 class="w-3 h-3 animate-spin" />
 											{/if}
-											{widget.disabledAt ? 'Enable' : 'Disable'}
+											{widget.disabledAt ? t('adminWidgets.enable') : t('adminWidgets.disable')}
 										</button>
 									</form>
 								</td>
@@ -275,15 +272,14 @@
 	>
 		<div class="card p-6 max-w-md w-full">
 			<h3 class="text-lg font-semibold mb-2" style="color: var(--text-primary);">
-				Regenerate Token?
+				{t('adminWidgets.regenerateTitle')}
 			</h3>
 			<p class="mb-4" style="color: var(--text-muted);">
-				This will invalidate the current API token. Any external tools using the v1 API will need the
-				new token. Widget embeds are not affected.
+				{t('adminWidgets.regenerateText')}
 			</p>
 			<div class="flex gap-3 justify-end">
 				<button type="button" class="btn-secondary" onclick={() => (showRegenerateConfirm = false)}>
-					Cancel
+					{t('common.cancel')}
 				</button>
 				<form
 					method="POST"
@@ -305,7 +301,7 @@
 						{:else}
 							<RefreshCw class="w-4 h-4" />
 						{/if}
-						Regenerate
+						{t('adminWidgets.regenerate')}
 					</button>
 				</form>
 			</div>

@@ -24,6 +24,7 @@
 	} from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import UserAvatar from '#lib/components/ui/UserAvatar.svelte';
+	import { t, currentLocale } from '#lib/i18n/index.ts';
 
 	let { data } = $props();
 
@@ -50,13 +51,21 @@
 	let formErrors = $state<Record<string, string>>({});
 
 	// Role display info
-	const roleInfo: Record<string, { label: string; color: string; icon: any }> = {
-		admin: { label: 'Admin', color: '#ef4444', icon: ShieldAlert },
-		librarian: { label: 'Librarian', color: '#f59e0b', icon: ShieldCheck },
-		member: { label: 'Member', color: '#22c55e', icon: Shield },
-		viewer: { label: 'Viewer', color: '#3b82f6', icon: Eye },
-		guest: { label: 'Guest', color: '#6b7280', icon: UserX }
-	};
+	const roleInfo: Record<string, { label: string; color: string; icon: any }> = $derived({
+		admin: { label: t('adminUsers.roleAdmin'), color: '#ef4444', icon: ShieldAlert },
+		librarian: { label: t('account.role.librarian'), color: '#f59e0b', icon: ShieldCheck },
+		member: { label: t('account.role.member'), color: '#22c55e', icon: Shield },
+		viewer: { label: t('account.role.viewer'), color: '#3b82f6', icon: Eye },
+		guest: { label: t('account.role.guest'), color: '#6b7280', icon: UserX }
+	});
+	const roleCountLabels: Record<string, string> = $derived({
+		admin: t('adminUsers.countAdmins'),
+		librarian: t('adminUsers.countLibrarians'),
+		member: t('adminUsers.countMembers'),
+		viewer: t('adminUsers.countViewers'),
+		guest: t('adminUsers.countGuests')
+	});
+	const confirmDeleteParts = $derived(t('adminUsers.confirmDelete').split('{name}'));
 
 	function handleSearch() {
 		clearTimeout(searchTimeout);
@@ -138,14 +147,14 @@
 			const result = await res.json();
 
 			if (res.ok) {
-				toasts.success('User created successfully');
+				toasts.success(t('adminUsers.userCreated'));
 				showCreateModal = false;
 				invalidateAll();
 			} else {
-				formErrors.general = result.message || 'Failed to create user';
+				formErrors.general = result.message || t('adminUsers.createFailed');
 			}
 		} catch {
-			formErrors.general = 'An error occurred';
+			formErrors.general = t('adminUsers.errorOccurred');
 		} finally {
 			loading = false;
 		}
@@ -174,14 +183,14 @@
 			const result = await res.json();
 
 			if (res.ok) {
-				toasts.success('User updated successfully');
+				toasts.success(t('adminUsers.updated'));
 				showEditModal = false;
 				invalidateAll();
 			} else {
-				formErrors.general = result.message || 'Failed to update user';
+				formErrors.general = result.message || t('adminUsers.updateFailed');
 			}
 		} catch {
-			formErrors.general = 'An error occurred';
+			formErrors.general = t('adminUsers.errorOccurred');
 		} finally {
 			loading = false;
 		}
@@ -197,15 +206,15 @@
 			});
 
 			if (res.ok) {
-				toasts.success('User deleted');
+				toasts.success(t('adminUsers.deleted'));
 				showDeleteConfirm = false;
 				invalidateAll();
 			} else {
 				const result = await res.json();
-				toasts.error(result.message || 'Failed to delete user');
+				toasts.error(result.message || t('adminUsers.deleteFailed'));
 			}
 		} catch {
-			toasts.error('An error occurred');
+			toasts.error(t('adminUsers.errorOccurred'));
 		} finally {
 			loading = false;
 		}
@@ -220,27 +229,27 @@
 			});
 
 			if (res.ok) {
-				toasts.success('User unlocked');
+				toasts.success(t('adminUsers.unlocked'));
 				invalidateAll();
 			} else {
 				const result = await res.json();
-				toasts.error(result.message || 'Failed to unlock user');
+				toasts.error(result.message || t('adminUsers.unlockFailed'));
 			}
 		} catch {
-			toasts.error('An error occurred');
+			toasts.error(t('adminUsers.errorOccurred'));
 		}
 	}
 
 	function formatDate(dateStr: string | null): string {
 		if (!dateStr) return '-';
-		return new Date(dateStr).toLocaleDateString();
+		return new Date(dateStr).toLocaleDateString(currentLocale());
 	}
 </script>
 
 <svelte:window onkeydown={(e) => { if (e.key === "Escape") { showCreateModal = false; showEditModal = false; showDeleteConfirm = false; } }} />
 
 <svelte:head>
-	<title>User Management | Admin</title>
+	<title>{t('adminUsers.pageTitle')}</title>
 </svelte:head>
 
 <div class="container mx-auto px-4 py-6">
@@ -248,11 +257,11 @@
 	<div class="flex items-center justify-between mb-6">
 		<div class="flex items-center gap-3">
 			<Users class="w-6 h-6" style="color: var(--accent);" />
-			<h1 class="text-2xl font-bold" style="color: var(--text-primary);">User Management</h1>
+			<h1 class="text-2xl font-bold" style="color: var(--text-primary);">{t('adminUsers.title')}</h1>
 		</div>
 		<button type="button" class="btn-primary flex items-center gap-2" onclick={openCreateModal}>
 			<UserPlus class="w-4 h-4" />
-			Add User
+			{t('adminUsers.addUser')}
 		</button>
 	</div>
 
@@ -267,7 +276,7 @@
 				</div>
 				<div>
 					<p class="text-xl font-bold" style="color: var(--text-primary);">{data.roleCounts[role] || 0}</p>
-					<p class="text-xs" style="color: var(--text-muted);">{info.label}s</p>
+					<p class="text-xs" style="color: var(--text-muted);">{roleCountLabels[role] ?? info.label}</p>
 				</div>
 			</div>
 		{/each}
@@ -279,7 +288,7 @@
 			<Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" style="color: var(--text-muted);" />
 			<input
 				type="text"
-				placeholder="Search users by name or email..."
+				placeholder={t('adminUsers.searchPlaceholder')}
 				class="w-full pl-10 pr-4 py-2 rounded-lg"
 				style="background-color: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-primary);"
 				bind:value={searchQuery}
@@ -296,31 +305,31 @@
 					<tr style="background-color: var(--bg-tertiary);">
 						<th class="table-header cursor-pointer" onclick={() => handleSort('username')}>
 							<span class="flex items-center gap-1">
-								Username
+								{t('adminUsers.username')}
 								<ArrowUpDown class="w-3 h-3" />
 							</span>
 						</th>
 						<th class="table-header cursor-pointer" onclick={() => handleSort('email')}>
 							<span class="flex items-center gap-1">
-								Email
+								{t('adminUsers.email')}
 								<ArrowUpDown class="w-3 h-3" />
 							</span>
 						</th>
-						<th class="table-header">Name</th>
+						<th class="table-header">{t('adminUsers.name')}</th>
 						<th class="table-header cursor-pointer" onclick={() => handleSort('role')}>
 							<span class="flex items-center gap-1">
-								Role
+								{t('adminUsers.role')}
 								<ArrowUpDown class="w-3 h-3" />
 							</span>
 						</th>
-						<th class="table-header">Status</th>
+						<th class="table-header">{t('adminUsers.status')}</th>
 						<th class="table-header cursor-pointer" onclick={() => handleSort('createdAt')}>
 							<span class="flex items-center gap-1">
-								Created
+								{t('adminUsers.created')}
 								<ArrowUpDown class="w-3 h-3" />
 							</span>
 						</th>
-						<th class="table-header text-right">Actions</th>
+						<th class="table-header text-right">{t('adminUsers.actions')}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -333,7 +342,7 @@
 									<UserAvatar username={user.username} firstName={user.firstName} avatarPath={user.avatarPath} size={28} />
 									<span>{user.username}</span>
 									{#if user.id === data.currentUserId}
-										<span class="text-xs px-1.5 py-0.5 rounded" style="background-color: var(--accent); color: white;">You</span>
+										<span class="text-xs px-1.5 py-0.5 rounded" style="background-color: var(--accent); color: white;">{t('adminUsers.you')}</span>
 									{/if}
 								</div>
 							</td>
@@ -351,12 +360,12 @@
 								{#if user.isLocked}
 									<span class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium" style="background-color: rgba(239, 68, 68, 0.1); color: #ef4444;">
 										<Lock class="w-3 h-3" />
-										Locked
+										{t('adminUsers.locked')}
 									</span>
 								{:else}
 									<span class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium" style="background-color: rgba(34, 197, 94, 0.1); color: #22c55e;">
 										<Check class="w-3 h-3" />
-										Active
+										{t('adminUsers.active')}
 									</span>
 								{/if}
 							</td>
@@ -368,7 +377,7 @@
 											type="button"
 											class="p-1.5 rounded hover:bg-opacity-10"
 											style="color: #22c55e;"
-											title="Unlock user"
+											title={t('adminUsers.unlockUser')}
 											onclick={() => unlockUser(user.id)}
 										>
 											<Unlock class="w-4 h-4" />
@@ -378,7 +387,7 @@
 										type="button"
 										class="p-1.5 rounded hover:bg-opacity-10"
 										style="color: var(--accent);"
-										title="Edit user"
+										title={t('adminUsers.editUser')}
 										onclick={() => openEditModal(user)}
 									>
 										<Pencil class="w-4 h-4" />
@@ -388,7 +397,7 @@
 											type="button"
 											class="p-1.5 rounded hover:bg-opacity-10"
 											style="color: #ef4444;"
-											title="Delete user"
+											title={t('adminUsers.deleteUser')}
 											onclick={() => openDeleteConfirm(user)}
 										>
 											<Trash2 class="w-4 h-4" />
@@ -400,7 +409,7 @@
 					{:else}
 						<tr>
 							<td colspan="7" class="table-cell text-center py-8" style="color: var(--text-muted);">
-								No users found
+								{t('adminUsers.noUsers')}
 							</td>
 						</tr>
 					{/each}
@@ -412,7 +421,7 @@
 		{#if data.totalPages > 1}
 			<div class="flex items-center justify-between px-4 py-3" style="border-top: 1px solid var(--border-color);">
 				<p class="text-sm" style="color: var(--text-muted);">
-					Showing {(data.page - 1) * 20 + 1} to {Math.min(data.page * 20, data.total)} of {data.total}
+					{t('adminUsers.showing', { from: (data.page - 1) * 20 + 1, to: Math.min(data.page * 20, data.total), total: data.total })}
 				</p>
 				<div class="flex items-center gap-1">
 					<button
@@ -456,9 +465,9 @@
 <!-- Create User Modal -->
 {#if showCreateModal}
 	<div class="modal-overlay" role="presentation" onclick={(e) => { if (e.target === e.currentTarget) showCreateModal = false; }}>
-		<div class="modal-content" role="dialog" aria-modal="true" aria-label="Create user">
+		<div class="modal-content" role="dialog" aria-modal="true" aria-label={t('adminUsers.createUser')}>
 			<div class="flex items-center justify-between mb-4">
-				<h2 class="text-lg font-semibold" style="color: var(--text-primary);">Create User</h2>
+				<h2 class="text-lg font-semibold" style="color: var(--text-primary);">{t('adminUsers.createUser')}</h2>
 				<button type="button" class="p-1" onclick={() => showCreateModal = false}>
 					<X class="w-5 h-5" style="color: var(--text-muted);" />
 				</button>
@@ -473,34 +482,34 @@
 			<form onsubmit={(e) => { e.preventDefault(); createUser(); }}>
 				<div class="grid grid-cols-2 gap-4 mb-4">
 					<div>
-						<label for="cu-username" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Username *</label>
+						<label for="cu-username" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{t('adminUsers.username')} *</label>
 						<input id="cu-username" type="text" class="form-input w-full" bind:value={formData.username} required />
 					</div>
 					<div>
-						<label for="cu-email" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Email *</label>
+						<label for="cu-email" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{t('adminUsers.email')} *</label>
 						<input id="cu-email" type="email" class="form-input w-full" bind:value={formData.email} required />
 					</div>
 				</div>
 
 				<div class="mb-4">
-					<label for="cu-password" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Password *</label>
+					<label for="cu-password" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{t('adminUsers.password')} *</label>
 					<input id="cu-password" type="password" class="form-input w-full" bind:value={formData.password} required minlength="8" />
-					<p class="text-xs mt-1" style="color: var(--text-muted);">Minimum 8 characters</p>
+					<p class="text-xs mt-1" style="color: var(--text-muted);">{t('adminUsers.minChars')}</p>
 				</div>
 
 				<div class="grid grid-cols-2 gap-4 mb-4">
 					<div>
-						<label for="cu-first" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">First Name</label>
+						<label for="cu-first" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{t('adminUsers.firstName')}</label>
 						<input id="cu-first" type="text" class="form-input w-full" bind:value={formData.firstName} />
 					</div>
 					<div>
-						<label for="cu-last" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Last Name</label>
+						<label for="cu-last" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{t('adminUsers.lastName')}</label>
 						<input id="cu-last" type="text" class="form-input w-full" bind:value={formData.lastName} />
 					</div>
 				</div>
 
 				<div class="mb-6">
-					<label for="cu-role" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Role</label>
+					<label for="cu-role" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{t('adminUsers.role')}</label>
 					<select id="cu-role" class="form-input w-full" bind:value={formData.role}>
 						{#each data.roles as role}
 							{@const info = roleInfo[role]}
@@ -510,12 +519,12 @@
 				</div>
 
 				<div class="flex justify-end gap-2">
-					<button type="button" class="btn-ghost" onclick={() => showCreateModal = false}>Cancel</button>
+					<button type="button" class="btn-ghost" onclick={() => showCreateModal = false}>{t('common.cancel')}</button>
 					<button type="submit" class="btn-primary flex items-center gap-2" disabled={loading}>
 						{#if loading}
 							<Loader2 class="w-4 h-4 animate-spin" />
 						{/if}
-						Create User
+						{t('adminUsers.createUser')}
 					</button>
 				</div>
 			</form>
@@ -526,9 +535,9 @@
 <!-- Edit User Modal -->
 {#if showEditModal && selectedUser}
 	<div class="modal-overlay" role="presentation" onclick={(e) => { if (e.target === e.currentTarget) showEditModal = false; }}>
-		<div class="modal-content" role="dialog" aria-modal="true" aria-label="Edit user">
+		<div class="modal-content" role="dialog" aria-modal="true" aria-label={t('adminUsers.editUserTitle')}>
 			<div class="flex items-center justify-between mb-4">
-				<h2 class="text-lg font-semibold" style="color: var(--text-primary);">Edit User</h2>
+				<h2 class="text-lg font-semibold" style="color: var(--text-primary);">{t('adminUsers.editUserTitle')}</h2>
 				<button type="button" class="p-1" onclick={() => showEditModal = false}>
 					<X class="w-5 h-5" style="color: var(--text-muted);" />
 				</button>
@@ -543,33 +552,33 @@
 			<form onsubmit={(e) => { e.preventDefault(); updateUser(); }}>
 				<div class="grid grid-cols-2 gap-4 mb-4">
 					<div>
-						<label for="eu-username" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Username</label>
+						<label for="eu-username" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{t('adminUsers.username')}</label>
 						<input id="eu-username" type="text" class="form-input w-full" bind:value={formData.username} required />
 					</div>
 					<div>
-						<label for="eu-email" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Email</label>
+						<label for="eu-email" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{t('adminUsers.email')}</label>
 						<input id="eu-email" type="email" class="form-input w-full" bind:value={formData.email} required />
 					</div>
 				</div>
 
 				<div class="mb-4">
-					<label for="eu-password" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">New Password</label>
-					<input id="eu-password" type="password" class="form-input w-full" bind:value={formData.password} minlength="8" placeholder="Leave blank to keep current" />
+					<label for="eu-password" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{t('adminUsers.newPassword')}</label>
+					<input id="eu-password" type="password" class="form-input w-full" bind:value={formData.password} minlength="8" placeholder={t('adminUsers.keepPassword')} />
 				</div>
 
 				<div class="grid grid-cols-2 gap-4 mb-4">
 					<div>
-						<label for="eu-first" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">First Name</label>
+						<label for="eu-first" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{t('adminUsers.firstName')}</label>
 						<input id="eu-first" type="text" class="form-input w-full" bind:value={formData.firstName} />
 					</div>
 					<div>
-						<label for="eu-last" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Last Name</label>
+						<label for="eu-last" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{t('adminUsers.lastName')}</label>
 						<input id="eu-last" type="text" class="form-input w-full" bind:value={formData.lastName} />
 					</div>
 				</div>
 
 				<div class="mb-6">
-					<label for="eu-role" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Role</label>
+					<label for="eu-role" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{t('adminUsers.role')}</label>
 					<select id="eu-role"
 						class="form-input w-full"
 						bind:value={formData.role}
@@ -581,17 +590,17 @@
 						{/each}
 					</select>
 					{#if selectedUser.id === data.currentUserId}
-						<p class="text-xs mt-1" style="color: var(--text-muted);">You cannot change your own role</p>
+						<p class="text-xs mt-1" style="color: var(--text-muted);">{t('adminUsers.ownRole')}</p>
 					{/if}
 				</div>
 
 				<div class="flex justify-end gap-2">
-					<button type="button" class="btn-ghost" onclick={() => showEditModal = false}>Cancel</button>
+					<button type="button" class="btn-ghost" onclick={() => showEditModal = false}>{t('common.cancel')}</button>
 					<button type="submit" class="btn-primary flex items-center gap-2" disabled={loading}>
 						{#if loading}
 							<Loader2 class="w-4 h-4 animate-spin" />
 						{/if}
-						Save Changes
+						{t('adminUsers.saveChanges')}
 					</button>
 				</div>
 			</form>
@@ -602,20 +611,20 @@
 <!-- Delete Confirmation Modal -->
 {#if showDeleteConfirm && selectedUser}
 	<div class="modal-overlay" role="presentation" onclick={(e) => { if (e.target === e.currentTarget) showDeleteConfirm = false; }}>
-		<div class="modal-content max-w-md" role="dialog" aria-modal="true" aria-label="Delete user">
+		<div class="modal-content max-w-md" role="dialog" aria-modal="true" aria-label={t('adminUsers.deleteUserTitle')}>
 			<div class="flex items-center gap-3 mb-4">
 				<div class="w-10 h-10 rounded-full flex items-center justify-center" style="background-color: rgba(239, 68, 68, 0.1);">
 					<Trash2 class="w-5 h-5" style="color: #ef4444;" />
 				</div>
-				<h2 class="text-lg font-semibold" style="color: var(--text-primary);">Delete User</h2>
+				<h2 class="text-lg font-semibold" style="color: var(--text-primary);">{t('adminUsers.deleteUserTitle')}</h2>
 			</div>
 
 			<p class="mb-6" style="color: var(--text-secondary);">
-				Are you sure you want to delete <strong>{selectedUser.username}</strong>? This action cannot be undone.
+				{confirmDeleteParts[0]}<strong>{selectedUser.username}</strong>{confirmDeleteParts[1]}
 			</p>
 
 			<div class="flex justify-end gap-2">
-				<button type="button" class="btn-ghost" onclick={() => showDeleteConfirm = false}>Cancel</button>
+				<button type="button" class="btn-ghost" onclick={() => showDeleteConfirm = false}>{t('common.cancel')}</button>
 				<button
 					type="button"
 					class="px-4 py-2 rounded font-medium text-white flex items-center gap-2"
@@ -626,7 +635,7 @@
 					{#if loading}
 						<Loader2 class="w-4 h-4 animate-spin" />
 					{/if}
-					Delete
+					{t('common.delete')}
 				</button>
 			</div>
 		</div>

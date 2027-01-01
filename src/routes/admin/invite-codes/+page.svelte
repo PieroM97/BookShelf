@@ -16,6 +16,7 @@
 		ToggleLeft,
 		ToggleRight
 	} from '@lucide/svelte';
+	import { t, currentLocale } from '#lib/i18n/index.ts';
 
 	let { data } = $props();
 
@@ -34,6 +35,8 @@
 	let processingApproval = $state<number | null>(null);
 	let processingCodeAction = $state<number | null>(null);
 
+	const notRequiredParts = $derived(t('invites.notRequired').split('{link}'));
+
 	async function createInviteCode() {
 		createError = '';
 		creating = true;
@@ -51,7 +54,7 @@
 
 			if (!res.ok) {
 				const result = await res.json();
-				createError = result.message || 'Failed to create invite code';
+				createError = result.message || t('invites.createFailed');
 				return;
 			}
 
@@ -64,7 +67,7 @@
 			// Refresh data
 			await invalidateAll();
 		} catch (err) {
-			createError = 'An error occurred';
+			createError = t('adminUsers.errorOccurred');
 		} finally {
 			creating = false;
 		}
@@ -97,7 +100,7 @@
 	}
 
 	async function deleteCode(id: number) {
-		if (!confirm('Are you sure you want to delete this invite code?')) {
+		if (!confirm(t('invites.confirmDelete'))) {
 			return;
 		}
 
@@ -119,7 +122,7 @@
 	}
 
 	async function handleApproval(userId: number, action: 'approve' | 'reject') {
-		if (action === 'reject' && !confirm('Are you sure you want to reject this user?')) {
+		if (action === 'reject' && !confirm(t('invites.confirmReject'))) {
 			return;
 		}
 
@@ -141,9 +144,9 @@
 	}
 
 	function formatDate(dateStr: string | null): string {
-		if (!dateStr) return 'Never';
+		if (!dateStr) return t('invites.never');
 		const date = new Date(dateStr);
-		return date.toLocaleDateString(undefined, {
+		return date.toLocaleDateString(currentLocale(), {
 			year: 'numeric',
 			month: 'short',
 			day: 'numeric'
@@ -157,16 +160,16 @@
 </script>
 
 <svelte:head>
-	<title>Invite Codes & Approvals - Admin - BookShelf</title>
+	<title>{t('invites.pageTitle')}</title>
 </svelte:head>
 
 <div class="max-w-6xl mx-auto px-4 py-8">
 	<div class="mb-8">
 		<h1 class="text-3xl font-bold" style="color: var(--text-primary);">
-			Invite Codes & Approvals
+			{t('invites.title')}
 		</h1>
 		<p class="mt-1" style="color: var(--text-secondary);">
-			Manage user registration invites and pending approvals
+			{t('invites.subtitle')}
 		</p>
 	</div>
 
@@ -181,7 +184,7 @@
 					<Ticket class="w-5 h-5" style="color: var(--accent);" />
 				</div>
 				<div>
-					<p class="text-sm" style="color: var(--text-muted);">Active Invite Codes</p>
+					<p class="text-sm" style="color: var(--text-muted);">{t('invites.activeCodes')}</p>
 					<p class="text-xl font-bold" style="color: var(--text-primary);">
 						{data.inviteCodes.filter((c) => c.isActive).length}
 					</p>
@@ -198,7 +201,7 @@
 					<Clock class="w-5 h-5 text-yellow-500" />
 				</div>
 				<div>
-					<p class="text-sm" style="color: var(--text-muted);">Pending Approvals</p>
+					<p class="text-sm" style="color: var(--text-muted);">{t('invites.pendingApprovals')}</p>
 					<p class="text-xl font-bold" style="color: var(--text-primary);">
 						{data.pendingApprovals.length}
 					</p>
@@ -221,12 +224,12 @@
 					{/if}
 				</div>
 				<div>
-					<p class="text-sm" style="color: var(--text-muted);">Public Signup</p>
+					<p class="text-sm" style="color: var(--text-muted);">{t('invites.publicSignup')}</p>
 					<p
 						class="text-xl font-bold"
 						style="color: {data.settings.allowSignup ? 'rgb(34, 197, 94)' : 'rgb(239, 68, 68)'};"
 					>
-						{data.settings.allowSignup ? 'Enabled' : 'Disabled'}
+						{data.settings.allowSignup ? t('invites.enabled') : t('invites.disabled')}
 					</p>
 				</div>
 			</div>
@@ -239,7 +242,7 @@
 			<div class="p-4 border-b flex items-center gap-3" style="border-color: var(--border-color);">
 				<Clock class="w-5 h-5 text-yellow-500" />
 				<h2 class="text-lg font-semibold" style="color: var(--text-primary);">
-					Pending Approvals ({data.pendingApprovals.length})
+					{t('invites.pendingApprovalsCount', { count: data.pendingApprovals.length })}
 				</h2>
 			</div>
 
@@ -250,9 +253,9 @@
 							<p class="font-medium" style="color: var(--text-primary);">{user.username}</p>
 							<p class="text-sm" style="color: var(--text-muted);">{user.email}</p>
 							<p class="text-xs mt-1" style="color: var(--text-muted);">
-								Registered: {formatDate(user.createdAt)}
+								{t('invites.registered', { date: formatDate(user.createdAt) })}
 								{#if user.inviteCodeUsed}
-									<span class="ml-2">| Code: {user.inviteCodeUsed}</span>
+									<span class="ml-2">| {t('invites.codeUsed', { code: user.inviteCodeUsed })}</span>
 								{/if}
 							</p>
 						</div>
@@ -261,7 +264,7 @@
 								class="btn-ghost p-2 text-green-500 hover:bg-green-500/10"
 								onclick={() => handleApproval(user.id, 'approve')}
 								disabled={processingApproval === user.id}
-								title="Approve"
+								title={t('invites.approve')}
 							>
 								{#if processingApproval === user.id}
 									<Loader2 class="w-5 h-5 animate-spin" />
@@ -273,7 +276,7 @@
 								class="btn-ghost p-2 text-red-500 hover:bg-red-500/10"
 								onclick={() => handleApproval(user.id, 'reject')}
 								disabled={processingApproval === user.id}
-								title="Reject"
+								title={t('invites.reject')}
 							>
 								<UserX class="w-5 h-5" />
 							</button>
@@ -292,11 +295,11 @@
 		>
 			<div class="flex items-center gap-3">
 				<Ticket class="w-5 h-5" style="color: var(--accent);" />
-				<h2 class="text-lg font-semibold" style="color: var(--text-primary);">Invite Codes</h2>
+				<h2 class="text-lg font-semibold" style="color: var(--text-primary);">{t('invites.inviteCodes')}</h2>
 			</div>
 			<button class="btn-accent flex items-center gap-2" onclick={() => (showCreateModal = true)}>
 				<Plus class="w-4 h-4" />
-				Create Code
+				{t('invites.createCode')}
 			</button>
 		</div>
 
@@ -307,8 +310,7 @@
 			>
 				<AlertCircle class="w-5 h-5 text-yellow-500 flex-shrink-0" />
 				<p class="text-sm text-yellow-600 dark:text-yellow-400">
-					Invite codes are not currently required for registration. Enable "Require Invite Code" in
-					<a href="/admin/settings" class="underline">System Settings</a> to enforce invite-only registration.
+					{notRequiredParts[0]}<a href="/admin/settings" class="underline">{t('invites.systemSettings')}</a>{notRequiredParts[1]}
 				</p>
 			</div>
 		{/if}
@@ -316,13 +318,13 @@
 		{#if data.inviteCodes.length === 0}
 			<div class="p-8 text-center">
 				<Ticket class="w-12 h-12 mx-auto mb-4" style="color: var(--text-muted);" />
-				<p style="color: var(--text-muted);">No invite codes created yet</p>
+				<p style="color: var(--text-muted);">{t('invites.noCodes')}</p>
 				<button
 					class="btn-accent mt-4 inline-flex items-center gap-2"
 					onclick={() => (showCreateModal = true)}
 				>
 					<Plus class="w-4 h-4" />
-					Create Your First Code
+					{t('invites.createFirst')}
 				</button>
 			</div>
 		{:else}
@@ -331,22 +333,22 @@
 					<thead>
 						<tr style="background: var(--bg-tertiary);">
 							<th class="px-4 py-3 text-left text-sm font-medium" style="color: var(--text-muted);"
-								>Code</th
+								>{t('invites.code')}</th
 							>
 							<th class="px-4 py-3 text-left text-sm font-medium" style="color: var(--text-muted);"
-								>Label</th
+								>{t('invites.label')}</th
 							>
 							<th class="px-4 py-3 text-left text-sm font-medium" style="color: var(--text-muted);"
-								>Uses</th
+								>{t('invites.uses')}</th
 							>
 							<th class="px-4 py-3 text-left text-sm font-medium" style="color: var(--text-muted);"
-								>Expires</th
+								>{t('invites.expires')}</th
 							>
 							<th class="px-4 py-3 text-left text-sm font-medium" style="color: var(--text-muted);"
-								>Status</th
+								>{t('adminUsers.status')}</th
 							>
 							<th class="px-4 py-3 text-right text-sm font-medium" style="color: var(--text-muted);"
-								>Actions</th
+								>{t('adminUsers.actions')}</th
 							>
 						</tr>
 					</thead>
@@ -369,7 +371,7 @@
 										<button
 											class="btn-ghost p-1.5"
 											onclick={() => copyCode(code.code)}
-											title="Copy code"
+											title={t('invites.copyCode')}
 										>
 											{#if copiedCode === code.code}
 												<Check class="w-4 h-4 text-green-500" />
@@ -392,7 +394,7 @@
 								</td>
 								<td class="px-4 py-3 text-sm" style="color: var(--text-secondary);">
 									{#if expired}
-										<span class="text-red-500">Expired</span>
+										<span class="text-red-500">{t('invites.expired')}</span>
 									{:else}
 										{formatDate(code.expiresAt)}
 									{/if}
@@ -403,28 +405,28 @@
 											class="text-xs px-2 py-1 rounded-full"
 											style="background: rgba(239, 68, 68, 0.2); color: rgb(239, 68, 68);"
 										>
-											Inactive
+											{t('invites.inactive')}
 										</span>
 									{:else if expired}
 										<span
 											class="text-xs px-2 py-1 rounded-full"
 											style="background: rgba(239, 68, 68, 0.2); color: rgb(239, 68, 68);"
 										>
-											Expired
+											{t('invites.expired')}
 										</span>
 									{:else if exhausted}
 										<span
 											class="text-xs px-2 py-1 rounded-full"
 											style="background: rgba(234, 179, 8, 0.2); color: rgb(234, 179, 8);"
 										>
-											Exhausted
+											{t('invites.exhausted')}
 										</span>
 									{:else}
 										<span
 											class="text-xs px-2 py-1 rounded-full"
 											style="background: rgba(34, 197, 94, 0.2); color: rgb(34, 197, 94);"
 										>
-											Active
+											{t('adminUsers.active')}
 										</span>
 									{/if}
 								</td>
@@ -434,7 +436,7 @@
 											class="btn-ghost p-2"
 											onclick={() => toggleCodeActive(code.id, code.isActive)}
 											disabled={processingCodeAction === code.id}
-											title={code.isActive ? 'Deactivate' : 'Activate'}
+											title={code.isActive ? t('invites.deactivate') : t('invites.activate')}
 										>
 											{#if processingCodeAction === code.id}
 												<Loader2 class="w-4 h-4 animate-spin" />
@@ -448,7 +450,7 @@
 											class="btn-ghost p-2 text-red-500 hover:bg-red-500/10"
 											onclick={() => deleteCode(code.id)}
 											disabled={processingCodeAction === code.id}
-											title="Delete"
+											title={t('common.delete')}
 										>
 											<Trash2 class="w-4 h-4" />
 										</button>
@@ -471,7 +473,7 @@
 	>
 		<div class="card p-6 w-full max-w-md" style="background: var(--bg-secondary);">
 			<h3 class="text-lg font-semibold mb-4" style="color: var(--text-primary);">
-				Create Invite Code
+				{t('invites.createInviteCode')}
 			</h3>
 
 			{#if createError}
@@ -497,17 +499,17 @@
 						class="block text-sm font-medium mb-1"
 						style="color: var(--text-secondary);"
 					>
-						Label (optional)
+						{t('invites.labelOptional')}
 					</label>
 					<input
 						type="text"
 						id="label"
 						bind:value={newCodeLabel}
-						placeholder="e.g., Beta testers, Friends & Family"
+						placeholder={t('invites.labelPlaceholder')}
 						class="input"
 					/>
 					<p class="text-xs mt-1" style="color: var(--text-muted);">
-						A note to help you identify this code
+						{t('invites.labelHelp')}
 					</p>
 				</div>
 
@@ -517,18 +519,18 @@
 						class="block text-sm font-medium mb-1"
 						style="color: var(--text-secondary);"
 					>
-						Max Uses (optional)
+						{t('invites.maxUsesOptional')}
 					</label>
 					<input
 						type="number"
 						id="maxUses"
 						bind:value={newCodeMaxUses}
 						min="1"
-						placeholder="Unlimited"
+						placeholder={t('invites.unlimited')}
 						class="input"
 					/>
 					<p class="text-xs mt-1" style="color: var(--text-muted);">
-						Leave empty for unlimited uses
+						{t('invites.maxUsesHelp')}
 					</p>
 				</div>
 
@@ -538,24 +540,24 @@
 						class="block text-sm font-medium mb-1"
 						style="color: var(--text-secondary);"
 					>
-						Expires (optional)
+						{t('invites.expiresOptional')}
 					</label>
 					<input type="datetime-local" id="expires" bind:value={newCodeExpires} class="input" />
 					<p class="text-xs mt-1" style="color: var(--text-muted);">
-						Leave empty for no expiration
+						{t('invites.expiresHelp')}
 					</p>
 				</div>
 
 				<div class="flex justify-end gap-3 pt-4">
 					<button type="button" class="btn-ghost" onclick={() => (showCreateModal = false)}>
-						Cancel
+						{t('common.cancel')}
 					</button>
 					<button type="submit" class="btn-accent" disabled={creating}>
 						{#if creating}
 							<Loader2 class="w-4 h-4 animate-spin mr-2" />
-							Creating...
+							{t('invites.creating')}
 						{:else}
-							Create Code
+							{t('invites.createCode')}
 						{/if}
 					</button>
 				</div>
