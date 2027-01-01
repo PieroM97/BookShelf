@@ -3,6 +3,7 @@
 	import AbsLinkModal from './AbsLinkModal.svelte';
 	import AbsItemDetails from './AbsItemDetails.svelte';
 	import { toasts } from '#lib/stores/toast.ts';
+	import { t, currentLocale } from '#lib/i18n/index.ts';
 
 	interface Props {
 		bookId: number;
@@ -32,16 +33,16 @@
 		try {
 			const res = await fetch(`/api/admin/abs/links/${bookId}/verify`, { method: 'POST' });
 			const body = await res.json();
-			if (!res.ok) throw new Error(body.message || 'Re-check failed');
+			if (!res.ok) throw new Error(body.message || t('absLink.recheckFailed'));
 			if (body.found) {
 				staleSince = null;
-				toasts.success('Found on Audiobookshelf');
+				toasts.success(t('absLink.found'));
 			} else {
 				staleSince = staleSince ?? new Date().toISOString();
-				toasts.error('Not found on Audiobookshelf');
+				toasts.error(t('absLink.notFound'));
 			}
 		} catch (e) {
-			toasts.error(e instanceof Error ? e.message : 'Re-check failed');
+			toasts.error(e instanceof Error ? e.message : t('absLink.recheckFailed'));
 		} finally {
 			rechecking = false;
 		}
@@ -56,10 +57,10 @@
 				body: JSON.stringify({ absItemId: '' })
 			});
 			if (!res.ok) throw new Error();
-			toasts.success('Unlinked from Audiobookshelf');
+			toasts.success(t('absLink.unlinked'));
 			onChange(null);
 		} catch {
-			toasts.error('Failed to unlink from Audiobookshelf');
+			toasts.error(t('absLink.unlinkFailed'));
 		} finally {
 			unlinking = false;
 		}
@@ -69,17 +70,17 @@
 <div class="flex items-center justify-between flex-wrap gap-3">
 	<div class="min-w-0">
 		{#if absItemId}
-			<p class="font-medium text-sm" style="color: var(--text-primary);">Linked</p>
+			<p class="font-medium text-sm" style="color: var(--text-primary);">{t('absLink.linkedStatus')}</p>
 			<p class="text-xs font-mono" style="color: var(--text-muted);" title={absItemId}>{absItemId.slice(0, 8)}</p>
 			{#if staleSince}
 				<p class="text-xs mt-1 inline-flex items-center gap-1" style="color: #ef4444;">
 					<AlertTriangle class="w-3.5 h-3.5" />
-					Stale: not found on Audiobookshelf since {new Date(staleSince).toLocaleDateString()}
+					{t('absLink.stale', { date: new Date(staleSince).toLocaleDateString(currentLocale()) })}
 				</p>
 			{/if}
 		{:else}
-			<p class="font-medium text-sm" style="color: var(--text-primary);">Not linked</p>
-			<p class="text-xs" style="color: var(--text-muted);">Changes apply immediately</p>
+			<p class="font-medium text-sm" style="color: var(--text-primary);">{t('absLink.notLinked')}</p>
+			<p class="text-xs" style="color: var(--text-muted);">{t('absLink.changesApplyNow')}</p>
 		{/if}
 	</div>
 	<div class="flex gap-2">
@@ -93,7 +94,7 @@
 					disabled={rechecking}
 				>
 					{#if rechecking}<Loader2 class="w-3.5 h-3.5 animate-spin" />{:else}<RefreshCw class="w-3.5 h-3.5" />{/if}
-					Re-check
+					{t('absLink.recheck')}
 				</button>
 			{/if}
 			<button
@@ -102,7 +103,7 @@
 				style="background-color: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color);"
 				onclick={() => showLinkModal = true}
 			>
-				Change link
+				{t('absLink.changeLink')}
 			</button>
 			<button
 				type="button"
@@ -116,7 +117,7 @@
 				{:else}
 					<Unlink class="w-3.5 h-3.5" />
 				{/if}
-				Unlink
+				{t('absLink.unlink')}
 			</button>
 		{:else}
 			<button
@@ -125,7 +126,7 @@
 				onclick={() => showLinkModal = true}
 			>
 				<Search class="w-3.5 h-3.5" />
-				Find on Audiobookshelf
+				{t('absLink.find')}
 			</button>
 		{/if}
 	</div>
@@ -141,7 +142,7 @@
 	{initialQuery}
 	onClose={() => showLinkModal = false}
 	onLinked={(_bookId, linkedItemId) => {
-		toasts.success('Linked to Audiobookshelf');
+		toasts.success(t('absLink.linked'));
 		staleSince = null;
 		onChange(linkedItemId);
 	}}

@@ -24,6 +24,7 @@
 	import type { BookWithRelations } from '#lib/server/services/bookService.ts';
 	import type { BookCardData } from '#lib/types/index.ts';
 	import { BROWSE_SURFACES, applySort, nextSort, saveBrowsePrefs, type BrowseView, type SortOrder } from '#lib/utils/browse.ts';
+	import { t, tp } from '#lib/i18n/index.ts';
 
 	// Convert BookWithRelations to BookCardData for row/card components
 	function toBookCardData(book: BookWithRelations): BookCardData {
@@ -159,7 +160,7 @@
 		if (standalone.length > 0) {
 			groups.push({
 				id: null,
-				title: 'Standalone Books',
+				title: t('books.standalone'),
 				books: standalone
 			});
 		}
@@ -286,21 +287,21 @@
 
 			// If audiobookOnly or addAudio, redirect to edit page Media tab
 			if (audiobookOnly || addAudio) {
-				toasts.success('Book created. Now add audio files.');
+				toasts.success(t('books.createdAddAudio'));
 				goto(`/books/${newBook.id}/edit?tab=media`);
 			} else {
-				toasts.success('Book created');
+				toasts.success(t('books.created'));
 				invalidateAll();
 			}
 		} else {
 			const err = await res.json();
-			toasts.error(err.message || 'Failed to create book');
+			toasts.error(err.message || t('books.createFailed'));
 			throw new Error(err.message);
 		}
 	}
 
 	async function handleQuickEdit(bookId: number, field: string, value: unknown) {
-		const label = field === 'statusId' ? 'status' : field;
+		const label = field === 'statusId' ? t('books.fieldStatus') : field === 'rating' ? t('books.fieldRating') : field;
 		try {
 			const res = await fetch(`/api/books/${bookId}`, {
 				method: 'PUT',
@@ -308,7 +309,7 @@
 				body: JSON.stringify({ [field]: value })
 			});
 			if (res.ok) {
-				toasts.success(`Updated ${label}`);
+				toasts.success(t('books.fieldUpdated', { field: label }));
 				invalidateAll();
 				return;
 			}
@@ -318,15 +319,15 @@
 			} catch {
 				// non-JSON error body
 			}
-			toasts.error(message || `Failed to update ${label} (HTTP ${res.status})`);
+			toasts.error(message || t('books.fieldUpdateFailedHttp', { field: label, status: res.status }));
 		} catch {
-			toasts.error(`Failed to update ${label}`);
+			toasts.error(t('books.fieldUpdateFailed', { field: label }));
 		}
 	}
 </script>
 
 <svelte:head>
-	<title>Books - BookShelf</title>
+	<title>{t('books.title')} - BookShelf</title>
 </svelte:head>
 
 <div class="flex h-full">
@@ -360,7 +361,7 @@
 						class="p-2 rounded-lg transition-colors relative"
 						style="background-color: {showFilters ? 'var(--bg-hover)' : 'transparent'}; color: var(--text-secondary);"
 						onclick={() => showFilters = !showFilters}
-						title={showFilters ? 'Hide filters' : 'Show filters'}
+						title={showFilters ? t('books.hideFilters') : t('books.showFilters')}
 					>
 						<SlidersHorizontal class="w-5 h-5" />
 						{#if activeFilterCount > 0 && !showFilters}
@@ -369,7 +370,7 @@
 							</span>
 						{/if}
 					</button>
-					<h1 class="text-2xl font-bold" style="color: var(--text-primary);">Books</h1>
+					<h1 class="text-2xl font-bold" style="color: var(--text-primary);">{t('books.title')}</h1>
 				</div>
 
 				<div class="flex items-center gap-2">
@@ -379,10 +380,10 @@
 						class="btn-ghost flex items-center gap-2 px-3 py-2"
 						style="background-color: {selectMode ? 'var(--bg-hover)' : 'transparent'};"
 						onclick={toggleSelectMode}
-						title={selectMode ? 'Exit select mode' : 'Enter select mode'}
+						title={selectMode ? t('books.exitSelectMode') : t('books.enterSelectMode')}
 					>
 						<SquareCheck class="w-4 h-4" />
-						<span class="hidden sm:inline">{selectMode ? 'Cancel' : 'Select'}</span>
+						<span class="hidden sm:inline">{selectMode ? t('common.cancel') : t('books.select')}</span>
 					</button>
 
 					<a
@@ -390,7 +391,7 @@
 						class="btn-accent flex items-center gap-2"
 					>
 						<Plus class="w-4 h-4" />
-						Add Book
+						{t('books.addBook')}
 					</a>
 				</div>
 			</div>
@@ -403,20 +404,20 @@
 						<button
 							type="submit"
 							class="absolute left-2.5 top-1/2 -translate-y-1/2 p-0 bg-transparent border-none cursor-pointer hover:opacity-80"
-							title="Search"
+							title={t('common.search')}
 						>
 							<Search class="w-4 h-4" style="color: var(--text-muted);" />
 						</button>
 						<input
 							type="text"
-							placeholder="Search..."
+							placeholder={t('books.searchPlaceholder')}
 							class="input pl-8 py-1.5 text-sm"
 							bind:value={searchInput}
 						/>
 					</form>
 
 					<!-- Sort -->
-					<SortSelect surface="books" sort={data.sort} order={data.order} label="Sort books by" onchange={applySortChoice} />
+					<SortSelect surface="books" sort={data.sort} order={data.order} label={t('books.sortBy')} onchange={applySortChoice} />
 
 					<!-- View Toggle -->
 					<ViewToggle view={viewMode} views={BROWSE_SURFACES.books.views} onchange={setView} />
@@ -426,9 +427,9 @@
 
 					<!-- Book Count -->
 					<span class="text-sm flex-shrink-0 hidden sm:inline" style="color: var(--text-secondary);">
-						{data.total} {data.total === 1 ? 'book' : 'books'}
+						{tp('common.books', data.total)}
 						{#if data.search}
-							<span class="hidden md:inline">for "{data.search}"</span>
+							<span class="hidden md:inline">{t('books.forSearch', { search: data.search })}</span>
 						{/if}
 					</span>
 
@@ -444,7 +445,7 @@
 								style="color: var(--text-secondary);"
 								disabled={data.page <= 1}
 								onclick={() => goToPage(data.page - 1)}
-								title="Previous page"
+								title={t('books.previousPage')}
 							>
 								<ChevronLeft class="w-4 h-4" />
 							</button>
@@ -457,7 +458,7 @@
 								style="color: var(--text-secondary);"
 								disabled={data.page >= totalPages}
 								onclick={() => goToPage(data.page + 1)}
-								title="Next page"
+								title={t('books.nextPage')}
 							>
 								<ChevronRight class="w-4 h-4" />
 							</button>
@@ -468,9 +469,9 @@
 
 			<!-- Mobile book count (shown below toolbar on small screens) -->
 			<p class="text-sm mb-3 sm:hidden" style="color: var(--text-secondary);">
-				{data.total} {data.total === 1 ? 'book' : 'books'}
+				{tp('common.books', data.total)}
 				{#if data.search}
-					matching "{data.search}"
+					{t('books.matchingSearch', { search: data.search })}
 				{/if}
 			</p>
 
@@ -526,7 +527,7 @@
 										</span>
 									{/if}
 									<span class="text-sm px-2 py-0.5 rounded-full" style="background-color: var(--bg-tertiary); color: var(--text-muted);">
-										{group.books.length} {group.books.length === 1 ? 'book' : 'books'}
+										{tp('common.books', group.books.length)}
 									</span>
 								</div>
 								<!-- Series Books Grid -->
@@ -588,7 +589,7 @@
 						</button>
 
 						<span class="px-4 py-2 text-sm" style="color: var(--text-secondary);">
-							Page {data.page} of {totalPages}
+							{t('common.pageOf', { page: data.page, total: totalPages })}
 						</span>
 
 						<button
@@ -604,9 +605,9 @@
 			{:else}
 				<div class="text-center py-12">
 					<BookOpen class="w-16 h-16 mx-auto mb-4" style="color: var(--text-muted);" />
-					<h3 class="text-lg font-medium mb-2" style="color: var(--text-primary);">No books found</h3>
+					<h3 class="text-lg font-medium mb-2" style="color: var(--text-primary);">{t('books.noBooks')}</h3>
 					<p class="mb-4" style="color: var(--text-muted);">
-						{data.search ? 'Try a different search term' : 'Get started by adding your first book'}
+						{data.search ? t('books.tryDifferentSearch') : t('books.getStarted')}
 					</p>
 					{#if !data.search}
 						<a
@@ -614,7 +615,7 @@
 							class="btn-accent inline-flex items-center gap-2"
 						>
 							<Plus class="w-4 h-4" />
-							Add Book
+							{t('books.addBook')}
 						</a>
 					{/if}
 				</div>

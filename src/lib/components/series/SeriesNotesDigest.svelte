@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { browser } from '$app/env';
 	import { ChevronRight } from '@lucide/svelte';
+	import { t, tp } from '#lib/i18n/index.ts';
 
 	interface NoteBook {
 		id: number;
@@ -54,14 +55,14 @@
 	}
 
 	function label(b: NoteBook): string {
-		return b.bookNum != null ? `Book #${b.bookNum} — ${b.title}` : b.title;
+		return b.bookNum != null ? t('seriesNotes.bookLabel', { num: b.bookNum, title: b.title }) : b.title;
 	}
 </script>
 
 {#if books.length > 0}
 	<div class="mt-4 pt-3 border-t" style="border-color: var(--border-color);">
 		<h3 class="text-xs font-semibold uppercase tracking-wide mb-2" style="color: var(--text-muted);">
-			Notes from the books in this series
+			{t('seriesNotes.heading')}
 		</h3>
 
 		{#if lastRead}
@@ -81,7 +82,7 @@
 				aria-expanded={open}
 				onclick={toggle}
 			>
-				Notes from {others.length} {lastRead ? 'other ' : ''}{others.length === 1 ? 'book' : 'books'}
+				{lastRead ? tp('seriesNotes.fromOtherBooks', others.length) : tp('seriesNotes.fromBooks', others.length)}
 				<ChevronRight class="w-3.5 h-3.5 transition-transform {open ? 'rotate-90' : ''}" />
 			</button>
 			{#if open}

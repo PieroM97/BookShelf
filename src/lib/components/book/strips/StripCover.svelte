@@ -2,6 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { StripBook } from '#lib/types/index.ts';
 	import DynamicIcon from '#lib/components/ui/DynamicIcon.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	let {
 		href,
@@ -78,7 +79,7 @@
 				<span class="truncate">{status.name}</span>
 			</div>
 		{:else if ghost}
-			<div class="status missing">Not in your library</div>
+			<div class="status missing">{t('strips.notInLibrary')}</div>
 		{/if}
 		<p class="mt-1 font-medium text-xs line-clamp-2" style="color: var(--text-primary);">{title}</p>
 		{#if subtitle}

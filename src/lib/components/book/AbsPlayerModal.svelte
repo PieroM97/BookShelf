@@ -2,6 +2,7 @@
 	import { X, Headphones, ExternalLink, Loader2 } from '@lucide/svelte';
 	import { fade, scale } from 'svelte/transition';
 	import { pushLayer } from '#lib/utils/layers.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	interface Props {
 		open: boolean;
@@ -42,7 +43,7 @@
 			transition:scale={{ duration: 150, start: 0.95 }}
 			role="dialog"
 			aria-modal="true"
-			aria-label="Audiobookshelf player"
+			aria-label={t('absPlayer.player')}
 			tabindex="-1"
 		>
 			<!-- Header -->
@@ -57,11 +58,11 @@
 						target="_blank"
 						rel="noopener"
 						class="btn-ghost flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-sm"
-						title="Open in Audiobookshelf"
-						aria-label="Open in Audiobookshelf"
+						title={t('absPlayer.openInAbs')}
+						aria-label={t('absPlayer.openInAbs')}
 					>
 						<ExternalLink class="w-4 h-4" />
-						<span class="hidden sm:inline">Open in Audiobookshelf</span>
+						<span class="hidden sm:inline">{t('absPlayer.openInAbs')}</span>
 					</a>
 					<button
 						type="button"
@@ -70,7 +71,7 @@
 						onmouseenter={(e) => { e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)'; e.currentTarget.style.color = 'var(--text-primary)'; }}
 						onmouseleave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = 'var(--text-muted)'; }}
 						onclick={onClose}
-						aria-label="Close player"
+						aria-label={t('absPlayer.close')}
 					>
 						<X class="w-5 h-5" />
 					</button>
@@ -82,13 +83,13 @@
 				{#if !loaded}
 					<div class="absolute inset-0 flex flex-col items-center justify-center gap-3" style="color: var(--text-muted);" role="status">
 						<Loader2 class="w-8 h-8 animate-spin" style="color: var(--accent);" />
-						<span class="text-sm">Loading Audiobookshelf…</span>
+						<span class="text-sm">{t('absPlayer.loading')}</span>
 					</div>
 				{/if}
 				<iframe
 					{src}
 					allow="autoplay; fullscreen"
-					title="Audiobookshelf player"
+					title={t('absPlayer.player')}
 					class="absolute inset-0 w-full h-full border-0"
 					onload={() => { loaded = true; }}
 				></iframe>

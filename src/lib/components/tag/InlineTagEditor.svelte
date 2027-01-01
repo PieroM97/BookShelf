@@ -2,6 +2,7 @@
 	import { X, Plus, Check, Search } from '@lucide/svelte';
 	import DynamicIcon from '#lib/components/ui/DynamicIcon.svelte';
 	import { toasts } from '#lib/stores/toast.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	interface TagItem {
 		id: number;
@@ -76,10 +77,10 @@
 				searchQuery = '';
 			} else {
 				const err = await res.json();
-				toasts.error(err.message || 'Failed to add tag');
+				toasts.error(err.message || t('tagEditor.addFailed'));
 			}
 		} catch (e) {
-			toasts.error('Failed to add tag');
+			toasts.error(t('tagEditor.addFailed'));
 		} finally {
 			togglingTagId = null;
 		}
@@ -107,10 +108,10 @@
 				onUpdate?.(appliedTags);
 			} else {
 				const err = await res.json();
-				toasts.error(err.message || 'Failed to remove tag');
+				toasts.error(err.message || t('tagEditor.removeFailed'));
 			}
 		} catch (e) {
-			toasts.error('Failed to remove tag');
+			toasts.error(t('tagEditor.removeFailed'));
 		} finally {
 			togglingTagId = null;
 		}
@@ -153,7 +154,7 @@
 					class="remove-btn"
 					onclick={(e) => { e.preventDefault(); e.stopPropagation(); removeTag(tag); }}
 					disabled={isRemoving}
-					aria-label="Remove {tag.name}"
+					aria-label={t('tagEditor.removeTag', { name: tag.name })}
 				>
 					<X class="w-3 h-3" />
 				</button>
@@ -170,7 +171,7 @@
 				onclick={() => showDropdown = !showDropdown}
 			>
 				<Plus class="w-3.5 h-3.5" />
-				<span>Add Tag</span>
+				<span>{t('tagEditor.addTag')}</span>
 			</button>
 
 			<!-- Dropdown -->
@@ -179,7 +180,7 @@
 					type="button"
 					class="dropdown-backdrop"
 					onclick={closeDropdown}
-					aria-label="Close dropdown"
+					aria-label={t('tagEditor.closeDropdown')}
 				></button>
 				<div class="dropdown">
 					<!-- Search -->
@@ -188,7 +189,7 @@
 							<Search class="w-4 h-4 search-icon" />
 							<input
 								type="text"
-								placeholder="Search tags..."
+								placeholder={t('tagEditor.searchPlaceholder')}
 								bind:value={searchQuery}
 								class="search-input"
 							/>
@@ -200,13 +201,13 @@
 						{#if availableTags.length === 0}
 							<p class="empty-message">
 								{#if allTags.length === 0}
-									No tags yet. <a href="/tags" class="empty-link">Create one on the Tags page</a>
+									{t('tagEditor.noTagsYet')} <a href="/tags" class="empty-link">{t('tagEditor.createOnTagsPage')}</a>
 								{:else if searchQuery}
-									No tags match "{searchQuery}"
+									{t('tagEditor.noMatch', { query: searchQuery })}
 								{:else if appliedTags.length === allTags.length}
-									All tags applied
+									{t('tagEditor.allApplied')}
 								{:else}
-									No tags available
+									{t('tagEditor.noneAvailable')}
 								{/if}
 							</p>
 						{:else}
@@ -239,7 +240,7 @@
 	</div>
 
 	{#if appliedTags.length === 0 && !showDropdown}
-		<p class="no-tags-hint">No tags assigned</p>
+		<p class="no-tags-hint">{t('tagEditor.noneAssigned')}</p>
 	{/if}
 </div>
 

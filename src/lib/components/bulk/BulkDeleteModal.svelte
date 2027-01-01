@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { X, Trash2, AlertTriangle } from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
+	import { t, tp } from '#lib/i18n/index.ts';
 
 	let {
 		bookIds,
@@ -17,12 +18,14 @@
 	let loading = $state(false);
 	let confirmText = $state('');
 
-	const requiredConfirm = 'DELETE';
+	const requiredConfirm = $derived(t('bulk.deleteConfirmWord'));
 	const isConfirmed = $derived(confirmText === requiredConfirm);
+	// The label styles the word, so it is drawn around the {word} placeholder
+	const confirmLabel = $derived(t('bulk.deleteConfirmLabel').split('{word}'));
 
 	async function handleDelete() {
 		if (!isConfirmed) {
-			toasts.warning(`Please type "${requiredConfirm}" to confirm`);
+			toasts.warning(t('bulk.deleteConfirmRequired', { word: requiredConfirm }));
 			return;
 		}
 
@@ -38,14 +41,14 @@
 				const result = await res.json();
 				// Books the caller may not delete are skipped, never deleted; the message names how many
 				if (result.skipped?.length > 0) toasts.warning(result.message);
-				else toasts.success(result.message || `Deleted ${result.deleted} book(s)`);
+				else toasts.success(result.message || tp('bulk.deleted', result.deleted));
 				onComplete();
 			} else {
 				const err = await res.json();
-				toasts.error(err.message || 'Failed to delete books');
+				toasts.error(err.message || t('bulk.deleteFailed'));
 			}
 		} catch (e) {
-			toasts.error('Failed to delete books');
+			toasts.error(t('bulk.deleteFailed'));
 		} finally {
 			loading = false;
 		}
@@ -65,7 +68,7 @@
 		type="button"
 		class="absolute inset-0 bg-black/50"
 		onclick={onClose}
-		aria-label="Close modal"
+		aria-label={t('bulk.closeModal')}
 	></button>
 
 	<!-- Modal -->
@@ -78,7 +81,7 @@
 			<div class="flex items-center gap-2">
 				<Trash2 class="w-5 h-5 text-red-500" />
 				<h2 class="text-lg font-semibold" style="color: var(--text-primary);">
-					Delete {bookIds.length} Book{bookIds.length !== 1 ? 's' : ''}
+					{tp('bulk.deleteBooks', bookIds.length)}
 				</h2>
 			</div>
 			<button
@@ -98,10 +101,10 @@
 				<AlertTriangle class="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
 				<div>
 					<p class="text-sm font-medium text-red-600 dark:text-red-400">
-						This action cannot be undone!
+						{t('bulk.cannotUndo')}
 					</p>
 					<p class="text-sm mt-1" style="color: var(--text-secondary);">
-						This will permanently delete {bookIds.length} book{bookIds.length !== 1 ? 's' : ''} and their associated data (covers, ebook files, reading progress).
+						{tp('bulk.deleteWarning', bookIds.length)}
 					</p>
 				</div>
 			</div>
@@ -110,7 +113,7 @@
 			{#if bookTitles.length > 0}
 				<div class="mb-4">
 					<p class="text-sm font-medium mb-2" style="color: var(--text-secondary);">
-						Books to delete:
+						{t('bulk.booksToDelete')}
 					</p>
 					<div class="max-h-32 overflow-y-auto rounded border p-2" style="border-color: var(--border-color); background-color: var(--bg-tertiary);">
 						{#each bookTitles.slice(0, 10) as title, i (i)}
@@ -120,7 +123,7 @@
 						{/each}
 						{#if bookTitles.length > 10}
 							<p class="text-sm" style="color: var(--text-muted);">
-								...and {bookTitles.length - 10} more
+								{tp('bulk.andMore', bookTitles.length - 10)}
 							</p>
 						{/if}
 					</div>
@@ -130,14 +133,14 @@
 			<!-- Confirmation input -->
 			<div>
 				<label for="bulk-delete-confirm" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
-					Type <span class="font-mono font-bold text-red-500">{requiredConfirm}</span> to confirm:
+					{confirmLabel[0]}<span class="font-mono font-bold text-red-500">{requiredConfirm}</span>{confirmLabel[1]}
 				</label>
 				<input
 					id="bulk-delete-confirm"
 					type="text"
 					class="input w-full"
 					bind:value={confirmText}
-					placeholder="Type DELETE to confirm"
+					placeholder={t('bulk.deleteConfirmPlaceholder', { word: requiredConfirm })}
 				/>
 			</div>
 		</div>
@@ -150,7 +153,7 @@
 				onclick={onClose}
 				disabled={loading}
 			>
-				Cancel
+				{t('common.cancel')}
 			</button>
 			<button
 				type="button"
@@ -159,9 +162,9 @@
 				disabled={loading || !isConfirmed}
 			>
 				{#if loading}
-					Deleting...
+					{t('common.deleting')}
 				{:else}
-					Delete {bookIds.length} Book{bookIds.length !== 1 ? 's' : ''}
+					{tp('bulk.deleteBooks', bookIds.length)}
 				{/if}
 			</button>
 		</div>

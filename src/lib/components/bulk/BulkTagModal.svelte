@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { X, Tag, Plus, Minus } from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
+	import { t, tp } from '#lib/i18n/index.ts';
 
 	interface TagItem {
 		id: number;
@@ -38,7 +39,7 @@
 
 	async function handleSubmit() {
 		if (selectedTagIds.size === 0) {
-			toasts.warning('Please select at least one tag');
+			toasts.warning(t('bulk.selectTagWarning'));
 			return;
 		}
 
@@ -57,14 +58,14 @@
 			if (res.ok) {
 				const result = await res.json();
 				if (result.skipped?.length > 0) toasts.warning(result.message);
-				else toasts.success(`Tags ${mode === 'add' ? 'added to' : 'removed from'} ${result.updated} book(s)`);
+				else toasts.success(tp(mode === 'add' ? 'bulk.tagsAdded' : 'bulk.tagsRemoved', result.updated));
 				onComplete();
 			} else {
 				const err = await res.json();
-				toasts.error(err.message || 'Failed to update tags');
+				toasts.error(err.message || t('bulk.tagsUpdateFailed'));
 			}
 		} catch (e) {
-			toasts.error('Failed to update tags');
+			toasts.error(t('bulk.tagsUpdateFailed'));
 		} finally {
 			loading = false;
 		}
@@ -84,7 +85,7 @@
 		type="button"
 		class="absolute inset-0 bg-black/50"
 		onclick={onClose}
-		aria-label="Close modal"
+		aria-label={t('bulk.closeModal')}
 	></button>
 
 	<!-- Modal -->
@@ -97,7 +98,7 @@
 			<div class="flex items-center gap-2">
 				<Tag class="w-5 h-5" style="color: var(--accent);" />
 				<h2 class="text-lg font-semibold" style="color: var(--text-primary);">
-					Manage Tags for {bookIds.length} Book{bookIds.length !== 1 ? 's' : ''}
+					{tp('bulk.manageTagsFor', bookIds.length)}
 				</h2>
 			</div>
 			<button
@@ -120,7 +121,7 @@
 					onclick={() => mode = 'add'}
 				>
 					<Plus class="w-4 h-4" />
-					Add Tags
+					{t('bulk.modeAdd')}
 				</button>
 				<button
 					type="button"
@@ -129,7 +130,7 @@
 					onclick={() => mode = 'remove'}
 				>
 					<Minus class="w-4 h-4" />
-					Remove Tags
+					{t('bulk.modeRemove')}
 				</button>
 			</div>
 		</div>
@@ -138,7 +139,7 @@
 		<div class="p-4 max-h-80 overflow-y-auto">
 			{#if tags.length === 0}
 				<p class="text-center py-4" style="color: var(--text-muted);">
-					No tags available. Create some tags first.
+					{t('bulk.noTags')}
 				</p>
 			{:else}
 				<div class="grid grid-cols-2 gap-2">
@@ -176,7 +177,7 @@
 				onclick={onClose}
 				disabled={loading}
 			>
-				Cancel
+				{t('common.cancel')}
 			</button>
 			<button
 				type="button"
@@ -185,9 +186,9 @@
 				disabled={loading || selectedTagIds.size === 0}
 			>
 				{#if loading}
-					Updating...
+					{t('bulk.updating')}
 				{:else}
-					{mode === 'add' ? 'Add' : 'Remove'} {selectedTagIds.size} Tag{selectedTagIds.size !== 1 ? 's' : ''}
+					{tp(mode === 'add' ? 'bulk.addTags' : 'bulk.removeTags', selectedTagIds.size)}
 				{/if}
 			</button>
 		</div>

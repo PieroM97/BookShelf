@@ -10,14 +10,18 @@
 import * as shell from './messages/shell.ts';
 import * as common from './messages/common.ts';
 import * as dashboard from './messages/dashboard.ts';
+import * as books from './messages/books.ts';
+import * as bookDetail from './messages/bookDetail.ts';
 
 /** Every area, for the tests */
-export const AREAS = { shell, common, dashboard };
+export const AREAS = { shell, common, dashboard, books, bookDetail };
 
 export const en = {
 	...shell.en,
 	...common.en,
-	...dashboard.en
+	...dashboard.en,
+	...books.en,
+	...bookDetail.en
 };
 
 export type MessageKey = keyof typeof en;
@@ -25,5 +29,7 @@ export type MessageKey = keyof typeof en;
 export const it: Record<MessageKey, string> = {
 	...shell.it,
 	...common.it,
-	...dashboard.it
+	...dashboard.it,
+	...books.it,
+	...bookDetail.it
 };

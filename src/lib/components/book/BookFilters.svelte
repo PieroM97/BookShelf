@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { ChevronDown, ChevronRight, X, Filter } from '@lucide/svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	interface FilterOption {
 		id: number;
@@ -115,7 +116,7 @@
 		<div class="flex items-center justify-between mb-4">
 			<div class="flex items-center gap-2">
 				<Filter class="w-4 h-4" style="color: var(--text-muted);" />
-				<h2 class="font-semibold" style="color: var(--text-primary);">Filters</h2>
+				<h2 class="font-semibold" style="color: var(--text-primary);">{t('bookFilters.title')}</h2>
 			</div>
 			{#if hasActiveFilters}
 				<button
@@ -126,7 +127,7 @@
 					onmouseleave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
 					onclick={clearFilters}
 				>
-					Clear all
+					{t('bookFilters.clearAll')}
 				</button>
 			{/if}
 		</div>
@@ -135,7 +136,7 @@
 		{#if hasActiveFilters}
 			<div class="mb-4 p-2 rounded-lg" style="background-color: var(--bg-tertiary);">
 				<div class="flex items-center justify-between">
-					<span class="text-xs font-medium" style="color: var(--text-muted);">Match</span>
+					<span class="text-xs font-medium" style="color: var(--text-muted);">{t('bookFilters.match')}</span>
 					<button
 						type="button"
 						class="flex items-center rounded-full text-xs font-medium overflow-hidden"
@@ -146,18 +147,18 @@
 							class="px-2 py-1 transition-colors"
 							style="background-color: {filterMode === 'and' ? 'var(--accent)' : 'transparent'}; color: {filterMode === 'and' ? 'white' : 'var(--text-muted)'};"
 						>
-							ALL
+							{t('bookFilters.matchAll')}
 						</span>
 						<span
 							class="px-2 py-1 transition-colors"
 							style="background-color: {filterMode === 'or' ? 'var(--accent)' : 'transparent'}; color: {filterMode === 'or' ? 'white' : 'var(--text-muted)'};"
 						>
-							ANY
+							{t('bookFilters.matchAny')}
 						</span>
 					</button>
 				</div>
 				<p class="text-[10px] mt-1" style="color: var(--text-muted);">
-					{filterMode === 'and' ? 'Books must match all selected filters' : 'Books can match any selected filter'}
+					{filterMode === 'and' ? t('bookFilters.matchAllHint') : t('bookFilters.matchAnyHint')}
 				</p>
 			</div>
 		{/if}
@@ -170,7 +171,7 @@
 				style="color: var(--text-primary);"
 				onclick={() => toggleSection('status')}
 			>
-				<span>Status</span>
+				<span>{t('bookFilters.status')}</span>
 				{#if expandedSections.status}
 					<ChevronDown class="w-4 h-4" style="color: var(--text-muted);" />
 				{:else}
@@ -185,7 +186,7 @@
 						style="color: {selectedStatus === undefined ? 'var(--accent)' : 'var(--text-secondary)'}; background-color: {selectedStatus === undefined ? 'var(--bg-hover)' : 'transparent'};"
 						onclick={() => applyFilter('status', undefined)}
 					>
-						All
+						{t('bookFilters.all')}
 					</button>
 					{#each statuses as status}
 						<button
@@ -212,7 +213,7 @@
 				style="color: var(--text-primary);"
 				onclick={() => toggleSection('genre')}
 			>
-				<span>Genre</span>
+				<span>{t('bookFilters.genre')}</span>
 				{#if expandedSections.genre}
 					<ChevronDown class="w-4 h-4" style="color: var(--text-muted);" />
 				{:else}
@@ -227,7 +228,7 @@
 						style="color: {selectedGenre === undefined ? 'var(--accent)' : 'var(--text-secondary)'}; background-color: {selectedGenre === undefined ? 'var(--bg-hover)' : 'transparent'};"
 						onclick={() => applyFilter('genre', undefined)}
 					>
-						All
+						{t('bookFilters.all')}
 					</button>
 					{#each genres as genre}
 						<button
@@ -254,7 +255,7 @@
 				style="color: var(--text-primary);"
 				onclick={() => toggleSection('format')}
 			>
-				<span>Format</span>
+				<span>{t('bookFilters.format')}</span>
 				{#if expandedSections.format}
 					<ChevronDown class="w-4 h-4" style="color: var(--text-muted);" />
 				{:else}
@@ -269,7 +270,7 @@
 						style="color: {selectedFormat === undefined ? 'var(--accent)' : 'var(--text-secondary)'}; background-color: {selectedFormat === undefined ? 'var(--bg-hover)' : 'transparent'};"
 						onclick={() => applyFilter('format', undefined)}
 					>
-						All
+						{t('bookFilters.all')}
 					</button>
 					{#each formats as format}
 						<button
@@ -293,7 +294,7 @@
 				style="color: var(--text-primary);"
 				onclick={() => toggleSection('tags')}
 			>
-				<span>Tags</span>
+				<span>{t('bookFilters.tags')}</span>
 				{#if expandedSections.tags}
 					<ChevronDown class="w-4 h-4" style="color: var(--text-muted);" />
 				{:else}
@@ -308,7 +309,7 @@
 						style="color: {selectedTag === undefined ? 'var(--accent)' : 'var(--text-secondary)'}; background-color: {selectedTag === undefined ? 'var(--bg-hover)' : 'transparent'};"
 						onclick={() => applyFilter('tag', undefined)}
 					>
-						All
+						{t('bookFilters.all')}
 					</button>
 					{#each tags as tag}
 						<button
@@ -332,7 +333,7 @@
 				style="color: var(--text-primary);"
 				onclick={() => toggleSection('authors')}
 			>
-				<span>Authors</span>
+				<span>{t('bookFilters.authors')}</span>
 				{#if expandedSections.authors}
 					<ChevronDown class="w-4 h-4" style="color: var(--text-muted);" />
 				{:else}
@@ -347,7 +348,7 @@
 						style="color: {selectedAuthor === undefined ? 'var(--accent)' : 'var(--text-secondary)'}; background-color: {selectedAuthor === undefined ? 'var(--bg-hover)' : 'transparent'};"
 						onclick={() => applyFilter('author', undefined)}
 					>
-						All
+						{t('bookFilters.all')}
 					</button>
 					{#each authors as author}
 						<button
@@ -371,7 +372,7 @@
 				style="color: var(--text-primary);"
 				onclick={() => toggleSection('series')}
 			>
-				<span>Series</span>
+				<span>{t('bookFilters.series')}</span>
 				{#if expandedSections.series}
 					<ChevronDown class="w-4 h-4" style="color: var(--text-muted);" />
 				{:else}
@@ -386,7 +387,7 @@
 						style="color: {selectedSeries === undefined ? 'var(--accent)' : 'var(--text-secondary)'}; background-color: {selectedSeries === undefined ? 'var(--bg-hover)' : 'transparent'};"
 						onclick={() => applyFilter('series', undefined)}
 					>
-						All
+						{t('bookFilters.allSeries')}
 					</button>
 					{#each series as s}
 						<button

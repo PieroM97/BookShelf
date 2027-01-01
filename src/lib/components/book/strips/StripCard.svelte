@@ -1,11 +1,12 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { ChevronRight } from '@lucide/svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	let {
 		title,
 		href = null,
-		linkLabel = 'See all',
+		linkLabel,
 		scroller = $bindable(),
 		children
 	}: {
@@ -24,7 +25,7 @@
 		<h2 class="text-sm font-semibold truncate" style="color: var(--text-primary);">{title}</h2>
 		{#if href}
 			<a {href} class="flex items-center gap-0.5 text-xs flex-shrink-0 hover:underline" style="color: var(--accent);">
-				{linkLabel}
+				{linkLabel ?? t('strips.seeAll')}
 				<ChevronRight class="w-3.5 h-3.5" />
 			</a>
 		{/if}

@@ -2,6 +2,7 @@
 	import { Search, Loader2, Headphones, Link } from '@lucide/svelte';
 	import { untrack } from 'svelte';
 	import Modal from '#lib/components/ui/Modal.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	interface AbsSearchResult {
 		id: string;
@@ -51,12 +52,12 @@
 		try {
 			const res = await fetch(`/api/v1/admin/abs/search?q=${encodeURIComponent(query.trim())}&limit=20`);
 			const body = await res.json();
-			if (!res.ok) throw new Error(body.message || 'Search failed');
+			if (!res.ok) throw new Error(body.message || t('absLinkModal.searchFailed'));
 			results = body as AbsSearchResult[];
 			searched = true;
 		} catch (e) {
 			results = [];
-			errorMessage = e instanceof Error ? e.message : 'Search failed';
+			errorMessage = e instanceof Error ? e.message : t('absLinkModal.searchFailed');
 		} finally {
 			searching = false;
 		}
@@ -74,19 +75,19 @@
 			});
 			if (!res.ok) {
 				const body = await res.json().catch(() => ({}));
-				throw new Error(body.message || 'Failed to link book');
+				throw new Error(body.message || t('absLinkModal.linkFailed'));
 			}
 			onLinked(bookId, item.id);
 			onClose();
 		} catch (e) {
-			errorMessage = e instanceof Error ? e.message : 'Failed to link book';
+			errorMessage = e instanceof Error ? e.message : t('absLinkModal.linkFailed');
 		} finally {
 			linkingId = null;
 		}
 	}
 </script>
 
-<Modal {open} title="Find on Audiobookshelf" size="lg" {onClose}>
+<Modal {open} title={t('absLinkModal.title')} size="lg" {onClose}>
 	<div class="p-6 space-y-4">
 		<!-- Not a <form>: this modal can render inside the book edit form, and forms can't nest -->
 		<div class="flex gap-2">
@@ -99,7 +100,7 @@
 						search();
 					}
 				}}
-				placeholder="Search by title, author, or ASIN"
+				placeholder={t('absLinkModal.searchPlaceholder')}
 				class="flex-1 px-3 py-2 rounded-lg text-sm"
 				style="background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color);"
 			/>
@@ -109,7 +110,7 @@
 				{:else}
 					<Search class="w-4 h-4" />
 				{/if}
-				Search
+				{t('common.search')}
 			</button>
 		</div>
 
@@ -118,7 +119,7 @@
 		{/if}
 
 		{#if searched && results.length === 0 && !errorMessage}
-			<p class="text-sm" style="color: var(--text-muted);">No matching items on Audiobookshelf.</p>
+			<p class="text-sm" style="color: var(--text-muted);">{t('absLinkModal.noResults')}</p>
 		{/if}
 
 		{#if results.length > 0}
@@ -136,9 +137,9 @@
 						>
 							<Headphones class="w-4 h-4 flex-shrink-0" style="color: var(--accent);" />
 							<div class="flex-1 min-w-0">
-								<div class="font-medium truncate" style="color: var(--text-primary);">{item.title || 'Untitled'}</div>
+								<div class="font-medium truncate" style="color: var(--text-primary);">{item.title || t('absLinkModal.untitled')}</div>
 								<div class="text-xs truncate" style="color: var(--text-muted);">
-									{item.authorName || 'Unknown author'}{#if item.narratorName} · Narrated by {item.narratorName}{/if}{#if item.asin} · {item.asin}{/if}
+									{item.authorName || t('absLinkModal.unknownAuthor')}{#if item.narratorName} · {t('absLinkModal.narratedBy', { name: item.narratorName })}{/if}{#if item.asin} · {item.asin}{/if}
 								</div>
 							</div>
 							{#if linkingId === item.id}

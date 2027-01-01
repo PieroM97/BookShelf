@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Loader2, ExternalLink, AlertCircle } from '@lucide/svelte';
+	import { t, tp } from '#lib/i18n/index.ts';
 
 	interface AbsItem {
 		id: string;
@@ -49,11 +50,11 @@
 			.then(async (res) => {
 				const body = await res.json().catch(() => ({}));
 				if (cancelled) return;
-				if (!res.ok || !body.ok) throw new Error(body.error || body.message || 'Failed to load Audiobookshelf item');
+				if (!res.ok || !body.ok) throw new Error(body.error || body.message || t('absItem.loadFailed'));
 				item = body.item as AbsItem;
 			})
 			.catch((e) => {
-				if (!cancelled) errorMessage = e instanceof Error ? e.message : 'Failed to load Audiobookshelf item';
+				if (!cancelled) errorMessage = e instanceof Error ? e.message : t('absItem.loadFailed');
 			})
 			.finally(() => {
 				if (!cancelled) loading = false;
@@ -87,7 +88,7 @@
 		const totalMinutes = Math.round(seconds / 60);
 		const h = Math.floor(totalMinutes / 60);
 		const m = totalMinutes % 60;
-		return h > 0 ? `${h}h ${m}m` : `${m}m`;
+		return h > 0 ? t('absItem.hoursMinutes', { h, m }) : t('absItem.minutes', { m });
 	}
 
 	function formatSize(bytes: number): string {
@@ -97,7 +98,7 @@
 
 	const filesLabel = $derived.by(() => {
 		if (!item || item.numAudioFiles === 0) return null;
-		const parts = [`${item.numAudioFiles} ${item.numAudioFiles === 1 ? 'file' : 'files'}`];
+		const parts = [tp('absItem.files', item.numAudioFiles)];
 		if (item.audioFormat) parts.push(item.audioFormat);
 		if (item.sizeBytes) parts.push(formatSize(item.sizeBytes));
 		return parts.join(' · ');
@@ -112,7 +113,7 @@
 	{#if loading}
 		<p class="text-xs flex items-center gap-2" style="color: var(--text-muted);">
 			<Loader2 class="w-3.5 h-3.5 animate-spin" />
-			Loading from Audiobookshelf...
+			{t('absItem.loading')}
 		</p>
 	{:else if errorMessage}
 		<p class="text-xs flex items-center gap-2" style="color: #ef4444;">
@@ -124,14 +125,14 @@
 			<div class="mb-3">
 				<div class="flex items-center justify-between gap-2 text-xs mb-1">
 					<span class="flex items-center gap-2" style="color: var(--text-primary);">
-						{progressPercent}% listened
+						{t('absItem.listened', { percent: progressPercent })}
 						{#if progress.isFinished}
-							<span class="px-1.5 py-0.5 rounded font-medium" style="background: rgba(34, 197, 94, 0.1); color: #22c55e;">Finished</span>
+							<span class="px-1.5 py-0.5 rounded font-medium" style="background: rgba(34, 197, 94, 0.1); color: #22c55e;">{t('absItem.finished')}</span>
 						{/if}
 					</span>
 					{#if progress.durationSec > 0}
 						<span style="color: var(--text-muted);">
-							{formatDuration(progress.currentTimeSec)} of {formatDuration(progress.durationSec)}
+							{t('absItem.positionOf', { current: formatDuration(progress.currentTimeSec), total: formatDuration(progress.durationSec) })}
 						</span>
 					{/if}
 				</div>
@@ -142,7 +143,7 @@
 					aria-valuenow={progressPercent}
 					aria-valuemin={0}
 					aria-valuemax={100}
-					aria-label="Audiobookshelf listening progress"
+					aria-label={t('absItem.progressLabel')}
 				>
 					<div class="h-full rounded-full" style="width: {progressPercent}%; background: {progress.isFinished ? '#22c55e' : 'var(--accent)'};"></div>
 				</div>
@@ -150,27 +151,27 @@
 		{/if}
 		<dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
 			{#if item.narratorName}
-				<dt style="color: var(--text-muted);">Narrator</dt>
+				<dt style="color: var(--text-muted);">{t('absItem.narrator')}</dt>
 				<dd style="color: var(--text-primary);">{item.narratorName}</dd>
 			{/if}
 			{#if item.seriesName}
-				<dt style="color: var(--text-muted);">Series</dt>
+				<dt style="color: var(--text-muted);">{t('absItem.series')}</dt>
 				<dd style="color: var(--text-primary);">{item.seriesName}</dd>
 			{/if}
 			{#if item.durationSec}
-				<dt style="color: var(--text-muted);">Duration</dt>
+				<dt style="color: var(--text-muted);">{t('absItem.duration')}</dt>
 				<dd style="color: var(--text-primary);">{formatDuration(item.durationSec)}</dd>
 			{/if}
 			{#if item.numChapters > 0}
-				<dt style="color: var(--text-muted);">Chapters</dt>
+				<dt style="color: var(--text-muted);">{t('absItem.chapters')}</dt>
 				<dd style="color: var(--text-primary);">{item.numChapters}</dd>
 			{/if}
 			{#if filesLabel}
-				<dt style="color: var(--text-muted);">Files</dt>
+				<dt style="color: var(--text-muted);">{t('absItem.filesLabel')}</dt>
 				<dd style="color: var(--text-primary);">{filesLabel}</dd>
 			{/if}
 			{#if publishedLabel}
-				<dt style="color: var(--text-muted);">Published</dt>
+				<dt style="color: var(--text-muted);">{t('absItem.published')}</dt>
 				<dd style="color: var(--text-primary);">{publishedLabel}</dd>
 			{/if}
 		</dl>
@@ -187,7 +188,7 @@
 		class="text-xs mt-2 inline-flex items-center gap-1 hover:underline"
 		style="color: var(--accent);"
 	>
-		Open in Audiobookshelf
+		{t('absItem.openInAbs')}
 		<ExternalLink class="w-3 h-3" />
 	</a>
 </div>

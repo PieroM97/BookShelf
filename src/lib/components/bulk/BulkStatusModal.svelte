@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { X, CheckCircle } from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
+	import { t, tp } from '#lib/i18n/index.ts';
 
 	interface StatusItem {
 		id: number;
@@ -25,7 +26,7 @@
 
 	async function handleSubmit() {
 		if (selectedStatusId === null) {
-			toasts.warning('Please select a status');
+			toasts.warning(t('bulk.selectStatusWarning'));
 			return;
 		}
 
@@ -42,14 +43,14 @@
 
 			if (res.ok) {
 				const result = await res.json();
-				toasts.success(`Status updated for ${result.updated} book(s)`);
+				toasts.success(tp('bulk.statusUpdated', result.updated));
 				onComplete();
 			} else {
 				const err = await res.json();
-				toasts.error(err.message || 'Failed to update status');
+				toasts.error(err.message || t('bulk.statusUpdateFailed'));
 			}
 		} catch (e) {
-			toasts.error('Failed to update status');
+			toasts.error(t('bulk.statusUpdateFailed'));
 		} finally {
 			loading = false;
 		}
@@ -71,7 +72,7 @@
 		type="button"
 		class="absolute inset-0 bg-black/50"
 		onclick={onClose}
-		aria-label="Close modal"
+		aria-label={t('bulk.closeModal')}
 	></button>
 
 	<!-- Modal -->
@@ -84,7 +85,7 @@
 			<div class="flex items-center gap-2">
 				<CheckCircle class="w-5 h-5" style="color: var(--accent);" />
 				<h2 class="text-lg font-semibold" style="color: var(--text-primary);">
-					Change Status
+					{t('bulk.changeStatus')}
 				</h2>
 			</div>
 			<button
@@ -100,7 +101,7 @@
 		<!-- Status List -->
 		<div class="p-4">
 			<p class="text-sm mb-4" style="color: var(--text-secondary);">
-				Select a status to apply to {bookIds.length} book{bookIds.length !== 1 ? 's' : ''}:
+				{tp('bulk.selectStatusFor', bookIds.length)}
 			</p>
 
 			<div class="space-y-2">
@@ -141,7 +142,7 @@
 				onclick={onClose}
 				disabled={loading}
 			>
-				Cancel
+				{t('common.cancel')}
 			</button>
 			<button
 				type="button"
@@ -150,11 +151,11 @@
 				disabled={loading || selectedStatusId === null}
 			>
 				{#if loading}
-					Updating...
+					{t('bulk.updating')}
 				{:else if selectedStatus}
-					Set to "{selectedStatus.name}"
+					{t('bulk.setTo', { name: selectedStatus.name })}
 				{:else}
-					Apply Status
+					{t('bulk.applyStatus')}
 				{/if}
 			</button>
 		</div>

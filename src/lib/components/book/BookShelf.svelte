@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	/**
 	 * Shelf layout for My Books: books wrap left to right and every row rests on a ledge that
@@ -10,7 +11,7 @@
 	let { children }: { children: Snippet } = $props();
 </script>
 
-<ul class="shelf" aria-label="Books">
+<ul class="shelf" aria-label={t('listControls.books')}>
 	{@render children()}
 	<li class="shelf-end" aria-hidden="true">
 		<div class="shelf-end-space"></div>

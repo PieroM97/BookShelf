@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.53.0] - 2027-01-01
+
+### Added
+- **Books list and book page in Italian** - the list, its filters, sort orders, views, columns and bulk actions (status, tags, fields, delete) follow the interface language, and so does the book page: details, reading dates, summary and notes, ratings, contributor roles, the public library actions, the Media tab with Audiobookshelf, the series strip and the tag editor. Dates are written in the chosen language.
+- The "discard changes?" prompt of edit forms and dialogs is translated everywhere.
+
+### Changed
+- Bulk delete asks to type the word in the interface language (**ELIMINA** in Italian).
+
 ## [2.52.0] - 2027-01-01
 
 ### Added

@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { BookOpen, Headphones } from '@lucide/svelte';
 	import type { BookCardData } from '#lib/types/index.ts';
-	import { isPrerelease, formatReleaseTooltip } from '#lib/utils/date.ts';
+	import { isPrerelease, formatReleaseDate } from '#lib/utils/date.ts';
+	import { t, currentLocale } from '#lib/i18n/index.ts';
 
 	/** One book standing on a BookShelf row: cover at its real proportions, ledge segment, label */
 	let {
@@ -49,7 +50,7 @@
 	let prerelease = $derived(isPrerelease(book.releaseDate));
 
 	let accessibleName = $derived(
-		[book.title, book.authorName, book.status ? `Status: ${book.status.name}` : null]
+		[book.title, book.authorName, book.status ? t('shelfBook.status', { name: book.status.name }) : null]
 			.filter(Boolean)
 			.join(', ')
 	);
@@ -107,7 +108,7 @@
 				<span class="spine" aria-hidden="true"></span>
 
 				{#if prerelease}
-					<span class="prerelease" title={formatReleaseTooltip(book.releaseDate)}>Pre-release</span>
+					<span class="prerelease" title={t('shelfBook.releases', { date: formatReleaseDate(book.releaseDate, currentLocale()) })}>{t('shelfBook.prerelease')}</span>
 				{/if}
 
 				{#if book.status}
@@ -127,7 +128,7 @@
 					class="select-box"
 					checked={selected}
 					onchange={() => onSelect?.(book.id)}
-					aria-label="Select {book.title}"
+					aria-label={t('shelfBook.select', { title: book.title })}
 				/>
 			{/if}
 
@@ -139,8 +140,8 @@
 							data-sveltekit-reload
 							class="badge"
 							style="background-color: #3b82f6;"
-							title="Read eBook"
-							aria-label="Read {book.title}"
+							title={t('shelfBook.readEbook')}
+							aria-label={t('shelfBook.read', { title: book.title })}
 						>
 							<BookOpen class="w-3.5 h-3.5" />
 						</a>
@@ -152,8 +153,8 @@
 							rel="noopener noreferrer"
 							class="badge"
 							style="background-color: #8b5cf6;"
-							title="Listen on Audiobookshelf"
-							aria-label="Listen to {book.title} on Audiobookshelf"
+							title={t('shelfBook.listenOnAbs')}
+							aria-label={t('shelfBook.listenTo', { title: book.title })}
 						>
 							<Headphones class="w-3.5 h-3.5" />
 						</a>

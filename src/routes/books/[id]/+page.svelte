@@ -31,6 +31,7 @@
 	} from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import { formatDate } from '#lib/utils/date.ts';
+	import { t, tp, currentLocale, type MessageKey } from '#lib/i18n/index.ts';
 	import { applyMetadataResult, metadataApplyToast, parseSeriesNumber, type MetadataResult } from '#lib/utils/bookMetadataApply.ts';
 	import { confirmDiscard, guardNavigation } from '#lib/utils/unsavedChanges.ts';
 	import { readPastedCover, storePastedCover, isTextEntryTarget, pasteShortcut } from '#lib/utils/coverPaste.ts';
@@ -91,17 +92,17 @@
 	const bookDetails = $derived.by(() => {
 		const b = data.book;
 		const rows: { label: string; value: string; mono?: boolean }[] = [];
-		if (b.pageCount) rows.push({ label: 'Pages', value: String(b.pageCount) });
-		if (b.releaseDate) rows.push({ label: 'Published', value: formatDate(b.releaseDate) });
-		if (b.publisher) rows.push({ label: 'Publisher', value: b.publisher });
-		if (b.edition) rows.push({ label: 'Edition', value: b.edition });
-		if (b.language) rows.push({ label: 'Language', value: b.language });
+		if (b.pageCount) rows.push({ label: t('bookDetail.pages'), value: String(b.pageCount) });
+		if (b.releaseDate) rows.push({ label: t('bookDetail.published'), value: formatDate(b.releaseDate, 'long', currentLocale()) });
+		if (b.publisher) rows.push({ label: t('bookDetail.publisher'), value: b.publisher });
+		if (b.edition) rows.push({ label: t('bookDetail.edition'), value: b.edition });
+		if (b.language) rows.push({ label: t('bookDetail.language'), value: b.language });
 		if (b.isbn13 || b.isbn10) rows.push({ label: 'ISBN', value: (b.isbn13 || b.isbn10) as string, mono: true });
 		if (b.asin) rows.push({ label: 'ASIN', value: b.asin, mono: true });
 		if (b.purchasePrice !== null && b.purchasePrice !== undefined) {
-			rows.push({ label: 'Purchase price', value: b.purchasePrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) });
+			rows.push({ label: t('bookDetail.purchasePrice'), value: b.purchasePrice.toLocaleString(currentLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) });
 		}
-		if (b.createdAt) rows.push({ label: 'Added', value: formatDate(b.createdAt) });
+		if (b.createdAt) rows.push({ label: t('bookDetail.addedOn'), value: formatDate(b.createdAt, 'long', currentLocale()) });
 		return rows;
 	});
 
@@ -139,11 +140,27 @@
 		const diffHours = Math.floor(diffMs / 3600000);
 		const diffDays = Math.floor(diffMs / 86400000);
 
-		if (diffMins < 1) return 'Just now';
-		if (diffMins < 60) return `${diffMins}m ago`;
-		if (diffHours < 24) return `${diffHours}h ago`;
-		if (diffDays < 7) return `${diffDays}d ago`;
-		return formatDate(dateStr);
+		if (diffMins < 1) return t('bookDetail.justNow');
+		if (diffMins < 60) return t('bookDetail.minutesAgo', { count: diffMins });
+		if (diffHours < 24) return t('bookDetail.hoursAgo', { count: diffHours });
+		if (diffDays < 7) return t('bookDetail.daysAgo', { count: diffDays });
+		return formatDate(dateStr, 'long', currentLocale());
+	}
+
+	// Contributor roles are fixed ids ('Translator'); anything else shows as stored
+	const ROLE_KEYS: Record<string, MessageKey> = {
+		'Author': 'bookDetail.roleAuthor',
+		'Co-Author': 'bookDetail.roleCoAuthor',
+		'Editor': 'bookDetail.roleEditor',
+		'Translator': 'bookDetail.roleTranslator',
+		'Illustrator': 'bookDetail.roleIllustrator',
+		'Contributor': 'bookDetail.roleContributor',
+		'Foreword By': 'bookDetail.roleForeword',
+		'Afterword By': 'bookDetail.roleAfterword'
+	};
+	function roleLabel(role: string): string {
+		const key = ROLE_KEYS[role];
+		return key ? t(key) : role;
 	}
 
 	let showDeleteConfirm = $state(false);
@@ -198,11 +215,11 @@
 			});
 			if (res.ok) {
 				currentRating = ratingToSave ?? 0;
-				toasts.success(ratingToSave ? `Rated ${ratingToSave} star${ratingToSave > 1 ? 's' : ''}` : 'Rating cleared');
+				toasts.success(ratingToSave ? tp('bookDetail.ratedStars', ratingToSave) : t('bookDetail.ratingCleared'));
 				invalidateAll();
 			} else {
 				const err = await res.json();
-				toasts.error(err.message || 'Failed to update rating');
+				toasts.error(err.message || t('bookDetail.ratingFailed'));
 			}
 		} finally {
 			savingRating = false;
@@ -220,11 +237,11 @@
 			});
 			if (res.ok) {
 				currentStatusId = newStatusId;
-				toasts.success('Status updated');
+				toasts.success(t('bookDetail.statusUpdated'));
 				invalidateAll();
 			} else {
 				const err = await res.json();
-				toasts.error(err.message || 'Failed to update status');
+				toasts.error(err.message || t('bookDetail.statusFailed'));
 			}
 		} finally {
 			savingStatus = false;
@@ -248,10 +265,10 @@
 			});
 			if (!res.ok) {
 				const err = await res.json().catch(() => null);
-				toasts.error(err?.message || 'Failed to add book to your library');
+				toasts.error(err?.message || t('bookDetail.addFailed'));
 				return;
 			}
-			toasts.success('Book added to your library');
+			toasts.success(t('bookDetail.added'));
 			if (url.startsWith('/reader/')) {
 				await goto(url);
 			} else {
@@ -266,15 +283,15 @@
 		if (data.inLibrary) return;
 		e.preventDefault();
 		const url = (e.currentTarget as HTMLAnchorElement).getAttribute('href') ?? `/reader/${data.book.id}`;
-		if (confirm(`Add this book to your library to ${verb} it?`)) addThen(url);
+		if (confirm(verb === 'read' ? t('bookDetail.confirmAddToRead') : t('bookDetail.confirmAddToDownload'))) addThen(url);
 	}
 
 	// Promote (owner or admin) / un-promote (admin): the owner is kept; only admins see "shared by"
 	let changingLibrary = $state(false);
 	async function setLibraryType(libraryType: 'public' | 'personal') {
 		const question = libraryType === 'public'
-			? 'Move this book to the public library? Everyone will be able to see it and add it to their own library. Your rating, notes and status stay yours.'
-			: 'Move this book out of the public library? Anyone who already added it keeps it in their library.';
+			? t('bookDetail.confirmMakePublic')
+			: t('bookDetail.confirmMakePersonal');
 		if (!confirm(question)) return;
 		changingLibrary = true;
 		try {
@@ -284,11 +301,11 @@
 				body: JSON.stringify({ libraryType })
 			});
 			if (res.ok) {
-				toasts.success(libraryType === 'public' ? 'Moved to the public library' : 'Moved out of the public library');
+				toasts.success(libraryType === 'public' ? t('bookDetail.movedToPublic') : t('bookDetail.movedOutOfPublic'));
 				await invalidateAll();
 			} else {
 				const err = await res.json().catch(() => null);
-				toasts.error(err?.message || 'Failed to change library');
+				toasts.error(err?.message || t('bookDetail.changeLibraryFailed'));
 			}
 		} finally {
 			changingLibrary = false;
@@ -351,12 +368,12 @@
 				body: JSON.stringify({ summary: editSummaryValue })
 			});
 			if (res.ok) {
-				toasts.success('Summary saved');
+				toasts.success(t('bookDetail.summarySaved'));
 				editingSummary = false;
 				invalidateAll();
 			} else {
 				const err = await res.json();
-				toasts.error(err.message || 'Failed to save summary');
+				toasts.error(err.message || t('bookDetail.summaryFailed'));
 			}
 		} finally {
 			savingSummary = false;
@@ -372,12 +389,12 @@
 				body: JSON.stringify({ comments: editNotesValue })
 			});
 			if (res.ok) {
-				toasts.success('Notes saved');
+				toasts.success(t('bookDetail.notesSaved'));
 				editingNotes = false;
 				invalidateAll();
 			} else {
 				const err = await res.json();
-				toasts.error(err.message || 'Failed to save notes');
+				toasts.error(err.message || t('bookDetail.notesFailed'));
 			}
 		} finally {
 			savingNotes = false;
@@ -405,12 +422,12 @@
 				body: JSON.stringify({ notes: editSeriesNotesValue })
 			});
 			if (res.ok) {
-				toasts.success('Series notes saved');
+				toasts.success(t('bookDetail.seriesNotesSaved'));
 				editingSeriesNotes = null;
 				invalidateAll();
 			} else {
 				const err = await res.json();
-				toasts.error(err.message || 'Failed to save series notes');
+				toasts.error(err.message || t('bookDetail.seriesNotesFailed'));
 			}
 		} finally {
 			savingSeriesNotes = false;
@@ -434,9 +451,9 @@
 		if (res.ok) {
 			const result = await res.json();
 			if (result.action === 'removed_from_library') {
-				toasts.success('Removed from your library');
+				toasts.success(t('bookDetail.removedFromLibrary'));
 			} else {
-				toasts.success('Book deleted');
+				toasts.success(t('bookDetail.deleted'));
 			}
 			// The book is gone, so an open editor has nothing left to protect
 			editingSummary = false;
@@ -445,7 +462,7 @@
 			goto('/books');
 		} else {
 			const err = await res.json();
-			toasts.error(err.message || 'Failed to delete book');
+			toasts.error(err.message || t('bookDetail.deleteFailed'));
 		}
 	}
 
@@ -504,11 +521,11 @@
 					invalidateAll();
 				} else {
 					const err = await res.json();
-					toasts.error(err.message || 'Failed to update metadata');
+					toasts.error(err.message || t('bookDetail.metadataUpdateFailed'));
 				}
 			}
 		} catch (err) {
-			toasts.error('Failed to apply metadata');
+			toasts.error(t('bookDetail.metadataApplyFailed'));
 		} finally {
 			updatingMetadata = false;
 		}
@@ -530,7 +547,7 @@
 		});
 		if (!res.ok) {
 			const err = await res.json().catch(() => null) as { message?: string } | null;
-			throw new Error(err?.message || 'Failed to update the cover');
+			throw new Error(err?.message || t('bookDetail.coverUpdateFailed'));
 		}
 	}
 
@@ -539,9 +556,9 @@
 		try {
 			await putCover(previous);
 			await invalidateAll();
-			toasts.info('Previous cover restored');
+			toasts.info(t('bookDetail.coverRestored'));
 		} catch (err) {
-			toasts.error(err instanceof Error ? err.message : 'Failed to restore the cover');
+			toasts.error(err instanceof Error ? err.message : t('bookDetail.coverRestoreFailed'));
 		} finally {
 			replacingCover = false;
 		}
@@ -563,9 +580,9 @@
 			const stored = await storePastedCover(cover, data.book.id);
 			await putCover({ coverImageUrl: stored.coverPath, originalCoverUrl: stored.sourceUrl });
 			await invalidateAll();
-			toasts.success('Cover updated', 8000, { label: 'Undo', run: () => restoreCover(previous) });
+			toasts.success(t('bookDetail.coverUpdated'), 8000, { label: t('bookDetail.undo'), run: () => restoreCover(previous) });
 		} catch (err) {
-			toasts.error(err instanceof Error ? err.message : 'Failed to replace the cover');
+			toasts.error(err instanceof Error ? err.message : t('bookDetail.coverReplaceFailed'));
 		} finally {
 			replacingCover = false;
 		}
@@ -601,7 +618,7 @@
 				onmouseleave={(e) => e.currentTarget.style.color = 'var(--text-secondary)'}
 			>
 				<ArrowLeft class="w-5 h-5" />
-				<span class="hidden sm:inline">Back</span>
+				<span class="hidden sm:inline">{t('common.back')}</span>
 			</button>
 
 			<div class="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
@@ -610,18 +627,18 @@
 						<span
 							class="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 text-sm rounded-lg"
 							style="background: rgba(239, 68, 68, 0.1); color: #ef4444;"
-							title="Ebook file not found on server"
+							title={t('bookDetail.ebookNotFound')}
 						>
 							<AlertTriangle class="w-4 h-4" />
-							<span class="hidden xs:inline">Ebook Missing</span>
+							<span class="hidden xs:inline">{t('bookDetail.ebookMissing')}</span>
 						</span>
 					{:else}
 						<a
 							href="/reader/{data.book.id}"
 							onclick={(e) => addFirst(e, 'read')}
 							class="btn-accent flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 text-sm"
-							title="Read book"
-							aria-label="Read book"
+							title={t('bookDetail.readBook')}
+							aria-label={t('bookDetail.readBook')}
 						>
 							<BookOpen class="w-4 h-4" />
 						</a>
@@ -632,19 +649,19 @@
 						type="button"
 						class="btn-accent flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 text-sm"
 						onclick={() => showAbsPlayer = true}
-						title="Play"
-						aria-label="Play"
+						title={t('bookDetail.play')}
+						aria-label={t('bookDetail.play')}
 					>
 						<Play class="w-4 h-4" />
-						<span class="hidden sm:inline">Play</span>
+						<span class="hidden sm:inline">{t('bookDetail.play')}</span>
 					</button>
 					<a
 						href={absListenUrl}
 						target="_blank"
 						rel="noopener"
 						class="btn-ghost flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 text-sm"
-						title="Open in Audiobookshelf"
-						aria-label="Open in Audiobookshelf"
+						title={t('absPlayer.openInAbs')}
+						aria-label={t('absPlayer.openInAbs')}
 					>
 						<Headphones class="w-4 h-4" />
 						<ExternalLink class="w-3 h-3" />
@@ -656,21 +673,21 @@
 					class="btn-ghost flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 text-sm"
 					onclick={() => showMetadataModal = true}
 					disabled={updatingMetadata}
-					title="Lookup metadata from online sources"
+					title={t('bookDetail.lookupTitle')}
 				>
 					{#if updatingMetadata}
 						<Loader2 class="w-4 h-4 animate-spin" />
 					{:else}
 						<RefreshCw class="w-4 h-4" />
 					{/if}
-					<span class="hidden sm:inline">Lookup</span>
+					<span class="hidden sm:inline">{t('bookDetail.lookup')}</span>
 				</button>
 				<a
 					href="/books/{data.book.id}/edit"
 					class="btn-ghost flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 text-sm"
 				>
 					<Edit class="w-4 h-4" />
-					<span class="hidden sm:inline">Edit</span>
+					<span class="hidden sm:inline">{t('common.edit')}</span>
 				</a>
 				<button
 					type="button"
@@ -695,7 +712,7 @@
 			>
 				<BookOpen class="w-5 h-5 flex-shrink-0" style="color: var(--accent);" />
 				<p class="flex-1 text-sm" style="color: var(--text-primary);">
-					Add this book to your library to read it.
+					{t('bookDetail.addToReadBanner')}
 				</p>
 				<button
 					type="button"
@@ -708,7 +725,7 @@
 					{:else}
 						<BookOpen class="w-4 h-4" />
 					{/if}
-					Add and read
+					{t('bookDetail.addAndRead')}
 				</button>
 			</div>
 		{/if}
@@ -721,9 +738,9 @@
 			>
 				<AlertTriangle class="w-5 h-5 flex-shrink-0 mt-0.5" style="color: #ef4444;" />
 				<div>
-					<p class="font-medium" style="color: #ef4444;">Missing Media Files</p>
+					<p class="font-medium" style="color: #ef4444;">{t('bookDetail.missingFilesTitle')}</p>
 					<p class="text-sm mt-1" style="color: var(--text-muted);">
-						The ebook file for this book could not be found on the server. It may need to be re-uploaded.
+						{t('bookDetail.missingFilesText')}
 					</p>
 				</div>
 			</div>
@@ -738,7 +755,7 @@
 						{#if isPublicLibraryBook}
 							<div class="flex items-center justify-center gap-1.5 text-xs" style="color: var(--text-secondary);">
 								<Globe class="w-3.5 h-3.5" />
-								<span>Public library{#if data.sharedBy} · shared by {data.sharedBy}{/if}</span>
+								<span>{data.sharedBy ? t('bookDetail.publicLibrarySharedBy', { name: data.sharedBy }) : t('bookDetail.publicLibrary')}</span>
 							</div>
 						{/if}
 						{#if data.canPromote}
@@ -749,7 +766,7 @@
 								onclick={() => setLibraryType('public')}
 							>
 								<Globe class="w-3.5 h-3.5" />
-								Share to public library
+								{t('bookDetail.shareToPublic')}
 							</button>
 						{:else if data.canUnpromote}
 							<button
@@ -759,7 +776,7 @@
 								onclick={() => setLibraryType('personal')}
 							>
 								<Library class="w-3.5 h-3.5" />
-								Move out of public library
+								{t('bookDetail.moveOutOfPublic')}
 							</button>
 						{/if}
 					</div>
@@ -795,13 +812,13 @@
 					{#if replacingCover}
 						<div class="absolute inset-0 flex items-center justify-center bg-black/40" aria-live="polite">
 							<Loader2 class="w-8 h-8 animate-spin text-white" />
-							<span class="sr-only">Replacing cover…</span>
+							<span class="sr-only">{t('bookDetail.replacingCover')}</span>
 						</div>
 					{/if}
 				</div>
 				{#if data.canEditCatalog}
 					<p class="-mt-1 mb-3 text-center text-xs" style="color: var(--text-muted);">
-						Copy an image or its link, then press {coverPasteShortcut} here to replace the cover
+						{t('bookDetail.pasteCoverHint', { shortcut: coverPasteShortcut })}
 					</p>
 				{/if}
 
@@ -812,7 +829,7 @@
 					<div
 						class="flex items-center justify-center gap-0.5 py-1.5"
 						role="group"
-						aria-label="Rate this book"
+						aria-label={t('bookDetail.rateThisBook')}
 					>
 						{#each [1, 2, 3, 4, 5] as star}
 							<button
@@ -822,7 +839,7 @@
 								onmouseenter={() => hoverRating = star}
 								onmouseleave={() => hoverRating = 0}
 								disabled={savingRating}
-								title={star === currentRating ? 'Click to remove rating' : `Rate ${star} star${star > 1 ? 's' : ''}`}
+								title={star === currentRating ? t('bookDetail.removeRatingHint') : tp('bookDetail.rateStars', star)}
 							>
 								<Star
 									class="w-6 h-6 transition-colors {(hoverRating >= star || (!hoverRating && currentRating >= star)) ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300 dark:text-gray-600'}"
@@ -847,7 +864,7 @@
 						}}
 						disabled={savingStatus}
 					>
-						<option value="">No Status</option>
+						<option value="">{t('bookDetail.noStatus')}</option>
 						{#each data.allStatuses as status}
 							<option value={status.id}>{status.name}</option>
 						{/each}
@@ -885,7 +902,7 @@
 						class="w-full btn-ghost flex items-center justify-center gap-1.5 py-1.5 text-sm mb-3"
 					>
 						<Download class="w-3.5 h-3.5" />
-						Download
+						{t('bookDetail.download')}
 					</a>
 				{/if}
 
@@ -934,7 +951,7 @@
 				<!-- Provider Rating (from external sources like Goodreads) -->
 				{#if data.book.providerRating}
 					<div class="card p-3 mt-3">
-						<h4 class="text-xs font-semibold mb-2" style="color: var(--text-muted);">Community Rating</h4>
+						<h4 class="text-xs font-semibold mb-2" style="color: var(--text-muted);">{t('bookDetail.communityRating')}</h4>
 						<div class="flex items-center gap-2">
 							<div class="flex items-center gap-0.5">
 								{#each [1, 2, 3, 4, 5] as star}
@@ -948,9 +965,9 @@
 							</span>
 						</div>
 						<div class="flex items-center justify-between mt-1.5 text-xs" style="color: var(--text-muted);">
-							<span class="capitalize">{data.book.providerRatingSource || 'External'}</span>
+							<span class="capitalize">{data.book.providerRatingSource || t('bookDetail.externalSource')}</span>
 							{#if data.book.providerRatingCount}
-								<span>{data.book.providerRatingCount.toLocaleString()} ratings</span>
+								<span>{tp('bookDetail.ratingsCount', data.book.providerRatingCount, { count: data.book.providerRatingCount.toLocaleString(currentLocale()) })}</span>
 							{/if}
 						</div>
 					</div>
@@ -959,7 +976,7 @@
 				<!-- Media Sources (where purchased) -->
 				{#if data.bookMediaSources && data.bookMediaSources.length > 0}
 					<div class="card p-3 mt-3">
-						<h4 class="text-xs font-semibold mb-2" style="color: var(--text-muted);">Owned On</h4>
+						<h4 class="text-xs font-semibold mb-2" style="color: var(--text-muted);">{t('bookDetail.ownedOn')}</h4>
 						<div class="flex flex-wrap gap-1.5">
 							{#each data.bookMediaSources as bms}
 								<span
@@ -996,7 +1013,7 @@
 								>
 									{author.name}
 									{#if author.role && author.role !== 'Author'}
-										<span class="text-xs" style="color: var(--text-muted);">({author.role})</span>
+										<span class="text-xs" style="color: var(--text-muted);">({roleLabel(author.role)})</span>
 									{/if}
 								</a>
 								{#if data.book.authors.indexOf(author) < data.book.authors.length - 1}
@@ -1039,13 +1056,13 @@
 						{#if data.book.startReadingDate}
 							<div class="flex items-center gap-1.5">
 								<Calendar class="w-4 h-4" style="color: var(--text-muted);" />
-								<span style="color: var(--text-secondary);">Started {formatDate(data.book.startReadingDate)}</span>
+								<span style="color: var(--text-secondary);">{t('bookDetail.started', { date: formatDate(data.book.startReadingDate, 'long', currentLocale()) })}</span>
 							</div>
 						{/if}
 						{#if data.book.completedDate}
 							<div class="flex items-center gap-1.5">
 								<Check class="w-4 h-4" style="color: var(--text-muted);" />
-								<span style="color: var(--text-secondary);">Finished {formatDate(data.book.completedDate)}</span>
+								<span style="color: var(--text-secondary);">{t('bookDetail.finished', { date: formatDate(data.book.completedDate, 'long', currentLocale()) })}</span>
 							</div>
 						{/if}
 					</div>
@@ -1074,7 +1091,7 @@
 							onclick={() => activeTab = 'details'}
 						>
 							<Info class="w-4 h-4" />
-							Details
+							{t('bookDetail.details')}
 						</button>
 						<button
 							type="button"
@@ -1083,7 +1100,7 @@
 							onclick={() => activeTab = 'media'}
 						>
 							<Music class="w-4 h-4" />
-							Media
+							{t('bookDetail.media')}
 							{#if mediaCount > 0}
 								<span class="ml-1 px-1.5 py-0.5 text-xs rounded-full" style="background: var(--bg-tertiary); color: var(--text-muted);">
 									{mediaCount}
@@ -1099,13 +1116,13 @@
 				{#if data.book.summary || editingSummary}
 					<div class="card p-4 mb-4">
 						<div class="flex items-center justify-between mb-2">
-							<h2 class="text-sm font-semibold" style="color: var(--text-primary);">Summary</h2>
+							<h2 class="text-sm font-semibold" style="color: var(--text-primary);">{t('bookDetail.summary')}</h2>
 							{#if !editingSummary}
 								<button
 									type="button"
 									class="inline-edit-btn"
 									onclick={startEditSummary}
-									title="Edit summary"
+									title={t('bookDetail.editSummary')}
 								>
 									<Pencil class="w-3.5 h-3.5" />
 								</button>
@@ -1116,7 +1133,7 @@
 								<textarea
 									class="inline-edit-textarea"
 									bind:value={editSummaryValue}
-									placeholder="Add a summary..."
+									placeholder={t('bookDetail.summaryPlaceholder')}
 									rows="5"
 								></textarea>
 								<div class="inline-edit-actions">
@@ -1127,7 +1144,7 @@
 										disabled={savingSummary}
 									>
 										<Check class="w-3.5 h-3.5" />
-										{savingSummary ? 'Saving...' : 'Save'}
+										{savingSummary ? t('common.saving') : t('common.save')}
 									</button>
 									<button
 										type="button"
@@ -1135,7 +1152,7 @@
 										onclick={cancelSummaryEdit}
 										disabled={savingSummary}
 									>
-										Cancel
+										{t('common.cancel')}
 									</button>
 								</div>
 							</div>
@@ -1153,14 +1170,14 @@
 						<div class="flex items-center justify-between mb-2">
 							<h2 class="text-sm font-semibold flex items-center gap-1.5" style="color: var(--text-primary);">
 								<FileText class="w-4 h-4" />
-								Notes
+								{t('bookDetail.notes')}
 							</h2>
 							{#if !editingNotes}
 								<button
 									type="button"
 									class="inline-edit-btn"
 									onclick={startEditNotes}
-									title="Edit notes"
+									title={t('bookDetail.editNotes')}
 								>
 									<Pencil class="w-3.5 h-3.5" />
 								</button>
@@ -1171,7 +1188,7 @@
 								<textarea
 									class="inline-edit-textarea"
 									bind:value={editNotesValue}
-									placeholder="Add personal notes..."
+									placeholder={t('bookDetail.notesPlaceholder')}
 									rows="3"
 								></textarea>
 								<div class="inline-edit-actions">
@@ -1182,7 +1199,7 @@
 										disabled={savingNotes}
 									>
 										<Check class="w-3.5 h-3.5" />
-										{savingNotes ? 'Saving...' : 'Save'}
+										{savingNotes ? t('common.saving') : t('common.save')}
 									</button>
 									<button
 										type="button"
@@ -1190,7 +1207,7 @@
 										onclick={cancelNotesEdit}
 										disabled={savingNotes}
 									>
-										Cancel
+										{t('common.cancel')}
 									</button>
 								</div>
 							</div>
@@ -1203,7 +1220,7 @@
 								{#if data.book.comments}
 									<p class="whitespace-pre-wrap" style="color: var(--text-secondary);">{data.book.comments}</p>
 								{:else}
-									<p class="text-placeholder">Click to add notes...</p>
+									<p class="text-placeholder">{t('bookDetail.clickToAddNotes')}</p>
 								{/if}
 							</button>
 						{/if}
@@ -1217,14 +1234,14 @@
 							<div class="flex items-center justify-between mb-2">
 								<h2 class="text-sm font-semibold flex items-center gap-1.5" style="color: var(--text-primary);">
 									<Hash class="w-4 h-4" />
-									{s.title} Notes
+									{t('bookDetail.seriesNotesTitle', { series: s.title })}
 								</h2>
 								{#if data.canWriteNotes && editingSeriesNotes !== s.id}
 									<button
 										type="button"
 										class="inline-edit-btn"
 										onclick={() => startEditSeriesNotes(s.id, data.mySeriesNotes[s.id] ?? null)}
-										title="Edit series notes"
+										title={t('bookDetail.editSeriesNotes')}
 									>
 										<Pencil class="w-3.5 h-3.5" />
 									</button>
@@ -1235,7 +1252,7 @@
 									<textarea
 										class="inline-edit-textarea"
 										bind:value={editSeriesNotesValue}
-										placeholder="Add notes about this series..."
+										placeholder={t('bookDetail.seriesNotesPlaceholder')}
 										rows="3"
 									></textarea>
 									<div class="inline-edit-actions">
@@ -1246,7 +1263,7 @@
 											disabled={savingSeriesNotes}
 										>
 											<Check class="w-3.5 h-3.5" />
-											{savingSeriesNotes ? 'Saving...' : 'Save'}
+											{savingSeriesNotes ? t('common.saving') : t('common.save')}
 										</button>
 										<button
 											type="button"
@@ -1254,7 +1271,7 @@
 											onclick={cancelSeriesNotesEdit}
 											disabled={savingSeriesNotes}
 										>
-											Cancel
+											{t('common.cancel')}
 										</button>
 									</div>
 								</div>
@@ -1267,7 +1284,7 @@
 									{#if data.mySeriesNotes[s.id]}
 										<p class="whitespace-pre-wrap" style="color: var(--text-secondary);">{data.mySeriesNotes[s.id]}</p>
 									{:else}
-										<p class="text-placeholder">Click to add series notes...</p>
+										<p class="text-placeholder">{t('bookDetail.clickToAddSeriesNotes')}</p>
 									{/if}
 								</button>
 							{/if}
@@ -1283,14 +1300,14 @@
 							<div class="flex items-center justify-between mb-2">
 								<h2 class="text-sm font-semibold flex items-center gap-1.5" style="color: var(--text-primary);">
 									<Hash class="w-4 h-4" />
-									{s.title} Notes
+									{t('bookDetail.seriesNotesTitle', { series: s.title })}
 								</h2>
 								{#if data.canWriteNotes && editingSeriesNotes !== s.id}
 									<button
 										type="button"
 										class="inline-edit-btn"
 										onclick={() => startEditSeriesNotes(s.id, data.mySeriesNotes[s.id] ?? null)}
-										title="Edit series notes"
+										title={t('bookDetail.editSeriesNotes')}
 									>
 										<Pencil class="w-3.5 h-3.5" />
 									</button>
@@ -1301,7 +1318,7 @@
 									<textarea
 										class="inline-edit-textarea"
 										bind:value={editSeriesNotesValue}
-										placeholder="Add notes about this series..."
+										placeholder={t('bookDetail.seriesNotesPlaceholder')}
 										rows="3"
 									></textarea>
 									<div class="inline-edit-actions">
@@ -1312,7 +1329,7 @@
 											disabled={savingSeriesNotes}
 										>
 											<Check class="w-3.5 h-3.5" />
-											{savingSeriesNotes ? 'Saving...' : 'Save'}
+											{savingSeriesNotes ? t('common.saving') : t('common.save')}
 										</button>
 										<button
 											type="button"
@@ -1320,7 +1337,7 @@
 											onclick={cancelSeriesNotesEdit}
 											disabled={savingSeriesNotes}
 										>
-											Cancel
+											{t('common.cancel')}
 										</button>
 									</div>
 								</div>
@@ -1333,7 +1350,7 @@
 									{#if data.mySeriesNotes[s.id]}
 										<p class="whitespace-pre-wrap" style="color: var(--text-secondary);">{data.mySeriesNotes[s.id]}</p>
 									{:else}
-										<p class="text-placeholder">Click to add series notes...</p>
+										<p class="text-placeholder">{t('bookDetail.clickToAddSeriesNotes')}</p>
 									{/if}
 								</button>
 							{/if}
@@ -1347,20 +1364,20 @@
 				{/each}
 				{#if data.nextReads.author}
 					<BookStrip
-						title="More by {data.nextReads.author.name}"
+						title={t('bookDetail.moreBy', { name: data.nextReads.author.name })}
 						href="/authors/{data.nextReads.author.id}"
 						books={data.nextReads.author.books}
 						showAuthor={false}
 					/>
 				{/if}
 				{#if data.nextReads.similar.length > 0}
-					<BookStrip title="You might also like" books={data.nextReads.similar} />
+					<BookStrip title={t('bookDetail.youMightAlsoLike')} books={data.nextReads.similar} />
 				{/if}
 
 				<!-- Details -->
 				{#if bookDetails.length > 0}
 				<section class="card p-4 mb-4">
-					<h2 class="text-sm font-semibold mb-3" style="color: var(--text-primary);">Details</h2>
+					<h2 class="text-sm font-semibold mb-3" style="color: var(--text-primary);">{t('bookDetail.details')}</h2>
 					<dl class="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-3 text-xs">
 						{#each bookDetails as detail (detail.label)}
 							<div class="min-w-0">
@@ -1378,7 +1395,7 @@
 					<div>
 						<h3 class="text-sm font-semibold mb-2 sm:mb-3 flex items-center gap-2" style="color: var(--text-primary);">
 							<BookOpen class="w-4 h-4" />
-							Ebook
+							{t('bookDetail.ebook')}
 						</h3>
 						{#if data.book.ebookPath}
 							<div class="card p-3 sm:p-4">
@@ -1394,7 +1411,7 @@
 										<div class="min-w-0 flex-1">
 											<p class="font-medium text-sm sm:text-base truncate" style="color: var(--text-primary);">{data.book.title}</p>
 											<p class="text-xs sm:text-sm" style="color: var(--text-muted);">
-												{data.book.format?.name || 'Ebook'} • {data.book.pageCount ? `${data.book.pageCount} pages` : 'Digital format'}
+												{data.book.format?.name || t('bookDetail.ebook')} • {data.book.pageCount ? tp('common.pages', data.book.pageCount) : t('bookDetail.digitalFormat')}
 											</p>
 											<!-- Reading progress -->
 											{#if ebookProgress && ebookProgress.percentage > 0}
@@ -1411,7 +1428,7 @@
 												</div>
 												{#if data.book.lastReadAt}
 													<p class="text-xs mt-0.5" style="color: var(--text-muted);">
-														Last read {formatRelativeTime(data.book.lastReadAt)}
+														{t('bookDetail.lastRead', { when: formatRelativeTime(data.book.lastReadAt) })}
 													</p>
 												{/if}
 											{/if}
@@ -1427,9 +1444,9 @@
 										>
 											<BookOpen class="w-4 h-4" />
 											{#if ebookProgress && ebookProgress.percentage > 0 && ebookProgress.percentage < 100}
-												Continue
+												{t('bookDetail.continue')}
 											{:else}
-												Read
+												{t('bookDetail.read')}
 											{/if}
 										</a>
 										<a
@@ -1438,7 +1455,7 @@
 											download
 											class="flex items-center gap-2 px-3 py-2 rounded-lg"
 											style="background: var(--bg-tertiary); color: var(--text-primary);"
-											title="Download"
+											title={t('bookDetail.download')}
 										>
 											<Download class="w-4 h-4" />
 										</a>
@@ -1449,7 +1466,7 @@
 						{:else}
 							<div class="card p-4 text-center" style="border: 1px dashed var(--border-color);">
 								<p class="text-sm mb-3" style="color: var(--text-muted);">
-									No ebook file attached.
+									{t('bookDetail.noEbook')}
 								</p>
 								<a
 									href="/books/{data.book.id}/edit?tab=media"
@@ -1457,7 +1474,7 @@
 									style="background: var(--bg-tertiary); color: var(--text-primary);"
 								>
 									<Upload class="w-4 h-4" />
-									Upload Ebook
+									{t('bookDetail.uploadEbook')}
 								</a>
 							</div>
 						{/if}
@@ -1494,12 +1511,12 @@
 	<div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50" role="presentation" onclick={(e) => { if (e.target === e.currentTarget) { showDeleteConfirm = false; permanentDelete = false; } }}>
 		<div class="card p-6 max-w-md mx-4" role="dialog" aria-modal="true" aria-labelledby="delete-book-title">
 			<h2 id="delete-book-title" class="text-xl font-bold mb-4" style="color: var(--text-primary);">
-				{isPublicLibraryBook ? 'Remove from Library?' : 'Delete Book?'}
+				{isPublicLibraryBook ? t('bookDetail.removeTitle') : t('bookDetail.deleteTitle')}
 			</h2>
 
 			{#if isPublicLibraryBook}
 				<p class="mb-4" style="color: var(--text-secondary);">
-					This book is in the public library. Removing it will only remove it from your personal library.
+					{t('bookDetail.removePublicText')}
 				</p>
 
 				{#if data.canManagePublicLibrary}
@@ -1512,19 +1529,19 @@
 								style="accent-color: #ef4444;"
 							/>
 							<span style="color: var(--text-primary);">
-								<strong>Permanently delete</strong> from public library
+								<strong>{t('bookDetail.permanentlyDelete')}</strong> {t('bookDetail.fromPublicLibrary')}
 							</span>
 						</label>
 						{#if permanentDelete}
 							<p class="text-sm mt-2" style="color: #ef4444;">
-								Warning: This will permanently delete the book for all users. This action cannot be undone.
+								{t('bookDetail.permanentWarning')}
 							</p>
 						{/if}
 					</div>
 				{/if}
 			{:else}
 				<p class="mb-6" style="color: var(--text-secondary);">
-					Are you sure you want to delete "{data.book.title}"? This action cannot be undone.
+					{t('bookDetail.confirmDelete', { title: data.book.title })}
 				</p>
 			{/if}
 
@@ -1534,7 +1551,7 @@
 					class="btn-ghost"
 					onclick={() => { showDeleteConfirm = false; permanentDelete = false; }}
 				>
-					Cancel
+					{t('common.cancel')}
 				</button>
 				<button
 					type="button"
@@ -1542,7 +1559,7 @@
 					style="background-color: {permanentDelete ? '#dc2626' : '#ef4444'};"
 					onclick={handleDelete}
 				>
-					{permanentDelete ? 'Permanently Delete' : (isPublicLibraryBook ? 'Remove' : 'Delete')}
+					{permanentDelete ? t('bookDetail.permanentlyDeleteButton') : (isPublicLibraryBook ? t('common.remove') : t('common.delete'))}
 				</button>
 			</div>
 		</div>

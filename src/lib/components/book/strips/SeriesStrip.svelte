@@ -5,6 +5,7 @@
 	import { toasts } from '#lib/stores/toast.ts';
 	import StripCard from './StripCard.svelte';
 	import StripCover from './StripCover.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	let {
 		strip,
@@ -39,22 +40,22 @@
 			});
 			const body = await res.json().catch(() => null);
 			if (res.status === 201 || res.status === 200) {
-				toasts.success(res.status === 201 ? `Added "${body.book.title}"` : `You already have "${body.book.title}"`);
+				toasts.success(res.status === 201 ? t('strips.added', { title: body.book.title }) : t('strips.alreadyHave', { title: body.book.title }));
 				await invalidateAll();
 			} else {
-				toasts.error(body?.message || 'Could not add this book');
+				toasts.error(body?.message || t('strips.addFailed'));
 			}
 		} catch {
-			toasts.error('Could not add this book');
+			toasts.error(t('strips.addFailed'));
 		} finally {
 			adding = null;
 		}
 	}
 </script>
 
-<StripCard title="In the series · {strip.title}" href="/series/{strip.seriesId}" linkLabel="Open series" bind:scroller>
+<StripCard title={t('strips.inSeries', { series: strip.title })} href="/series/{strip.seriesId}" linkLabel={t('strips.openSeries')} bind:scroller>
 	{#each strip.items as item, i (item.kind === 'owned' ? `b${item.book.id}` : `m${item.suggestion.asin}`)}
-		{@const badge = item.kind === 'owned' && item.isCurrent ? { label: 'This book', tone: 'current' as const } : i === strip.nextIndex ? { label: 'Up next', tone: 'next' as const } : null}
+		{@const badge = item.kind === 'owned' && item.isCurrent ? { label: t('strips.thisBook'), tone: 'current' as const } : i === strip.nextIndex ? { label: t('strips.upNext'), tone: 'next' as const } : null}
 		{#if item.kind === 'owned'}
 			<StripCover
 				href="/books/{item.book.id}"
@@ -74,7 +75,7 @@
 				ghost
 				cover={s.coverUrl}
 				title={s.title}
-				subtitle="On Audible"
+				subtitle={t('strips.onAudible')}
 				numLabel={s.sequenceLabel}
 				{badge}
 			>
@@ -85,8 +86,8 @@
 							class="add-btn"
 							onclick={() => add(s.asin)}
 							disabled={adding !== null}
-							title="Add to your library"
-							aria-label="Add {s.title} to your library"
+							title={t('strips.addToLibrary')}
+							aria-label={t('strips.addTitleToLibrary', { title: s.title })}
 						>
 							{#if adding === s.asin}
 								<Loader2 class="w-4 h-4 animate-spin" />

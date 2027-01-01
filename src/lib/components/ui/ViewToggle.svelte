@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Grid, List, Library, AlignEndHorizontal } from '@lucide/svelte';
 	import type { BrowseView } from '#lib/utils/browse.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	let {
 		view,
@@ -12,11 +13,11 @@
 		onchange: (view: BrowseView) => void;
 	} = $props();
 
-	const labels: Record<BrowseView, string> = { grid: 'Grid view', shelf: 'Shelf view', series: 'Series view', list: 'List view' };
+	let labels: Record<BrowseView, string> = $derived({ grid: t('listControls.gridView'), shelf: t('listControls.shelfView'), series: t('listControls.seriesView'), list: t('listControls.listView') });
 	const icons = { grid: Grid, shelf: AlignEndHorizontal, series: Library, list: List };
 </script>
 
-<div class="view-toggle" role="group" aria-label="View">
+<div class="view-toggle" role="group" aria-label={t('listControls.view')}>
 	{#each views as v (v)}
 		{@const Icon = icons[v]}
 		<button

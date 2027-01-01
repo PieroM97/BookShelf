@@ -2,6 +2,7 @@
 	import { X, Tag, CheckCircle, Trash2, SquareCheck, Square, MoreHorizontal, Users, Mic, Library, Layers, BookOpen, Check, ChevronDown } from '@lucide/svelte';
 	import { selectedBooks, selectionCount, hasSelection, selectedIds } from '#lib/stores/selection.ts';
 	import { toasts } from '#lib/stores/toast.ts';
+	import { t, tp } from '#lib/i18n/index.ts';
 
 	interface Option {
 		id: number;
@@ -88,11 +89,22 @@
 
 	function getLabel(type: string): string {
 		switch (type) {
-			case 'author': return 'Author';
-			case 'narrator': return 'Narrator';
-			case 'series': return 'Series';
-			case 'format': return 'Format';
-			case 'genre': return 'Genre';
+			case 'author': return t('bulk.fieldAuthor');
+			case 'narrator': return t('bulk.fieldNarrator');
+			case 'series': return t('bulk.fieldSeries');
+			case 'format': return t('bulk.fieldFormat');
+			case 'genre': return t('bulk.fieldGenre');
+			default: return '';
+		}
+	}
+
+	function getSetLabel(type: string): string {
+		switch (type) {
+			case 'author': return t('bulk.setAuthor');
+			case 'narrator': return t('bulk.setNarrator');
+			case 'series': return t('bulk.setSeries');
+			case 'format': return t('bulk.setFormat');
+			case 'genre': return t('bulk.setGenre');
 			default: return '';
 		}
 	}
@@ -148,16 +160,16 @@
 
 			if (!response.ok) {
 				const err = await response.json();
-				throw new Error(err.message || `Failed to update ${label.toLowerCase()}`);
+				throw new Error(err.message || t('bulk.fieldUpdateFailed', { field: label.toLowerCase() }));
 			}
 
 			const result = await response.json();
 			if (result.skipped?.length > 0) toasts.warning(result.message);
-			else toasts.success(`${label} updated for ${result.updated} books`);
+			else toasts.success(tp('bulk.fieldUpdated', result.updated, { label }));
 			closeDropdown();
 			onComplete?.();
 		} catch (err) {
-			toasts.error(err instanceof Error ? err.message : `Failed to update ${label.toLowerCase()}`);
+			toasts.error(err instanceof Error ? err.message : t('bulk.fieldUpdateFailed', { field: label.toLowerCase() }));
 		} finally {
 			saving = false;
 		}
@@ -172,14 +184,14 @@
 		<!-- Selection count -->
 		<div class="flex items-center gap-2 pr-3 border-r" style="border-color: var(--border-color);">
 			<span class="font-medium" style="color: var(--text-primary);">
-				{count} selected
+				{tp('bulk.selected', count)}
 			</span>
 			<button
 				type="button"
 				class="p-1 rounded hover:bg-black/10 transition-colors"
 				style="color: var(--text-muted);"
 				onclick={onClearSelection}
-				title="Clear selection"
+				title={t('bulk.clearSelection')}
 			>
 				<X class="w-4 h-4" />
 			</button>
@@ -196,10 +208,10 @@
 		>
 			{#if allSelected}
 				<Square class="w-4 h-4" />
-				Deselect All
+				{t('bulk.deselectAll')}
 			{:else}
 				<SquareCheck class="w-4 h-4" />
-				Select All ({totalCount})
+				{t('bulk.selectAll', { count: totalCount })}
 			{/if}
 		</button>
 
@@ -216,7 +228,7 @@
 			onclick={onAddTags}
 		>
 			<Tag class="w-4 h-4" />
-			Tags
+			{t('bulk.tags')}
 		</button>
 
 		<!-- Change Status -->
@@ -229,7 +241,7 @@
 			onclick={onChangeStatus}
 		>
 			<CheckCircle class="w-4 h-4" />
-			Status
+			{t('bulk.status')}
 		</button>
 
 		<!-- More Options -->
@@ -244,7 +256,7 @@
 					onclick={() => showMoreMenu = !showMoreMenu}
 				>
 					<MoreHorizontal class="w-4 h-4" />
-					More
+					{t('bulk.more')}
 				</button>
 
 				<!-- Dropdown Menu -->
@@ -254,7 +266,7 @@
 						type="button"
 						class="fixed inset-0 z-40"
 						onclick={() => showMoreMenu = false}
-						aria-label="Close menu"
+						aria-label={t('bulk.closeMenu')}
 					></button>
 
 					<div
@@ -271,7 +283,7 @@
 								onclick={() => openDropdown('author')}
 							>
 								<Users class="w-4 h-4" />
-								Set Author
+								{t('bulk.setAuthor')}
 							</button>
 						{/if}
 						{#if narrators.length > 0}
@@ -284,7 +296,7 @@
 								onclick={() => openDropdown('narrator')}
 							>
 								<Mic class="w-4 h-4" />
-								Set Narrator
+								{t('bulk.setNarrator')}
 							</button>
 						{/if}
 						{#if series.length > 0}
@@ -297,7 +309,7 @@
 								onclick={() => openDropdown('series')}
 							>
 								<Library class="w-4 h-4" />
-								Set Series
+								{t('bulk.setSeries')}
 							</button>
 						{/if}
 						{#if formats.length > 0}
@@ -310,7 +322,7 @@
 								onclick={() => openDropdown('format')}
 							>
 								<Layers class="w-4 h-4" />
-								Set Format
+								{t('bulk.setFormat')}
 							</button>
 						{/if}
 						{#if genres.length > 0}
@@ -323,7 +335,7 @@
 								onclick={() => openDropdown('genre')}
 							>
 								<BookOpen class="w-4 h-4" />
-								Set Genre
+								{t('bulk.setGenre')}
 							</button>
 						{/if}
 					</div>
@@ -343,7 +355,7 @@
 			onclick={onDelete}
 		>
 			<Trash2 class="w-4 h-4" />
-			Delete
+			{t('common.delete')}
 		</button>
 	</div>
 
@@ -354,7 +366,7 @@
 			type="button"
 			class="fixed inset-0 z-50 bg-black/20"
 			onclick={closeDropdown}
-			aria-label="Close dropdown"
+			aria-label={t('bulk.closeDropdown')}
 		></button>
 
 		<!-- Dropdown Panel -->
@@ -365,7 +377,7 @@
 			<!-- Header -->
 			<div class="flex items-center justify-between px-4 py-3 border-b" style="border-color: var(--border-color);">
 				<span class="font-medium" style="color: var(--text-primary);">
-					Set {getLabel(activeDropdown)}
+					{getSetLabel(activeDropdown)}
 				</span>
 				<button
 					type="button"
@@ -381,7 +393,7 @@
 			<div class="px-3 py-2 border-b" style="border-color: var(--border-color);">
 				<input
 					type="text"
-					placeholder="Search..."
+					placeholder={t('bulk.searchPlaceholder')}
 					bind:value={searchQuery}
 					class="w-full px-3 py-2 text-sm rounded-lg border"
 					style="background-color: var(--bg-tertiary); border-color: var(--border-color); color: var(--text-primary);"
@@ -392,7 +404,7 @@
 			<div class="max-h-64 overflow-y-auto">
 				{#if currentOptions.length === 0}
 					<div class="px-4 py-6 text-center text-sm" style="color: var(--text-muted);">
-						{searchQuery ? 'No matches found' : 'No options available'}
+						{searchQuery ? t('bulk.noMatches') : t('bulk.noOptions')}
 					</div>
 				{:else}
 					{#each currentOptions as option (option.id)}

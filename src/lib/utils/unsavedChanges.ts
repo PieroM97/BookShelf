@@ -4,9 +4,10 @@
  * so comparing normalized snapshots avoids false prompts from raw input state.
  */
 import { beforeNavigate } from '$app/navigation';
+import { t } from '#lib/i18n/index.ts';
 
 export function confirmDiscard(): boolean {
-	return confirm('Discard changes? Your edits have not been saved.');
+	return confirm(t('bookDetail.discardChanges'));
 }
 
 /**

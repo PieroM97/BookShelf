@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { ArrowUp, ArrowDown } from '@lucide/svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	type SortField = 'title' | 'author' | 'series' | 'status' | 'format' | 'rating' | 'genre' | 'createdAt' | 'updatedAt' | 'completedDate';
 
@@ -44,7 +45,7 @@
 				checked={allSelected}
 				onchange={onSelectAll}
 				class="header-checkbox"
-				title="Select all"
+				title={t('bookListHeader.selectAll')}
 			/>
 		</div>
 	{/if}
@@ -59,7 +60,7 @@
 			onclick={() => handleSort('title')}
 			disabled={!sortable}
 		>
-			<span>Title</span>
+			<span>{t('bookListHeader.title')}</span>
 			{#if sortField === 'title'}
 				{#if sortOrder === 'asc'}
 					<ArrowUp class="sort-icon" />
@@ -76,7 +77,7 @@
 				class:active={sortField === 'author'}
 				onclick={() => handleSort('author')}
 			>
-				<span>Author</span>
+				<span>{t('bookListHeader.author')}</span>
 				{#if sortField === 'author'}
 					{#if sortOrder === 'asc'}
 						<ArrowUp class="sort-icon" />
@@ -97,7 +98,7 @@
 			onclick={() => handleSort('series')}
 			disabled={!sortable}
 		>
-			<span>Series</span>
+			<span>{t('bookListHeader.series')}</span>
 			{#if sortField === 'series'}
 				{#if sortOrder === 'asc'}
 					<ArrowUp class="sort-icon" />
@@ -117,7 +118,7 @@
 			onclick={() => handleSort('status')}
 			disabled={!sortable}
 		>
-			<span>Status</span>
+			<span>{t('bookListHeader.status')}</span>
 			{#if sortField === 'status'}
 				{#if sortOrder === 'asc'}
 					<ArrowUp class="sort-icon" />
@@ -136,7 +137,7 @@
 		onclick={() => handleSort('format')}
 		disabled={!sortable}
 	>
-		<span>Format</span>
+		<span>{t('bookListHeader.format')}</span>
 		{#if sortField === 'format'}
 			{#if sortOrder === 'asc'}
 				<ArrowUp class="sort-icon" />
@@ -154,7 +155,7 @@
 		onclick={() => handleSort('rating')}
 		disabled={!sortable}
 	>
-		<span>Rating</span>
+		<span>{t('bookListHeader.rating')}</span>
 		{#if sortField === 'rating'}
 			{#if sortOrder === 'asc'}
 				<ArrowUp class="sort-icon" />
@@ -172,7 +173,7 @@
 		onclick={() => handleSort('genre')}
 		disabled={!sortable}
 	>
-		<span>Genre</span>
+		<span>{t('bookListHeader.genre')}</span>
 		{#if sortField === 'genre'}
 			{#if sortOrder === 'asc'}
 				<ArrowUp class="sort-icon" />
@@ -183,7 +184,7 @@
 	</button>
 
 	{#if showTags}
-		<div class="col col-tags">Tags</div>
+		<div class="col col-tags">{t('bookListHeader.tags')}</div>
 	{/if}
 </div>
 

@@ -2,7 +2,8 @@
 	import { BookOpen, Star, FileText, Headphones } from '@lucide/svelte';
 	import DynamicIcon from '#lib/components/ui/DynamicIcon.svelte';
 	import type { BookCardData } from '#lib/types/index.ts';
-	import { isPrerelease, formatReleaseTooltip } from '#lib/utils/date.ts';
+	import { isPrerelease, formatReleaseDate } from '#lib/utils/date.ts';
+	import { t, currentLocale } from '#lib/i18n/index.ts';
 
 	let {
 		book,
@@ -92,7 +93,7 @@
 				onerror={(e) => { (e.currentTarget as HTMLImageElement).onerror = null; (e.currentTarget as HTMLImageElement).src = '/placeholder.png'; }}
 			/>
 			{#if hasEbook}
-				<div class="ebook-indicator" title="Has ebook">
+				<div class="ebook-indicator" title={t('bookRow.hasEbook')}>
 					<FileText class="w-2 h-2" />
 				</div>
 			{/if}
@@ -103,7 +104,7 @@
 			{#if (showAuthor && book.authorName) || prerelease || absListenUrl}
 				<div class="meta-line">
 					{#if prerelease}
-						<span class="prerelease-chip" title={formatReleaseTooltip(book.releaseDate)}>Pre-release</span>
+						<span class="prerelease-chip" title={t('bookRow.releases', { date: formatReleaseDate(book.releaseDate, currentLocale()) })}>{t('bookRow.prerelease')}</span>
 					{/if}
 					{#if absListenUrl}
 						<a
@@ -111,8 +112,8 @@
 							target="_blank"
 							rel="noopener noreferrer"
 							class="listen-link"
-							title="Listen on Audiobookshelf"
-							aria-label="Listen on Audiobookshelf"
+							title={t('bookRow.listenOnAbs')}
+							aria-label={t('bookRow.listenOnAbs')}
 							onclick={(e) => e.stopPropagation()}
 						>
 							<Headphones class="w-3 h-3" />
