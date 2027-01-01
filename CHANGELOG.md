@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.64.0] - 2027-01-01
+
+### Added
+- **Admin: single sign-on in Italian** - the OIDC settings page (providers, the add and edit form, the connection test, setup guides and troubleshooting) and the password sign-in panel with its emergency URL follow the interface language. Technical field names (Issuer URL, Client ID, Client Secret) and the names of other apps' menus stay in English. The shared confirmation dialog's buttons are translated too.
+
 ## [2.63.0] - 2027-01-01
 
 ### Added

@@ -1,12 +1,13 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { X } from '@lucide/svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	// A small confirm modal (same shape as the share confirm): Cancel, and a confirm button
 	let {
 		title,
 		confirmLabel,
-		busyLabel = 'Working...',
+		busyLabel,
 		busy = false,
 		onConfirm,
 		onCancel,
@@ -30,7 +31,7 @@
 	tabindex="-1"
 	onkeydown={(e) => e.key === 'Escape' && !busy && onCancel()}
 >
-	<button type="button" class="absolute inset-0 bg-black/50" onclick={() => !busy && onCancel()} aria-label="Close dialog"></button>
+	<button type="button" class="absolute inset-0 bg-black/50" onclick={() => !busy && onCancel()} aria-label={t('confirmDialog.closeDialog')}></button>
 
 	<div class="relative w-full max-w-md rounded-xl shadow-2xl border" style="background-color: var(--bg-secondary); border-color: var(--border-color);">
 		<div class="flex items-center justify-between p-4 border-b" style="border-color: var(--border-color);">
@@ -45,7 +46,7 @@
 		</div>
 
 		<div class="flex justify-end gap-3 p-4 border-t" style="border-color: var(--border-color);">
-			<button type="button" class="btn-ghost px-4 py-2" onclick={onCancel} disabled={busy}>Cancel</button>
+			<button type="button" class="btn-ghost px-4 py-2" onclick={onCancel} disabled={busy}>{t('common.cancel')}</button>
 			<button
 				type="button"
 				class="px-4 py-2 rounded-lg font-medium transition-colors text-white disabled:opacity-50 disabled:cursor-not-allowed"
@@ -53,7 +54,7 @@
 				onclick={onConfirm}
 				disabled={busy}
 			>
-				{busy ? busyLabel : confirmLabel}
+				{busy ? (busyLabel ?? t('confirmDialog.working')) : confirmLabel}
 			</button>
 		</div>
 	</div>

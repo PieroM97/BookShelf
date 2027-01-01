@@ -19,6 +19,7 @@
 	import { toasts } from '#lib/stores/toast.ts';
 	import LocalLoginPanel from '#lib/components/admin/LocalLoginPanel.svelte';
 	import ConfirmDialog from '#lib/components/admin/ConfirmDialog.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	interface Provider {
 		id: number;
@@ -145,7 +146,7 @@
 
 	async function testConnection() {
 		if (!formData.issuerUrl || !formData.clientId || !formData.clientSecret) {
-			testResult = { success: false, error: 'Fill in issuer URL, client ID, and client secret first' };
+			testResult = { success: false, error: t('adminOidc.fillRequiredFirst') };
 			return;
 		}
 
@@ -168,7 +169,7 @@
 			const data = await res.json();
 			testResult = data;
 		} catch {
-			testResult = { success: false, error: 'Connection test failed' };
+			testResult = { success: false, error: t('adminOidc.testFailed') };
 		} finally {
 			testing = false;
 		}
@@ -209,24 +210,24 @@
 				if (result.validationFailed) {
 					testResult = { success: false, error: result.error };
 				} else {
-					toasts.error(result.message || result.error || 'Failed to save provider');
+					toasts.error(result.message || result.error || t('adminOidc.saveFailed'));
 				}
 				return;
 			}
 
-			toasts.success(isNew ? 'Provider created' : 'Provider updated');
+			toasts.success(isNew ? t('adminOidc.created') : t('adminOidc.updated'));
 			closeModal();
 			await invalidateAll();
 			providers = (await (await fetch('/api/admin/oidc/providers')).json()).providers;
 		} catch {
-			toasts.error('An error occurred');
+			toasts.error(t('adminOidc.errorOccurred'));
 		} finally {
 			saving = false;
 		}
 	}
 
 	async function deleteProvider(id: number) {
-		if (!confirm('Are you sure you want to delete this provider? Users linked to it will need to re-link their accounts.')) {
+		if (!confirm(t('adminOidc.deleteConfirm'))) {
 			return;
 		}
 
@@ -239,14 +240,14 @@
 
 			if (!res.ok) {
 				const body = res.status === 409 ? await res.json().catch(() => null) : null;
-				toasts.error(body?.message || 'Failed to delete provider');
+				toasts.error(body?.message || t('adminOidc.deleteFailed'));
 				return;
 			}
 
-			toasts.success('Provider deleted');
+			toasts.success(t('adminOidc.deleted'));
 			providers = providers.filter((p) => p.id !== id);
 		} catch {
-			toasts.error('An error occurred');
+			toasts.error(t('adminOidc.errorOccurred'));
 		} finally {
 			deleting = null;
 		}
@@ -262,27 +263,27 @@
 
 			if (!res.ok) {
 				const body = res.status === 409 ? await res.json().catch(() => null) : null;
-				toasts.error(body?.message || 'Failed to update provider');
+				toasts.error(body?.message || t('adminOidc.updateFailed'));
 				return;
 			}
 
 			provider.enabled = !provider.enabled;
 			providers = [...providers];
 		} catch {
-			toasts.error('An error occurred');
+			toasts.error(t('adminOidc.errorOccurred'));
 		}
 	}
 </script>
 
 <svelte:head>
-	<title>OIDC Settings - Admin - BookShelf</title>
+	<title>{t('adminOidc.pageTitle')}</title>
 </svelte:head>
 
 <div class="max-w-4xl mx-auto px-4 py-8">
 	<!-- Back link -->
 	<a href="/admin/settings" class="flex items-center gap-2 text-sm mb-6 hover:underline" style="color: var(--text-muted);">
 		<ChevronLeft class="w-4 h-4" />
-		Back to Settings
+		{t('adminOidc.backToSettings')}
 	</a>
 
 	<div class="flex items-center justify-between mb-8">
@@ -291,8 +292,8 @@
 				<Shield class="w-5 h-5" style="color: var(--accent);" />
 			</div>
 			<div>
-				<h1 class="text-2xl font-bold" style="color: var(--text-primary);">OIDC Authentication</h1>
-				<p class="text-sm" style="color: var(--text-muted);">Configure external identity providers (SSO)</p>
+				<h1 class="text-2xl font-bold" style="color: var(--text-primary);">{t('adminOidc.title')}</h1>
+				<p class="text-sm" style="color: var(--text-muted);">{t('adminOidc.subtitle')}</p>
 			</div>
 		</div>
 
@@ -303,18 +304,18 @@
 			onclick={openNewModal}
 		>
 			<Plus class="w-4 h-4" />
-			Add Provider
+			{t('adminOidc.addProvider')}
 		</button>
 	</div>
 
 	<!-- Info Box -->
 	<div class="rounded-lg p-4 mb-6" style="background: var(--bg-tertiary); border: 1px solid var(--border-color);">
 		<p class="text-sm" style="color: var(--text-secondary);">
-			OIDC (OpenID Connect) allows users to sign in with external identity providers like Authentik, Keycloak, or Google.
+			{t('adminOidc.intro')}
 			{#if data.localLogin?.disabled}
-				Password sign-in is turned off, so single sign-on is the only way in.
+				{t('adminOidc.introLocalOff')}
 			{:else}
-				Local email/password login stays available unless you turn it off below.
+				{t('adminOidc.introLocalOn')}
 			{/if}
 		</p>
 	</div>
@@ -327,14 +328,14 @@
 	<details class="rounded-lg mb-6" style="background: var(--bg-secondary); border: 1px solid var(--border-color);">
 		<summary class="cursor-pointer p-4 flex items-center gap-2 font-medium" style="color: var(--text-primary);">
 			<AlertCircle class="w-5 h-5" style="color: var(--accent);" />
-			Setup Instructions & Provider Documentation
+			{t('adminOidc.setupInstructions')}
 		</summary>
 
 		<div class="px-4 pb-4 space-y-4">
 			<!-- Redirect URI Info -->
 			<div class="p-3 rounded-lg" style="background: var(--bg-tertiary);">
-				<p class="text-sm font-medium mb-2" style="color: var(--text-primary);">Redirect URI (Callback URL)</p>
-				<p class="text-xs mb-2" style="color: var(--text-muted);">Configure this in your identity provider:</p>
+				<p class="text-sm font-medium mb-2" style="color: var(--text-primary);">{t('adminOidc.redirectUri')}</p>
+				<p class="text-xs mb-2" style="color: var(--text-muted);">{t('adminOidc.redirectUriHelp')}</p>
 				<code class="block text-xs px-3 py-2 rounded select-all" style="background: var(--bg-primary); color: var(--accent);">
 					{typeof window !== 'undefined' ? window.location.origin : 'https://your-bookshelf-url'}/auth/oidc/callback
 				</code>
@@ -342,7 +343,7 @@
 
 			<!-- Provider Guides -->
 			<div class="space-y-3">
-				<p class="text-sm font-medium" style="color: var(--text-primary);">Provider Setup Guides</p>
+				<p class="text-sm font-medium" style="color: var(--text-primary);">{t('adminOidc.setupGuides')}</p>
 
 				<!-- Authentik -->
 				<div class="p-3 rounded-lg" style="background: var(--bg-tertiary);">
@@ -355,15 +356,15 @@
 							class="text-xs flex items-center gap-1 hover:underline"
 							style="color: var(--accent);"
 						>
-							Documentation <ExternalLink class="w-3 h-3" />
+							{t('adminOidc.documentation')} <ExternalLink class="w-3 h-3" />
 						</a>
 					</div>
 					<ol class="text-xs space-y-1 list-decimal list-inside" style="color: var(--text-muted);">
-						<li>Go to <strong>Applications → Providers</strong>, create an <strong>OAuth2/OpenID Provider</strong></li>
-						<li>Set the Redirect URI to the callback URL above</li>
-						<li>Go to <strong>Applications → Applications</strong>, create a new application and link the provider</li>
-						<li>Copy the <strong>Client ID</strong> and <strong>Client Secret</strong> from the provider settings</li>
-						<li>Issuer URL format: <code style="color: var(--accent);">https://authentik.example.com/application/o/your-app-slug/</code></li>
+						<li>{t('adminOidc.goTo')} <strong>Applications → Providers</strong>{t('adminOidc.authentikStep1Middle')} <strong>OAuth2/OpenID Provider</strong></li>
+						<li>{t('adminOidc.authentikStep2')}</li>
+						<li>{t('adminOidc.goTo')} <strong>Applications → Applications</strong>{t('adminOidc.authentikStep3After')}</li>
+						<li>{t('adminOidc.authentikStep4Before')} <strong>Client ID</strong>{t('adminOidc.authentikStep4Middle')} <strong>Client Secret</strong>{t('adminOidc.authentikStep4After')}</li>
+						<li>{t('adminOidc.issuerFormat')} <code style="color: var(--accent);">https://authentik.example.com/application/o/your-app-slug/</code></li>
 					</ol>
 				</div>
 
@@ -378,15 +379,15 @@
 							class="text-xs flex items-center gap-1 hover:underline"
 							style="color: var(--accent);"
 						>
-							Documentation <ExternalLink class="w-3 h-3" />
+							{t('adminOidc.documentation')} <ExternalLink class="w-3 h-3" />
 						</a>
 					</div>
 					<ol class="text-xs space-y-1 list-decimal list-inside" style="color: var(--text-muted);">
-						<li>Go to <strong>Clients</strong> and click <strong>Create client</strong></li>
-						<li>Set Client type to <strong>OpenID Connect</strong></li>
-						<li>Enable <strong>Client authentication</strong> for confidential access</li>
-						<li>Add the Redirect URI to <strong>Valid redirect URIs</strong></li>
-						<li>Issuer URL format: <code style="color: var(--accent);">https://keycloak.example.com/realms/your-realm</code></li>
+						<li>{t('adminOidc.goTo')} <strong>Clients</strong>{t('adminOidc.keycloakStep1Middle')} <strong>Create client</strong></li>
+						<li>{t('adminOidc.keycloakStep2Before')} <strong>OpenID Connect</strong></li>
+						<li>{t('adminOidc.keycloakStep3Before')} <strong>Client authentication</strong>{t('adminOidc.keycloakStep3After')}</li>
+						<li>{t('adminOidc.addRedirectUriTo')} <strong>Valid redirect URIs</strong></li>
+						<li>{t('adminOidc.issuerFormat')} <code style="color: var(--accent);">https://keycloak.example.com/realms/your-realm</code></li>
 					</ol>
 				</div>
 
@@ -401,13 +402,13 @@
 							class="text-xs flex items-center gap-1 hover:underline"
 							style="color: var(--accent);"
 						>
-							Documentation <ExternalLink class="w-3 h-3" />
+							{t('adminOidc.documentation')} <ExternalLink class="w-3 h-3" />
 						</a>
 					</div>
 					<ol class="text-xs space-y-1 list-decimal list-inside" style="color: var(--text-muted);">
-						<li>Go to <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer" class="hover:underline" style="color: var(--accent);">Google Cloud Console</a></li>
-						<li>Create a new <strong>OAuth 2.0 Client ID</strong> (Web application type)</li>
-						<li>Add the Redirect URI to <strong>Authorized redirect URIs</strong></li>
+						<li>{t('adminOidc.goTo')} <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer" class="hover:underline" style="color: var(--accent);">Google Cloud Console</a></li>
+						<li>{t('adminOidc.googleStep2Before')} <strong>OAuth 2.0 Client ID</strong>{t('adminOidc.googleStep2After')}</li>
+						<li>{t('adminOidc.addRedirectUriTo')} <strong>Authorized redirect URIs</strong></li>
 						<li>Issuer URL: <code style="color: var(--accent);">https://accounts.google.com</code></li>
 					</ol>
 				</div>
@@ -423,26 +424,26 @@
 							class="text-xs flex items-center gap-1 hover:underline"
 							style="color: var(--accent);"
 						>
-							Documentation <ExternalLink class="w-3 h-3" />
+							{t('adminOidc.documentation')} <ExternalLink class="w-3 h-3" />
 						</a>
 					</div>
 					<ol class="text-xs space-y-1 list-decimal list-inside" style="color: var(--text-muted);">
-						<li>Go to <a href="https://github.com/settings/developers" target="_blank" rel="noopener noreferrer" class="hover:underline" style="color: var(--accent);">GitHub Developer Settings</a></li>
-						<li>Click <strong>New OAuth App</strong></li>
-						<li>Set Authorization callback URL to the Redirect URI above</li>
-						<li>Note: GitHub uses OAuth2, not full OIDC. Use issuer: <code style="color: var(--accent);">https://github.com</code></li>
+						<li>{t('adminOidc.goTo')} <a href="https://github.com/settings/developers" target="_blank" rel="noopener noreferrer" class="hover:underline" style="color: var(--accent);">GitHub Developer Settings</a></li>
+						<li>{t('adminOidc.githubStep2Before')} <strong>New OAuth App</strong></li>
+						<li>{t('adminOidc.githubStep3')}</li>
+						<li>{t('adminOidc.githubStep4Before')} <code style="color: var(--accent);">https://github.com</code></li>
 					</ol>
 				</div>
 			</div>
 
 			<!-- Troubleshooting -->
 			<div class="p-3 rounded-lg" style="background: var(--bg-tertiary);">
-				<p class="text-sm font-medium mb-2" style="color: var(--text-primary);">Troubleshooting</p>
+				<p class="text-sm font-medium mb-2" style="color: var(--text-primary);">{t('adminOidc.troubleshooting')}</p>
 				<ul class="text-xs space-y-1" style="color: var(--text-muted);">
-					<li>• <strong>Redirect URI mismatch:</strong> Ensure the callback URL in your provider exactly matches (including trailing slashes)</li>
-					<li>• <strong>Invalid issuer:</strong> The issuer URL should NOT include <code>.well-known/openid-configuration</code></li>
-					<li>• <strong>Connection failed:</strong> Verify your server can reach the identity provider (check firewall/DNS)</li>
-					<li>• <strong>Missing claims:</strong> Ensure your provider is configured to include <code>email</code> and <code>name</code> claims</li>
+					<li>• <strong>{t('adminOidc.troubleRedirectTitle')}</strong> {t('adminOidc.troubleRedirectText')}</li>
+					<li>• <strong>{t('adminOidc.troubleIssuerTitle')}</strong> {t('adminOidc.troubleIssuerBefore')} <code>.well-known/openid-configuration</code></li>
+					<li>• <strong>{t('adminOidc.troubleConnectionTitle')}</strong> {t('adminOidc.troubleConnectionText')}</li>
+					<li>• <strong>{t('adminOidc.troubleClaimsTitle')}</strong> {t('adminOidc.troubleClaimsBefore')} <code>email</code>{t('adminOidc.troubleClaimsMiddle')} <code>name</code>{t('adminOidc.troubleClaimsAfter')}</li>
 				</ul>
 			</div>
 		</div>
@@ -452,8 +453,8 @@
 	{#if providers.length === 0}
 		<div class="text-center py-12 rounded-lg" style="background: var(--bg-secondary);">
 			<Shield class="w-12 h-12 mx-auto mb-4" style="color: var(--text-muted);" />
-			<h3 class="text-lg font-medium mb-2" style="color: var(--text-primary);">No providers configured</h3>
-			<p class="text-sm mb-4" style="color: var(--text-muted);">Add an OIDC provider to enable single sign-on.</p>
+			<h3 class="text-lg font-medium mb-2" style="color: var(--text-primary);">{t('adminOidc.noProviders')}</h3>
+			<p class="text-sm mb-4" style="color: var(--text-muted);">{t('adminOidc.noProvidersHint')}</p>
 			<button
 				type="button"
 				class="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium"
@@ -461,7 +462,7 @@
 				onclick={openNewModal}
 			>
 				<Plus class="w-4 h-4" />
-				Add Provider
+				{t('adminOidc.addProvider')}
 			</button>
 		</div>
 	{:else}
@@ -486,16 +487,16 @@
 									<h3 class="font-medium" style="color: var(--text-primary);">{provider.name}</h3>
 									{#if provider.enabled}
 										<span class="text-xs px-2 py-0.5 rounded-full bg-green-500/10 text-green-400">
-											Enabled
+											{t('adminOidc.enabled')}
 										</span>
 									{:else}
 										<span class="text-xs px-2 py-0.5 rounded-full bg-gray-500/10 text-gray-400">
-											Disabled
+											{t('adminOidc.disabled')}
 										</span>
 									{/if}
 									{#if provider.requiredGroup?.trim()}
 										<span class="group-pill text-xs px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400">
-											Group: {provider.requiredGroup}
+											{t('adminOidc.groupPill', { group: provider.requiredGroup })}
 										</span>
 									{/if}
 								</div>
@@ -507,7 +508,7 @@
 							<button
 								type="button"
 								class="p-2 rounded-lg hover:bg-black/10"
-								title={provider.enabled ? 'Disable' : 'Enable'}
+								title={provider.enabled ? t('adminOidc.disable') : t('adminOidc.enable')}
 								onclick={() => toggleEnabled(provider)}
 							>
 								{#if provider.enabled}
@@ -520,7 +521,7 @@
 							<button
 								type="button"
 								class="p-2 rounded-lg hover:bg-black/10"
-								title="Edit"
+								title={t('common.edit')}
 								onclick={() => openEditModal(provider)}
 							>
 								<Edit class="w-4 h-4" style="color: var(--text-muted);" />
@@ -529,7 +530,7 @@
 							<button
 								type="button"
 								class="p-2 rounded-lg hover:bg-red-500/10"
-								title="Delete"
+								title={t('common.delete')}
 								onclick={() => deleteProvider(provider.id)}
 								disabled={deleting === provider.id}
 							>
@@ -563,7 +564,7 @@
 		<div class="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-xl shadow-xl" style="background: var(--bg-secondary);">
 			<div class="sticky top-0 flex items-center justify-between p-4 border-b" style="background: var(--bg-secondary); border-color: var(--border-color);">
 				<h2 class="text-lg font-semibold" style="color: var(--text-primary);">
-					{isNew ? 'Add OIDC Provider' : 'Edit Provider'}
+					{isNew ? t('adminOidc.addOidcProvider') : t('adminOidc.editProvider')}
 				</h2>
 				<button type="button" class="p-2 rounded-lg hover:bg-black/10" onclick={closeModal}>
 					<X class="w-5 h-5" style="color: var(--text-muted);" />
@@ -575,7 +576,7 @@
 				{#if isNew}
 					<div>
 						<span class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
-							Quick Setup (Optional)
+							{t('adminOidc.quickSetup')}
 						</span>
 						<div class="flex flex-wrap gap-2">
 							{#each Object.entries(presets) as [key, preset]}
@@ -595,14 +596,14 @@
 				<!-- Name -->
 				<div>
 					<label for="name" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
-						Display Name *
+						{t('adminOidc.displayName')}
 					</label>
 					<input
 						id="name"
 						type="text"
 						bind:value={formData.name}
 						required
-						placeholder="e.g., Google, Authentik"
+						placeholder={t('adminOidc.displayNamePlaceholder')}
 						class="w-full px-3 py-2 rounded-lg"
 						style="background: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-primary);"
 					/>
@@ -623,7 +624,7 @@
 						style="background: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-primary);"
 					/>
 					<p class="text-xs mt-1" style="color: var(--text-muted);">
-						The OIDC issuer URL (usually ends with /.well-known/openid-configuration)
+						{t('adminOidc.issuerUrlHelp')}
 					</p>
 				</div>
 
@@ -685,12 +686,12 @@
 						{:else}
 							<TestTube class="w-4 h-4" />
 						{/if}
-						Test Connection
+						{t('adminOidc.testConnection')}
 					</button>
 
 					{#if testResult}
 						<span class="text-sm" style="color: {testResult.success ? '#22c55e' : '#ef4444'};">
-							{testResult.success ? 'Connection successful!' : testResult.error}
+							{testResult.success ? t('adminOidc.connectionSuccessful') : testResult.error}
 						</span>
 					{/if}
 				</div>
@@ -698,14 +699,14 @@
 				<!-- Advanced Settings -->
 				<details class="group">
 					<summary class="cursor-pointer text-sm font-medium" style="color: var(--text-secondary);">
-						Advanced Settings
+						{t('adminOidc.advancedSettings')}
 					</summary>
 
 					<div class="mt-4 space-y-4 pl-4 border-l-2" style="border-color: var(--border-color);">
 						<!-- Scopes -->
 						<div>
 							<label for="scopes" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
-								Scopes (JSON array)
+								{t('adminOidc.scopes')}
 							</label>
 							<input
 								id="scopes"
@@ -720,7 +721,7 @@
 						<!-- Default Role -->
 						<div>
 							<label for="defaultRole" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
-								Default Role for New Users
+								{t('adminOidc.defaultRole')}
 							</label>
 							<select
 								id="defaultRole"
@@ -728,19 +729,19 @@
 								class="w-full px-3 py-2 rounded-lg"
 								style="background: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-primary);"
 							>
-								<option value="member">Member</option>
-								<option value="viewer">Viewer</option>
-								<option value="librarian">Librarian</option>
-								<option value="admin">Admin</option>
+								<option value="member">{t('adminOidc.roleMember')}</option>
+								<option value="viewer">{t('adminOidc.roleViewer')}</option>
+								<option value="librarian">{t('adminOidc.roleLibrarian')}</option>
+								<option value="admin">{t('adminOidc.roleAdmin')}</option>
 							</select>
-							<p class="text-xs mt-1" style="color: var(--text-muted);">Applies to auto-created accounts.</p>
+							<p class="text-xs mt-1" style="color: var(--text-muted);">{t('adminOidc.defaultRoleHelp')}</p>
 						</div>
 
 						<!-- Button Color -->
 						<div class="grid grid-cols-2 gap-4">
 							<div>
 								<label for="buttonColor" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
-									Button Color
+									{t('adminOidc.buttonColor')}
 								</label>
 								<div class="flex gap-2">
 									<input
@@ -761,7 +762,7 @@
 
 							<div>
 								<label for="iconUrl" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
-									Icon URL
+									{t('adminOidc.iconUrl')}
 								</label>
 								<input
 									id="iconUrl"
@@ -782,19 +783,19 @@
 								class="w-4 h-4 rounded"
 							/>
 							<div>
-								<p class="font-medium" style="color: var(--text-primary);">Auto-create users</p>
+								<p class="font-medium" style="color: var(--text-primary);">{t('adminOidc.autoCreate')}</p>
 								<p class="text-xs" style="color: var(--text-muted);">
-									Create an account the first time someone signs in. Uses the default role above. Admin approval still applies; the public sign-up switch doesn't.
+									{t('adminOidc.autoCreateHelp')}
 								</p>
 							</div>
 						</label>
 
 						<!-- Access (group gate) -->
 						<div class="space-y-4">
-							<p class="text-sm font-medium" style="color: var(--text-secondary);">Access</p>
+							<p class="text-sm font-medium" style="color: var(--text-secondary);">{t('adminOidc.access')}</p>
 							<div>
 								<label for="requiredGroup" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
-									Required group
+									{t('adminOidc.requiredGroup')}
 								</label>
 								<input
 									id="requiredGroup"
@@ -806,20 +807,20 @@
 									style="background: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-primary);"
 								/>
 								<p class="text-xs mt-1" style="color: var(--text-muted);">
-									Only members of this group can sign in with this provider, admins included. Leave empty to allow everyone the provider lets through. Local email sign-in isn't affected.
+									{t('adminOidc.requiredGroupHelp')}
 								</p>
 								<p class="text-xs mt-1" style="color: var(--text-muted);">
-									Removing a user from the group blocks new SSO sign-ins only; existing sessions and any local password keep working.
+									{t('adminOidc.requiredGroupRemoval')}
 								</p>
 								{#if formData.requiredGroup.trim()}
 									<p class="group-lockout-note text-xs mt-2 p-2 rounded" style="background: rgba(245, 158, 11, 0.1); color: #f59e0b;">
-										Make sure your own account is in this group before saving, or you'll need to sign in with your email and password.
+										{t('adminOidc.requiredGroupLockout')}
 									</p>
 								{/if}
 							</div>
 							<div>
 								<label for="groupsClaim" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
-									Groups claim
+									{t('adminOidc.groupsClaim')}
 								</label>
 								<input
 									id="groupsClaim"
@@ -831,7 +832,7 @@
 									style="background: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-primary);"
 								/>
 								<p class="text-xs mt-1" style="color: var(--text-muted);">
-									Token claim that lists the user's groups. Dotted paths work (e.g. <code>realm_access.roles</code>).
+									{t('adminOidc.groupsClaimHelpBefore')} <code>realm_access.roles</code>).
 								</p>
 							</div>
 						</div>
@@ -846,7 +847,7 @@
 						style="background: var(--bg-tertiary); color: var(--text-secondary);"
 						onclick={closeModal}
 					>
-						Cancel
+						{t('common.cancel')}
 					</button>
 					<button
 						type="submit"
@@ -856,10 +857,10 @@
 					>
 						{#if saving}
 							<Loader2 class="w-4 h-4 animate-spin" />
-							Saving...
+							{t('common.saving')}
 						{:else}
 							<Save class="w-4 h-4" />
-							{isNew ? 'Create Provider' : 'Save Changes'}
+							{isNew ? t('adminOidc.createProvider') : t('adminOidc.saveChanges')}
 						{/if}
 					</button>
 				</div>
@@ -870,15 +871,13 @@
 
 {#if confirmGroup}
 	<ConfirmDialog
-		title="Change the required group?"
-		confirmLabel="Save with this group"
+		title={t('adminOidc.confirmGroupTitle')}
+		confirmLabel={t('adminOidc.confirmGroupSave')}
 		onConfirm={saveProvider}
 		onCancel={() => (confirmGroup = false)}
 	>
 		<p class="group-confirm-text">
-			Password sign-in is off, so anyone outside <strong>{formData.requiredGroup.trim()}</strong> won't be able to sign in
-			with {formData.name || 'this provider'}, admins included. Make sure your own account is in this group, and keep the
-			emergency sign-in URL handy.
+			{t('adminOidc.confirmGroupBefore')} <strong>{formData.requiredGroup.trim()}</strong>{t('adminOidc.confirmGroupAfter', { provider: formData.name || t('adminOidc.thisProvider') })}
 		</p>
 	</ConfirmDialog>
 {/if}
