@@ -16,6 +16,7 @@
 		Edit,
 		Eye
 	} from '@lucide/svelte';
+	import { t, tp } from '#lib/i18n/index.ts';
 
 	let { data } = $props();
 
@@ -86,10 +87,10 @@
 				await invalidateAll();
 			} else {
 				const errorData = await res.json().catch(() => ({ message: res.statusText }));
-				uploadError = errorData.message || `Upload failed: ${res.status}`;
+				uploadError = errorData.message || t('bookdrop.uploadFailedStatus', { status: res.status });
 			}
 		} catch (err) {
-			uploadError = err instanceof Error ? err.message : 'Upload failed';
+			uploadError = err instanceof Error ? err.message : t('bookdrop.uploadFailed');
 		} finally {
 			uploading = false;
 			input.value = '';
@@ -124,10 +125,10 @@
 				await invalidateAll();
 			} else {
 				const errorData = await res.json().catch(() => ({ message: res.statusText }));
-				uploadError = errorData.message || `Upload failed: ${res.status}`;
+				uploadError = errorData.message || t('bookdrop.uploadFailedStatus', { status: res.status });
 			}
 		} catch (err) {
-			uploadError = err instanceof Error ? err.message : 'Upload failed';
+			uploadError = err instanceof Error ? err.message : t('bookdrop.uploadFailed');
 		} finally {
 			uploading = false;
 		}
@@ -167,7 +168,7 @@
 	}
 
 	async function deleteItem(id: number) {
-		if (!confirm('Delete this file from the queue?')) return;
+		if (!confirm(t('bookdrop.confirmDelete'))) return;
 
 		const res = await fetch(`/api/bookdrop/${id}`, {
 			method: 'DELETE'
@@ -195,7 +196,7 @@
 	async function bulkAction(action: 'import' | 'skip' | 'delete') {
 		if (selectedIds.size === 0) return;
 
-		if (action === 'delete' && !confirm(`Delete ${selectedIds.size} items?`)) return;
+		if (action === 'delete' && !confirm(tp('bookdrop.confirmBulkDelete', selectedIds.size))) return;
 
 		const res = await fetch('/api/bookdrop/bulk', {
 			method: 'POST',
@@ -213,7 +214,7 @@
 	}
 
 	async function importAll() {
-		if (!confirm('Import all pending items?')) return;
+		if (!confirm(t('bookdrop.confirmImportAll'))) return;
 
 		const res = await fetch('/api/bookdrop/bulk', {
 			method: 'POST',
@@ -302,7 +303,7 @@
 		<div>
 			<h1 class="text-2xl font-bold" style="color: var(--text-primary);">BookDrop</h1>
 			<p class="text-sm" style="color: var(--text-secondary);">
-				Upload and manage ebook imports
+				{t('bookdrop.subtitle')}
 			</p>
 		</div>
 
@@ -311,20 +312,20 @@
 			{#if data.watcherRunning}
 				<span class="flex items-center gap-2 text-sm text-green-500">
 					<Play class="w-4 h-4" />
-					Watching folder
+					{t('bookdrop.watching')}
 				</span>
 			{/if}
 
 			<!-- Settings Button -->
 			<button class="btn-secondary" onclick={() => (showSettings = !showSettings)}>
 				<Settings class="w-4 h-4" />
-				Settings
+				{t('nav.settings')}
 			</button>
 
 			<!-- Upload Button -->
 			<label class="btn-accent cursor-pointer">
 				<Upload class="w-4 h-4" />
-				{uploading ? 'Uploading...' : 'Upload Files'}
+				{uploading ? t('bookdrop.uploading') : t('bookdrop.uploadFiles')}
 				<input
 					type="file"
 					accept=".epub,.pdf,.mobi,.azw,.azw3,.cbz,.cbr"
@@ -346,7 +347,7 @@
 			<div class="card p-12 text-center">
 				<Upload class="w-16 h-16 mx-auto mb-4" style="color: var(--accent);" />
 				<p class="text-xl font-semibold" style="color: var(--text-primary);">
-					Drop ebook files here
+					{t('bookdrop.dropHere')}
 				</p>
 			</div>
 		</div>
@@ -356,13 +357,13 @@
 	{#if showSettings}
 		<div class="card p-6 mb-6">
 			<h2 class="text-lg font-semibold mb-4" style="color: var(--text-primary);">
-				BookDrop Settings
+				{t('bookdrop.settingsTitle')}
 			</h2>
 
 			<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 				<!-- Watch Folder -->
 				<div>
-					<label for="bd-folder-path" class="label">Watch Folder Path</label>
+					<label for="bd-folder-path" class="label">{t('bookdrop.folderPath')}</label>
 					<div class="flex gap-2">
 						<input id="bd-folder-path"
 							type="text"
@@ -384,7 +385,7 @@
 						bind:checked={settingsForm.enabled}
 						class="w-4 h-4"
 					/>
-					<label for="enabled" class="label mb-0">Enable folder watching</label>
+					<label for="enabled" class="label mb-0">{t('bookdrop.enableWatching')}</label>
 				</div>
 
 				<!-- Auto Import -->
@@ -396,23 +397,23 @@
 						class="w-4 h-4"
 					/>
 					<label for="autoImport" class="label mb-0">
-						Auto-import (skip preview)
+						{t('bookdrop.autoImport')}
 					</label>
 				</div>
 
 				<!-- After Import -->
 				<div>
-					<label for="bd-after-import" class="label">After Import</label>
+					<label for="bd-after-import" class="label">{t('bookdrop.afterImport')}</label>
 					<select id="bd-after-import" class="input" bind:value={settingsForm.afterImport}>
-						<option value="keep">Keep original file</option>
-						<option value="move">Move to processed folder</option>
-						<option value="delete">Delete original file</option>
+						<option value="keep">{t('bookdrop.keepOriginal')}</option>
+						<option value="move">{t('bookdrop.moveProcessed')}</option>
+						<option value="delete">{t('bookdrop.deleteOriginal')}</option>
 					</select>
 				</div>
 
 				{#if settingsForm.afterImport === 'move'}
 					<div>
-						<label for="bd-processed-folder" class="label">Processed Folder</label>
+						<label for="bd-processed-folder" class="label">{t('bookdrop.processedFolder')}</label>
 						<input id="bd-processed-folder"
 							type="text"
 							class="input"
@@ -424,9 +425,9 @@
 
 				<!-- Default Status -->
 				<div>
-					<label for="bd-default-status" class="label">Default Status</label>
+					<label for="bd-default-status" class="label">{t('bookdrop.defaultStatus')}</label>
 					<select id="bd-default-status" class="input" bind:value={settingsForm.defaultStatusId}>
-						<option value={null}>None</option>
+						<option value={null}>{t('bookdrop.none')}</option>
 						{#each data.statuses as status}
 							<option value={status.id}>{status.name}</option>
 						{/each}
@@ -435,9 +436,9 @@
 
 				<!-- Default Format -->
 				<div>
-					<label for="bd-default-format" class="label">Default Format</label>
+					<label for="bd-default-format" class="label">{t('bookdrop.defaultFormat')}</label>
 					<select id="bd-default-format" class="input" bind:value={settingsForm.defaultFormatId}>
-						<option value={null}>Auto-detect</option>
+						<option value={null}>{t('bookdrop.autoDetect')}</option>
 						{#each data.formats as format}
 							<option value={format.id}>{format.name}</option>
 						{/each}
@@ -446,8 +447,8 @@
 			</div>
 
 			<div class="flex justify-end gap-3 mt-4">
-				<button class="btn-secondary" onclick={() => (showSettings = false)}>Cancel</button>
-				<button class="btn-accent" onclick={saveSettings}>Save Settings</button>
+				<button class="btn-secondary" onclick={() => (showSettings = false)}>{t('common.cancel')}</button>
+				<button class="btn-accent" onclick={saveSettings}>{t('bookdrop.saveSettings')}</button>
 			</div>
 		</div>
 	{/if}
@@ -473,7 +474,7 @@
 			<div class="text-2xl font-bold" style="color: var(--text-primary);">
 				{data.stats.pending}
 			</div>
-			<div class="text-sm" style="color: var(--text-secondary);">Pending</div>
+			<div class="text-sm" style="color: var(--text-secondary);">{t('bookdrop.pending')}</div>
 		</button>
 
 		<button
@@ -482,7 +483,7 @@
 			onclick={() => (activeTab = 'imported')}
 		>
 			<div class="text-2xl font-bold text-green-500">{data.stats.imported}</div>
-			<div class="text-sm" style="color: var(--text-secondary);">Imported</div>
+			<div class="text-sm" style="color: var(--text-secondary);">{t('bookdrop.imported')}</div>
 		</button>
 
 		<button
@@ -491,7 +492,7 @@
 			onclick={() => (activeTab = 'failed')}
 		>
 			<div class="text-2xl font-bold text-red-500">{data.stats.failed}</div>
-			<div class="text-sm" style="color: var(--text-secondary);">Failed</div>
+			<div class="text-sm" style="color: var(--text-secondary);">{t('bookdrop.failed')}</div>
 		</button>
 
 		<button
@@ -500,7 +501,7 @@
 			onclick={() => (activeTab = 'skipped')}
 		>
 			<div class="text-2xl font-bold text-yellow-500">{data.stats.skipped}</div>
-			<div class="text-sm" style="color: var(--text-secondary);">Skipped</div>
+			<div class="text-sm" style="color: var(--text-secondary);">{t('bookdrop.skipped')}</div>
 		</button>
 
 		<div class="card p-4 text-center">
@@ -510,7 +511,7 @@
 					data.stats.failed +
 					data.stats.skipped}
 			</div>
-			<div class="text-sm" style="color: var(--text-secondary);">Total</div>
+			<div class="text-sm" style="color: var(--text-secondary);">{t('bookdrop.total')}</div>
 		</div>
 	</div>
 
@@ -519,18 +520,18 @@
 		<div class="flex items-center gap-3 mb-4">
 			<button class="btn-accent" onclick={importAll}>
 				<Download class="w-4 h-4" />
-				Import All
+				{t('bookdrop.importAll')}
 			</button>
 
 			{#if selectedIds.size > 0}
 				<button class="btn-secondary" onclick={() => bulkAction('import')}>
-					Import Selected ({selectedIds.size})
+					{t('bookdrop.importSelected', { count: selectedIds.size })}
 				</button>
 				<button class="btn-secondary" onclick={() => bulkAction('skip')}>
-					Skip Selected
+					{t('bookdrop.skipSelected')}
 				</button>
 				<button class="btn-secondary text-red-500" onclick={() => bulkAction('delete')}>
-					Delete Selected
+					{t('bookdrop.deleteSelected')}
 				</button>
 			{/if}
 		</div>
@@ -551,12 +552,12 @@
 							/>
 						</th>
 					{/if}
-					<th class="p-3 text-left" style="color: var(--text-secondary);">Cover</th>
-					<th class="p-3 text-left" style="color: var(--text-secondary);">Title</th>
-					<th class="p-3 text-left" style="color: var(--text-secondary);">Author</th>
-					<th class="p-3 text-left" style="color: var(--text-secondary);">Size</th>
-					<th class="p-3 text-left" style="color: var(--text-secondary);">Source</th>
-					<th class="p-3 text-right" style="color: var(--text-secondary);">Actions</th>
+					<th class="p-3 text-left" style="color: var(--text-secondary);">{t('bookdrop.cover')}</th>
+					<th class="p-3 text-left" style="color: var(--text-secondary);">{t('bookdrop.title')}</th>
+					<th class="p-3 text-left" style="color: var(--text-secondary);">{t('bookdrop.author')}</th>
+					<th class="p-3 text-left" style="color: var(--text-secondary);">{t('bookdrop.size')}</th>
+					<th class="p-3 text-left" style="color: var(--text-secondary);">{t('bookdrop.source')}</th>
+					<th class="p-3 text-right" style="color: var(--text-secondary);">{t('bookdrop.actions')}</th>
 				</tr>
 			</thead>
 			<tbody>
@@ -598,7 +599,7 @@
 									type="text"
 									class="input"
 									bind:value={editTitle}
-									placeholder="Title"
+									placeholder={t('bookdrop.title')}
 								/>
 							{:else}
 								<div class="font-medium" style="color: var(--text-primary);">
@@ -617,7 +618,7 @@
 									type="text"
 									class="input"
 									bind:value={editAuthor}
-									placeholder="Author"
+									placeholder={t('bookdrop.author')}
 								/>
 							{:else}
 								<span style="color: var(--text-secondary);">
@@ -639,7 +640,7 @@
 								class="px-2 py-1 rounded text-xs"
 								style="background-color: var(--bg-tertiary); color: var(--text-secondary);"
 							>
-								{item.source === 'upload' ? 'Upload' : 'Folder'}
+								{item.source === 'upload' ? t('bookdrop.sourceUpload') : t('bookdrop.sourceFolder')}
 							</span>
 						</td>
 
@@ -650,7 +651,7 @@
 									{#if editingItem === item.id}
 										<!-- Edit mode controls -->
 										<select class="input text-sm py-1" bind:value={editStatusId}>
-											<option value={null}>Status...</option>
+											<option value={null}>{t('bookdrop.statusPlaceholder')}</option>
 											{#each data.statuses as status}
 												<option value={status.id}>{status.name}</option>
 											{/each}
@@ -658,14 +659,14 @@
 										<button
 											class="p-2 rounded hover:bg-green-500/20 text-green-500"
 											onclick={() => importItem(item.id)}
-											title="Import"
+											title={t('bookdrop.import')}
 										>
 											<Check class="w-4 h-4" />
 										</button>
 										<button
 											class="p-2 rounded hover:bg-red-500/20 text-red-500"
 											onclick={cancelEdit}
-											title="Cancel"
+											title={t('common.cancel')}
 										>
 											<X class="w-4 h-4" />
 										</button>
@@ -674,28 +675,28 @@
 											class="p-2 rounded hover:opacity-80"
 											style="background-color: var(--bg-tertiary);"
 											onclick={() => startEdit(item)}
-											title="Edit & Import"
+											title={t('bookdrop.editImport')}
 										>
 											<Edit class="w-4 h-4" />
 										</button>
 										<button
 											class="p-2 rounded bg-green-500/20 hover:bg-green-500/30 text-green-500"
 											onclick={() => importItem(item.id)}
-											title="Quick Import"
+											title={t('bookdrop.quickImport')}
 										>
 											<Check class="w-4 h-4" />
 										</button>
 										<button
 											class="p-2 rounded bg-yellow-500/20 hover:bg-yellow-500/30 text-yellow-500"
 											onclick={() => skipItem(item.id)}
-											title="Skip"
+											title={t('bookdrop.skip')}
 										>
 											<X class="w-4 h-4" />
 										</button>
 										<button
 											class="p-2 rounded bg-red-500/20 hover:bg-red-500/30 text-red-500"
 											onclick={() => deleteItem(item.id)}
-											title="Delete"
+											title={t('common.delete')}
 										>
 											<Trash2 class="w-4 h-4" />
 										</button>
@@ -708,14 +709,14 @@
 										class="p-2 rounded hover:opacity-80"
 										style="background-color: var(--bg-tertiary);"
 										onclick={() => retryItem(item.id)}
-										title="Retry"
+										title={t('bookdrop.retry')}
 									>
 										<RefreshCw class="w-4 h-4" />
 									</button>
 									<button
 										class="p-2 rounded bg-red-500/20 hover:bg-red-500/30 text-red-500"
 										onclick={() => deleteItem(item.id)}
-										title="Delete"
+										title={t('common.delete')}
 									>
 										<Trash2 class="w-4 h-4" />
 									</button>
@@ -725,7 +726,7 @@
 											href="/books/{item.bookId}"
 											class="p-2 rounded hover:opacity-80"
 											style="background-color: var(--bg-tertiary);"
-											title="View Book"
+											title={t('bookdrop.viewBook')}
 										>
 											<Eye class="w-4 h-4" />
 										</a>
@@ -734,7 +735,7 @@
 									<button
 										class="p-2 rounded bg-red-500/20 hover:bg-red-500/30 text-red-500"
 										onclick={() => deleteItem(item.id)}
-										title="Delete"
+										title={t('common.delete')}
 									>
 										<Trash2 class="w-4 h-4" />
 									</button>
@@ -747,9 +748,9 @@
 						<td colspan={activeTab === 'pending' ? 7 : 6} class="p-8 text-center">
 							<div style="color: var(--text-tertiary);">
 								{#if activeTab === 'pending'}
-									No pending files. Upload or drop ebook files to get started.
+									{t('bookdrop.noPending')}
 								{:else}
-									No {activeTab} items.
+									{activeTab === 'imported' ? t('bookdrop.noImported') : activeTab === 'failed' ? t('bookdrop.noFailed') : t('bookdrop.noSkipped')}
 								{/if}
 							</div>
 						</td>

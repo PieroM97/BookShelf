@@ -23,6 +23,7 @@ import * as adminUsers from './messages/adminUsers.ts';
 import * as adminSettings from './messages/adminSettings.ts';
 import * as adminOidc from './messages/adminOidc.ts';
 import * as adminSystem from './messages/adminSystem.ts';
+import * as adminMedia from './messages/adminMedia.ts';
 
 /** Every area, for the tests */
 export const AREAS = {
@@ -41,7 +42,8 @@ export const AREAS = {
 	adminUsers,
 	adminSettings,
 	adminOidc,
-	adminSystem
+	adminSystem,
+	adminMedia
 };
 
 export const en = {
@@ -60,7 +62,8 @@ export const en = {
 	...adminUsers.en,
 	...adminSettings.en,
 	...adminOidc.en,
-	...adminSystem.en
+	...adminSystem.en,
+	...adminMedia.en
 };
 
 export type MessageKey = keyof typeof en;
@@ -81,5 +84,6 @@ export const it: Record<MessageKey, string> = {
 	...adminUsers.it,
 	...adminSettings.it,
 	...adminOidc.it,
-	...adminSystem.it
+	...adminSystem.it,
+	...adminMedia.it
 };

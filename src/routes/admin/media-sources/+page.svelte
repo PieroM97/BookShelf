@@ -14,6 +14,7 @@
 	} from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import LucideIcon from '#lib/components/ui/LucideIcon.svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	let { data } = $props();
 
@@ -71,7 +72,7 @@
 
 	async function handleSave() {
 		if (!name.trim()) {
-			toasts.error('Name is required');
+			toasts.error(t('mediaSources.nameRequired'));
 			return;
 		}
 
@@ -92,12 +93,12 @@
 					body: JSON.stringify(payload)
 				});
 				if (res.ok) {
-					toasts.success('Media source updated');
+					toasts.success(t('mediaSources.updated'));
 					closeModal();
 					invalidateAll();
 				} else {
 					const err = await res.json();
-					toasts.error(err.message || 'Failed to update');
+					toasts.error(err.message || t('mediaSources.updateFailed'));
 				}
 			} else {
 				// Create new
@@ -107,12 +108,12 @@
 					body: JSON.stringify({ ...payload, shared })
 				});
 				if (res.ok) {
-					toasts.success('Media source created');
+					toasts.success(t('mediaSources.created'));
 					closeModal();
 					invalidateAll();
 				} else {
 					const err = await res.json();
-					toasts.error(err.message || 'Failed to create');
+					toasts.error(err.message || t('mediaSources.createFailed'));
 				}
 			}
 		} finally {
@@ -122,11 +123,11 @@
 
 	async function handleDelete(source: any) {
 		if (source.isSystem) {
-			toasts.error('Cannot delete system media sources');
+			toasts.error(t('mediaSources.cannotDeleteSystem'));
 			return;
 		}
 
-		if (!confirm(`Delete "${source.name}"? This will remove it from all books.`)) {
+		if (!confirm(t('mediaSources.confirmDelete', { name: source.name }))) {
 			return;
 		}
 
@@ -135,20 +136,20 @@
 				method: 'DELETE'
 			});
 			if (res.ok) {
-				toasts.success('Media source deleted');
+				toasts.success(t('mediaSources.deleted'));
 				invalidateAll();
 			} else {
 				const err = await res.json();
-				toasts.error(err.message || 'Failed to delete');
+				toasts.error(err.message || t('mediaSources.deleteFailed'));
 			}
 		} catch {
-			toasts.error('Failed to delete');
+			toasts.error(t('mediaSources.deleteFailed'));
 		}
 	}
 </script>
 
 <svelte:head>
-	<title>Media Sources - BookShelf Admin</title>
+	<title>{t('mediaSources.pageTitle')}</title>
 </svelte:head>
 
 <div class="max-w-4xl mx-auto px-4 py-6">
@@ -159,8 +160,8 @@
 				<ShoppingBag class="w-5 h-5" style="color: var(--accent);" />
 			</div>
 			<div>
-				<h1 class="text-2xl font-bold" style="color: var(--text-primary);">Media Sources</h1>
-				<p class="text-sm" style="color: var(--text-muted);">Manage where books can be purchased or owned</p>
+				<h1 class="text-2xl font-bold" style="color: var(--text-primary);">{t('nav.mediaSources')}</h1>
+				<p class="text-sm" style="color: var(--text-muted);">{t('mediaSources.subtitle')}</p>
 			</div>
 		</div>
 
@@ -169,7 +170,7 @@
 			class="btn-accent flex items-center gap-2 px-4 py-2"
 		>
 			<Plus class="w-4 h-4" />
-			Add Source
+			{t('mediaSources.addSource')}
 		</button>
 	</div>
 
@@ -177,7 +178,7 @@
 	<div class="rounded-xl overflow-hidden" style="background: var(--bg-secondary); border: 1px solid var(--border-color);">
 		{#if data.mediaSources.length === 0}
 			<div class="p-8 text-center" style="color: var(--text-muted);">
-				No media sources found
+				{t('mediaSources.empty')}
 			</div>
 		{:else}
 			<div class="divide-y" style="border-color: var(--border-color);">
@@ -198,12 +199,12 @@
 								{#if source.isSystem}
 									<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs" style="background: var(--bg-tertiary); color: var(--text-muted);">
 										<Lock class="w-3 h-3" />
-										System
+										{t('mediaSources.system')}
 									</span>
 								{:else if source.userId}
-									<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs" style="background: var(--bg-tertiary); color: var(--text-muted);" title="Only its creator sees this source">
+									<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs" style="background: var(--bg-tertiary); color: var(--text-muted);" title={t('mediaSources.privateHelp')}>
 										<User class="w-3 h-3" />
-										Private
+										{t('mediaSources.private')}
 									</span>
 								{/if}
 							</div>
@@ -219,7 +220,7 @@
 									<ExternalLink class="w-3 h-3" />
 								</a>
 							{:else}
-								<span class="text-xs" style="color: var(--text-muted);">No URL</span>
+								<span class="text-xs" style="color: var(--text-muted);">{t('mediaSources.noUrl')}</span>
 							{/if}
 						</div>
 
@@ -236,7 +237,7 @@
 								onclick={() => openEditModal(source)}
 								class="p-2 rounded-lg transition-colors hover:bg-opacity-80"
 								style="background: var(--bg-tertiary); color: var(--text-secondary);"
-								title="Edit"
+								title={t('common.edit')}
 							>
 								<Edit class="w-4 h-4" />
 							</button>
@@ -245,7 +246,7 @@
 									onclick={() => handleDelete(source)}
 									class="p-2 rounded-lg transition-colors"
 									style="background: rgba(239, 68, 68, 0.1); color: #ef4444;"
-									title="Delete"
+									title={t('common.delete')}
 								>
 									<Trash2 class="w-4 h-4" />
 								</button>
@@ -271,7 +272,7 @@
 			<!-- Header -->
 			<div class="flex items-center justify-between p-4 border-b" style="border-color: var(--border-color);">
 				<h2 class="text-lg font-semibold" style="color: var(--text-primary);">
-					{editingSource ? 'Edit Media Source' : 'Add Media Source'}
+					{editingSource ? t('mediaSources.editTitle') : t('mediaSources.addTitle')}
 				</h2>
 				<button
 					onclick={closeModal}
@@ -287,12 +288,12 @@
 				<!-- Name -->
 				<div>
 					<label for="ms-name" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">
-						Name <span style="color: #ef4444;">*</span>
+						{t('mediaSources.name')} <span style="color: #ef4444;">*</span>
 					</label>
 					<input id="ms-name"
 						type="text"
 						bind:value={name}
-						placeholder="e.g., Storytel, Scribd..."
+						placeholder={t('mediaSources.namePlaceholder')}
 						class="w-full px-3 py-2 rounded-lg text-sm"
 						style="background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color);"
 					/>
@@ -301,7 +302,7 @@
 				<!-- Icon -->
 				<div>
 					<span class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
-						Icon
+						{t('mediaSources.icon')}
 					</span>
 					<div class="flex flex-wrap gap-2">
 						{#each availableIcons as iconName}
@@ -320,11 +321,11 @@
 				<!-- Color -->
 				<div>
 					<span class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
-						Color
+						{t('mediaSources.color')}
 					</span>
 					<div class="flex flex-wrap gap-2 mb-2">
 						{#each presetColors as presetColor}
-							<button aria-label={"Color " + presetColor}
+							<button aria-label={t('mediaSources.colorValue', { color: presetColor })}
 								type="button"
 								onclick={() => color = presetColor}
 								class="w-8 h-8 rounded-full transition-all"
@@ -351,7 +352,7 @@
 				<!-- URL -->
 				<div>
 					<label for="ms-url" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">
-						Website URL <span style="color: var(--text-muted);">(optional)</span>
+						{t('mediaSources.websiteUrl')} <span style="color: var(--text-muted);">{t('mediaSources.optional')}</span>
 					</label>
 					<input id="ms-url"
 						type="url"
@@ -367,8 +368,8 @@
 					<label class="flex items-start gap-2 cursor-pointer">
 						<input type="checkbox" bind:checked={shared} class="mt-0.5" />
 						<span class="text-sm" style="color: var(--text-secondary);">
-							Visible to all users
-							<span class="block text-xs" style="color: var(--text-muted);">Unticked, only you can see and use it</span>
+							{t('mediaSources.visibleToAll')}
+							<span class="block text-xs" style="color: var(--text-muted);">{t('mediaSources.visibleHelp')}</span>
 						</span>
 					</label>
 				{/if}
@@ -376,7 +377,7 @@
 				<!-- Preview -->
 				<div class="pt-2">
 					<span class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
-						Preview
+						{t('mediaSources.preview')}
 					</span>
 					<div class="flex items-center gap-3 p-3 rounded-lg" style="background: var(--bg-tertiary);">
 						<span
@@ -384,7 +385,7 @@
 							style="background-color: {color};"
 						>
 							<LucideIcon name={icon} size={14} />
-							{name || 'Source Name'}
+							{name || t('mediaSources.sourceName')}
 						</span>
 					</div>
 				</div>
@@ -397,7 +398,7 @@
 					class="px-4 py-2 rounded-lg text-sm font-medium transition-colors"
 					style="background: var(--bg-tertiary); color: var(--text-secondary);"
 				>
-					Cancel
+					{t('common.cancel')}
 				</button>
 				<button
 					onclick={handleSave}
@@ -409,7 +410,7 @@
 					{:else}
 						<Check class="w-4 h-4" />
 					{/if}
-					{editingSource ? 'Save Changes' : 'Create'}
+					{editingSource ? t('mediaSources.saveChanges') : t('common.create')}
 				</button>
 			</div>
 		</div>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { ExternalLink, Link2, Plus, EyeOff, RotateCcw, Loader2 } from '@lucide/svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	interface Candidate {
 		bookId: number;
@@ -36,35 +37,42 @@
 
 	let { item, absBaseUrl, busy, onAction }: Props = $props();
 
-	const kindLabel: Record<string, string> = {
-		ambiguous_match: 'Several possible books',
-		duplicate_link: 'Linked to several books',
-		deleted_book: 'Book was deleted'
-	};
-	const tierLabel: Record<string, string> = {
+	const kindLabel: Record<string, string> = $derived({
+		ambiguous_match: t('absAttention.kind.ambiguousMatch'),
+		duplicate_link: t('absAttention.kind.duplicateLink'),
+		deleted_book: t('absAttention.kind.deletedBook')
+	});
+	const tierLabel: Record<string, string> = $derived({
 		asin: 'ASIN',
 		isbn: 'ISBN',
-		title: 'title',
-		core: 'title before subtitle',
-		base: 'title without number'
-	};
+		title: t('absAttention.tier.title'),
+		core: t('absAttention.tier.core'),
+		base: t('absAttention.tier.base')
+	});
+	const resolutionLabel: Record<string, string> = $derived({
+		linked: t('absAttention.resolution.linked'),
+		created: t('absAttention.resolution.created'),
+		ignored: t('absAttention.resolution.ignored'),
+		kept: t('absAttention.resolution.kept'),
+		auto: t('absAttention.resolution.auto')
+	});
 </script>
 
 <div class="p-4 space-y-3">
 	<div class="flex items-start justify-between gap-4 flex-wrap">
 		<div class="min-w-0">
 			<p class="text-xs font-medium uppercase tracking-wide" style="color: #f59e0b;">
-				{kindLabel[item.kind] ?? item.kind}{#if item.tier} · matched by {tierLabel[item.tier] ?? item.tier}{/if}
+				{kindLabel[item.kind] ?? item.kind}{#if item.tier} · {t('absAttention.matchedBy', { tier: tierLabel[item.tier] ?? item.tier })}{/if}
 			</p>
-			<p class="font-medium" style="color: var(--text-primary);">{item.itemTitle || 'Untitled item'}</p>
+			<p class="font-medium" style="color: var(--text-primary);">{item.itemTitle || t('absAttention.untitled')}</p>
 			<p class="text-sm" style="color: var(--text-muted);">
-				{item.itemAuthor || 'Unknown author'}{#if item.itemNarrator} · narrated by {item.itemNarrator}{/if}{#if item.itemAsin} · ASIN {item.itemAsin}{/if}{#if item.itemIsbn} · ISBN {item.itemIsbn}{/if}
+				{item.itemAuthor || t('absLinkModal.unknownAuthor')}{#if item.itemNarrator} · {t('absAttention.narratedBy', { name: item.itemNarrator })}{/if}{#if item.itemAsin} · ASIN {item.itemAsin}{/if}{#if item.itemIsbn} · ISBN {item.itemIsbn}{/if}
 			</p>
 			<p class="text-xs font-mono mt-0.5" style="color: var(--text-muted);">
 				{item.absItemId}
 				{#if absBaseUrl}
 					<a href="{absBaseUrl}/item/{item.absItemId}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 ml-2 font-sans underline" style="color: var(--accent);">
-						Open in Audiobookshelf <ExternalLink class="w-3 h-3" />
+						{t('absItem.openInAbs')} <ExternalLink class="w-3 h-3" />
 					</a>
 				{/if}
 			</p>
@@ -75,20 +83,20 @@
 			{/if}
 			{#if item.status === 'open' && item.kind === 'ambiguous_match'}
 				<button type="button" class="btn-secondary text-xs px-3 py-1 flex items-center gap-1" disabled={busy} onclick={() => onAction(item.id, { action: 'create' })}>
-					<Plus class="w-3.5 h-3.5" /> Create new
+					<Plus class="w-3.5 h-3.5" /> {t('absAttention.createNew')}
 				</button>
 			{/if}
 			{#if item.status === 'open'}
 				<button type="button" class="btn-secondary text-xs px-3 py-1 flex items-center gap-1" disabled={busy} onclick={() => onAction(item.id, { action: 'ignore' })}>
-					<EyeOff class="w-3.5 h-3.5" /> Ignore item
+					<EyeOff class="w-3.5 h-3.5" /> {t('absAttention.ignore')}
 				</button>
 			{:else if item.status === 'ignored'}
 				<button type="button" class="btn-secondary text-xs px-3 py-1 flex items-center gap-1" disabled={busy} onclick={() => onAction(item.id, { action: 'reopen' })}>
-					<RotateCcw class="w-3.5 h-3.5" /> {item.kind === 'deleted_book' ? 'Allow sync to add it again' : 'Reopen'}
+					<RotateCcw class="w-3.5 h-3.5" /> {item.kind === 'deleted_book' ? t('absAttention.allowAgain') : t('absAttention.reopen')}
 				</button>
 			{:else}
 				<span class="text-xs" style="color: var(--text-muted);">
-					{item.resolution}{#if item.resolvedBookId} · <a href="/books/{item.resolvedBookId}" class="underline">book #{item.resolvedBookId}</a>{/if}
+					{resolutionLabel[item.resolution ?? ''] ?? item.resolution}{#if item.resolvedBookId} · <a href="/books/{item.resolvedBookId}" class="underline">{t('absAttention.bookNumber', { id: item.resolvedBookId })}</a>{/if}
 				</span>
 			{/if}
 		</div>
@@ -101,16 +109,16 @@
 					<div class="flex-1 min-w-0">
 						<a href="/books/{c.bookId}" class="text-sm font-medium hover:underline truncate block" style="color: var(--text-primary);">{c.title}</a>
 						<p class="text-xs truncate" style="color: var(--text-muted);">
-							{c.author || 'Unknown author'} · {c.formatName || 'No format'} · #{c.bookId}{#if c.linkedTo && item.kind !== 'duplicate_link'} · linked elsewhere{/if}
+							{c.author || t('absLinkModal.unknownAuthor')} · {c.formatName || t('absAttention.noFormat')} · #{c.bookId}{#if c.linkedTo && item.kind !== 'duplicate_link'} · {t('absAttention.linkedElsewhere')}{/if}
 						</p>
 					</div>
 					{#if item.status === 'open' && item.kind === 'ambiguous_match'}
 						<button type="button" class="btn-accent text-xs px-3 py-1 flex items-center gap-1" disabled={busy} onclick={() => onAction(item.id, { action: 'link', bookId: c.bookId })}>
-							<Link2 class="w-3.5 h-3.5" /> Link to this
+							<Link2 class="w-3.5 h-3.5" /> {t('absAttention.linkTo')}
 						</button>
 					{:else if item.status === 'open' && item.kind === 'duplicate_link'}
 						<button type="button" class="btn-accent text-xs px-3 py-1" disabled={busy} onclick={() => onAction(item.id, { action: 'keep', bookId: c.bookId })}>
-							Keep this one
+							{t('absAttention.keep')}
 						</button>
 					{/if}
 				</div>

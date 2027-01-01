@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.66.0] - 2027-01-01
+
+### Added
+- **Admin: Audiobookshelf sync, BookDrop and media sources in Italian** - the Audiobookshelf sync page (runs and their summaries, the attention queue, members), the BookDrop upload and import page and the media sources page follow the interface language. Run statuses, triggers, modes, match tiers and member roles are shown as labels; dates use the chosen language. Every admin page is now translated.
+
 ## [2.65.0] - 2027-01-01
 
 ### Added

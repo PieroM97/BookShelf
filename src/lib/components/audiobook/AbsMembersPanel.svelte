@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Loader2, KeyRound, Unlink, RefreshCw } from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
+	import { t, tp, currentLocale } from '#lib/i18n/index.ts';
 
 	interface Connection {
 		connected: boolean;
@@ -53,7 +54,7 @@
 			});
 			const result = await res.json().catch(() => ({}));
 			if (!res.ok) {
-				toasts.error(result.message ?? 'Action failed');
+				toasts.error(result.message ?? t('adminAbs.actionFailed'));
 				return false;
 			}
 			if (done) toasts.success(done);
@@ -65,34 +66,39 @@
 	}
 
 	async function assign(m: Member) {
-		if (await act(m.userId, '', 'PUT', { apiKey: assignKey }, `Key assigned to ${m.username}. They turn syncing on themselves.`)) {
+		if (await act(m.userId, '', 'PUT', { apiKey: assignKey }, t('absMembers.keyAssigned', { name: m.username }))) {
 			assignKey = '';
 			assigningId = null;
 		}
 	}
 
-	const errorLabel: Record<string, string> = {
-		key_rejected: 'key rejected',
-		identity_changed: 'key now belongs to another ABS account',
-		identity_conflict: 'ABS account already connected to someone else',
-		decrypt_failed: "stored key can't be read"
-	};
+	const errorLabel: Record<string, string> = $derived({
+		key_rejected: t('absMembers.error.keyRejected'),
+		identity_changed: t('absMembers.error.identityChanged'),
+		identity_conflict: t('absMembers.error.identityConflict'),
+		decrypt_failed: t('absMembers.error.decryptFailed')
+	});
+	const roleLabel: Record<string, string> = $derived({
+		admin: t('absMembers.role.admin'),
+		librarian: t('absMembers.role.librarian'),
+		member: t('absMembers.role.member'),
+		viewer: t('absMembers.role.viewer'),
+		guest: t('absMembers.role.guest')
+	});
 </script>
 
 <div class="space-y-3">
 	<div class="card p-4 text-sm space-y-1" style="color: var(--text-secondary);">
 		<p>
-			Each person connects their own Audiobookshelf account on their Account page, and decides themselves whether their listening syncs.
-			If someone won't make a key, create one in Audiobookshelf that acts as their account (if your Audiobookshelf version allows it) and
-			assign it here; otherwise ask them to paste their own. Assigning never turns syncing on.
+			{t('absMembers.intro')}
 		</p>
 		{#if cadence}
 			<p style="color: var(--text-muted);">
-				{cadence.scheduled ? `Listening syncs with each scheduled library sync (every ${cadence.intervalMinutes} minutes).` : 'The library sync is not scheduled, so no listening syncs right now.'}
+				{cadence.scheduled ? tp('absMembers.cadence', cadence.intervalMinutes) : t('absMembers.notScheduled')}
 			</p>
 		{/if}
 		{#if !secretAvailable}
-			<p style="color: #ef4444;">SESSION_SECRET is unset, too short or a placeholder: keys can't be stored until it is set.</p>
+			<p style="color: #ef4444;">{t('absMembers.noSecret')}</p>
 		{/if}
 	</div>
 
@@ -106,45 +112,45 @@
 					<div class="px-4 py-3 text-sm">
 						<div class="flex items-start gap-3 flex-wrap">
 							<div class="flex-1 min-w-0">
-								<p class="font-medium" style="color: var(--text-primary);">{m.username} <span class="text-xs" style="color: var(--text-muted);">{m.role}</span></p>
+								<p class="font-medium" style="color: var(--text-primary);">{m.username} <span class="text-xs" style="color: var(--text-muted);">{roleLabel[m.role ?? ''] ?? m.role}</span></p>
 								{#if c.connected}
 									<p style="color: var(--text-secondary);">
-										{c.pending ? 'ABS account confirmed on next sync' : `ABS: ${c.absUsername ?? '?'}`}
-										· {c.keySource === 'site' ? 'uses the site key' : 'own key'}
-										{#if m.connectedByName} · connected by {m.connectedByName}{/if}
-										· sync {c.syncListening ? 'on' : 'off'}
-										{#if c.lastSyncAt} · last sync {new Date(c.lastSyncAt).toLocaleString()}{/if}
+										{c.pending ? t('absMembers.pending') : `ABS: ${c.absUsername ?? '?'}`}
+										· {c.keySource === 'site' ? t('absMembers.siteKey') : t('absMembers.ownKey')}
+										{#if m.connectedByName} · {t('absMembers.connectedBy', { name: m.connectedByName })}{/if}
+										· {c.syncListening ? t('absMembers.syncOn') : t('absMembers.syncOff')}
+										{#if c.lastSyncAt} · {t('absMembers.lastSync', { date: new Date(c.lastSyncAt).toLocaleString(currentLocale()) })}{/if}
 									</p>
 									{#if c.lastError}<p style="color: #ef4444;">{errorLabel[c.lastError] ?? c.lastError}</p>{/if}
 								{:else}
-									<p style="color: var(--text-muted);">Not connected</p>
+									<p style="color: var(--text-muted);">{t('absMembers.notConnected')}</p>
 								{/if}
 							</div>
 							<div class="flex gap-2">
 								{#if c.keySource === 'site' && (c.pending || c.lastError === 'identity_changed' || c.lastError === 'identity_conflict')}
 									<button type="button" class="btn-secondary flex items-center gap-1" disabled={busyId !== null}
-										title="Bind to whoever the site key belongs to now. Resets what counts as past listening; syncing turns off unless it's your own row."
-										onclick={() => act(m.userId, '/rebind', 'POST', undefined, 'Re-bound to the current site key')}>
-										<RefreshCw class="w-4 h-4" /> Re-bind
+										title={t('absMembers.rebindHelp')}
+										onclick={() => act(m.userId, '/rebind', 'POST', undefined, t('absMembers.rebound'))}>
+										<RefreshCw class="w-4 h-4" /> {t('absMembers.rebind')}
 									</button>
 								{/if}
 								<button type="button" class="btn-secondary flex items-center gap-1" disabled={busyId !== null || !secretAvailable}
 									onclick={() => { assigningId = assigningId === m.userId ? null : m.userId; assignKey = ''; }}>
-									<KeyRound class="w-4 h-4" /> Assign key
+									<KeyRound class="w-4 h-4" /> {t('absMembers.assignKey')}
 								</button>
 								{#if c.connected}
 									<button type="button" class="btn-ghost flex items-center gap-1" style="color: #ef4444;" disabled={busyId !== null}
-										onclick={() => confirm(`Disconnect ${m.username} from Audiobookshelf? Their books and statuses stay as they are.`) && act(m.userId, '', 'DELETE', undefined, 'Disconnected')}>
-										<Unlink class="w-4 h-4" /> Disconnect
+										onclick={() => confirm(t('absMembers.confirmDisconnect', { name: m.username })) && act(m.userId, '', 'DELETE', undefined, t('absMembers.disconnected'))}>
+										<Unlink class="w-4 h-4" /> {t('absAccount.disconnect')}
 									</button>
 								{/if}
 							</div>
 						</div>
 						{#if assigningId === m.userId}
 							<div class="flex gap-2 mt-2">
-								<input type="password" class="input flex-1" placeholder="Audiobookshelf API key for {m.username}" bind:value={assignKey} autocomplete="off" />
+								<input type="password" class="input flex-1" placeholder={t('absMembers.keyPlaceholder', { name: m.username })} bind:value={assignKey} autocomplete="off" />
 								<button type="button" class="btn-accent flex items-center gap-1" disabled={!assignKey.trim() || busyId !== null} onclick={() => assign(m)}>
-									{#if busyId === m.userId}<Loader2 class="w-4 h-4 animate-spin" />{/if} Test & assign
+									{#if busyId === m.userId}<Loader2 class="w-4 h-4 animate-spin" />{/if} {t('absMembers.testAssign')}
 								</button>
 							</div>
 						{/if}
