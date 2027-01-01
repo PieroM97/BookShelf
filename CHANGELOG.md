@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.49.0] - 2027-01-01
+
+### Added
+- Backups: **Admin → Settings → Backups** writes a whole-server backup to one `.tar.gz`, while BookShelf keeps running: a consistent snapshot of the database (SQLite's online backup, safe in WAL mode), covers and photos, and the ebooks when you tick **Include ebooks**. Backups are kept in the `backups` folder next to the database (`/data/backups` in Docker), where you can download or delete them.
+- Automatic backups every 6 or 12 hours, daily or weekly, keeping the newest 1 to 100 (7 by default), with or without ebooks. Manual, uploaded and pre-restore backups are never deleted by the schedule. With ntfy set up, the admin topic hears about each automatic backup and about failures.
+- Restore from a saved or uploaded backup. BookShelf reads the whole archive first and refuses it without changing anything when a name would land outside its folder, an entry is a link or device, the database is damaged or not BookShelf's, or the backup comes from a newer BookShelf. It then takes a **Before restore** backup and unpacks next to the live files; the swap happens at the next restart, before the database opens, and can be cancelled until then.
+
 ## [2.48.3] - 2027-01-01
 
 ### Fixed

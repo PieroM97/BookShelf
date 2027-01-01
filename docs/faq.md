@@ -345,7 +345,9 @@ BookShelf contacts other servers only for:
 
 ### How do I back up my data?
 
-A full backup is the `/data` folder (the SQLite database) plus the covers and ebooks folders. The database runs in WAL mode, so copy it while BookShelf is stopped, or copy `bookshelf.sqlite` together with any `bookshelf.sqlite-wal` and `-shm` files.
+**Admin → Settings → Backups** writes one `.tar.gz` with the database, covers, photos and, if you want them, the ebooks, while BookShelf keeps running. It can also back up on a schedule and keep the last few. Download the archives or copy `/data/backups` somewhere else. See [Backups and Restore](admin.md#backups-and-restore).
+
+To do it by hand instead, a full backup is the `/data` folder (the SQLite database) plus the covers, photos and ebooks folders. The database runs in WAL mode, so copy it while BookShelf is stopped, or copy `bookshelf.sqlite` together with any `bookshelf.sqlite-wal` and `-shm` files.
 
 ```bash
 # Stop, copy everything out, start again
@@ -362,6 +364,10 @@ Run it from cron for scheduled backups. The CSV and JSON exports are handy for s
 Keep your `.env` file with the backup. Without the same `SESSION_SECRET`, stored Audiobookshelf keys can't be read and everyone has to reconnect.
 
 ### How do I restore a backup?
+
+For an archive from **Admin → Settings → Backups**: click **Restore** next to it (or upload it first), then restart BookShelf when the banner asks. BookShelf checks the archive and backs up the current library before anything changes. See [Restoring](admin.md#restoring).
+
+For a backup copied by hand:
 
 1. Stop BookShelf: `docker compose stop bookshelf`
 2. Copy the backed-up folders back in:

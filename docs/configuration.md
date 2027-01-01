@@ -36,7 +36,7 @@ BookShelf keeps its data in these container paths:
 
 | Container Path | Purpose | Compose Volume |
 |---|---|---|
-| `/data` | SQLite database, plus the automatic pre-upgrade backups in `/data/backups` | bookshelf_data |
+| `/data` | SQLite database, plus backups in `/data/backups`: the automatic pre-upgrade copies and the archives from **Admin → Settings → Backups** | bookshelf_data |
 | `/logs` | Application logs | bookshelf_logs |
 | `/app/static/covers` | Book cover images | bookshelf_covers |
 | `/app/static/ebooks` | Uploaded ebook files | bookshelf_ebooks |

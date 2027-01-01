@@ -436,6 +436,28 @@ export const DEFAULT_SETTINGS = {
 		category: 'integrations',
 		label: 'Audible Series Check Interval',
 		description: 'Minutes between scheduled Audible series checks: 0 (off, Refresh Now only), 360, 720, 1440 or 10080. Uses audible.com only'
+	},
+	// Automatic backups: written by the Backups tab's schedule endpoint (backupService.ts)
+	'backup.interval_hours': {
+		value: '0',
+		type: 'number',
+		category: 'backup',
+		label: 'Automatic Backup Interval',
+		description: 'Hours between automatic backups: 0 (off), 6, 12, 24 or 168 (weekly)'
+	},
+	'backup.include_ebooks': {
+		value: 'false',
+		type: 'boolean',
+		category: 'backup',
+		label: 'Include Ebooks in Automatic Backups',
+		description: 'Add static/ebooks to automatic backups (the database, covers and photos are always in)'
+	},
+	'backup.retention_count': {
+		value: '7',
+		type: 'number',
+		category: 'backup',
+		label: 'Automatic Backups to Keep',
+		description: 'The oldest automatic backups beyond this number are deleted; manual, uploaded and pre-restore backups are kept'
 	}
 } as const;
 
@@ -453,7 +475,10 @@ export const SERVER_MANAGED_SETTING_KEYS: readonly SettingKey[] = [
 	'auth.disable_local_login',
 	'auth.local_login_bypass_secret',
 	'auth.local_login_bypass_last_used_at',
-	'auth.oidc_pending_signing_key'
+	'auth.oidc_pending_signing_key',
+	'backup.interval_hours',
+	'backup.include_ebooks',
+	'backup.retention_count'
 ];
 
 export type SettingKey = keyof typeof DEFAULT_SETTINGS;

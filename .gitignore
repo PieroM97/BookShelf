@@ -36,8 +36,9 @@ data/
 #Local dev files
 dev_only
 
-# Root-level backups
-backups/
+# Root-level backups (anchored: src/routes/api/admin/backups is code), and those made next to a test database
+/backups/
+testing/databases/backups/
 
 # Media files - ebooks
 *.epub

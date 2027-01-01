@@ -2,9 +2,10 @@
 	import {
 		Settings, FolderOpen, BookOpen, Monitor, Rss, Upload, Save, Check,
 		AlertCircle, Loader2, Database, Eye, EyeOff, FileText,
-		HelpCircle, UserPlus, KeyRound, Users, Shield, Mail, Send, Bell, Hash, Plug, Headphones, RefreshCw, Search
+		HelpCircle, UserPlus, KeyRound, Users, Shield, Mail, Send, Bell, Hash, Plug, Headphones, RefreshCw, Search, Archive
 	} from 'lucide-svelte';
 	import AbsLinkModal from '#lib/components/audiobook/AbsLinkModal.svelte';
+	import BackupPanel from '#lib/components/admin/BackupPanel.svelte';
 
 	interface Placeholder {
 		placeholder: string;
@@ -30,7 +31,7 @@
 	let { data } = $props();
 
 	// Tab state
-	type TabId = 'general' | 'storage' | 'metadata' | 'opds' | 'import' | 'registration' | 'email' | 'oidc' | 'ui' | 'notifications' | 'integrations';
+	type TabId = 'general' | 'storage' | 'metadata' | 'opds' | 'import' | 'registration' | 'email' | 'oidc' | 'ui' | 'notifications' | 'integrations' | 'backups';
 	let activeTab = $state<TabId>('general');
 
 	// Tab definitions
@@ -45,6 +46,7 @@
 		{ id: 'oidc', label: 'SSO', icon: KeyRound, description: 'OIDC/SSO providers' },
 		{ id: 'notifications', label: 'Notifications', icon: Bell, description: 'ntfy push notifications' },
 		{ id: 'integrations', label: 'Integrations', icon: Plug, description: 'Audiobookshelf and other services' },
+		{ id: 'backups', label: 'Backups', icon: Archive, description: 'Backup and restore' },
 		{ id: 'ui', label: 'UI', icon: Monitor, description: 'User interface settings' }
 	];
 
@@ -583,7 +585,7 @@
 			<p class="text-sm mt-1" style="color: var(--text-secondary);">Configure application-wide settings</p>
 		</div>
 
-		{#if data.isAdmin && activeTab !== 'oidc'}
+		{#if data.isAdmin && activeTab !== 'oidc' && activeTab !== 'backups'}
 			<button
 				class="flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors"
 				style="background: var(--accent); color: white;"
@@ -662,6 +664,8 @@
 				</a>
 			</div>
 
+		{:else if activeTab === 'backups'}
+			<BackupPanel />
 		{:else if activeTab === 'email'}
 			<!-- Email/SMTP Settings Tab -->
 			<div class="rounded-xl overflow-hidden" style="background: var(--bg-secondary);">

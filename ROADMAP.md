@@ -34,6 +34,7 @@ This document outlines planned features, improvements, and future direction for 
 - [x] CSV export (books, authors, series)
 - [x] CSV import (Goodreads format)
 - [x] JSON full backup and restore
+- [x] Server backup and restore archives (database, covers, photos, optional ebooks), with scheduled backups and retention
 - [x] Audible HTML library import
 
 ### Ebook Features
