@@ -30,6 +30,7 @@
 		Play
 	} from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
+	import { finishDateFor } from '#lib/stores/finishDate.ts';
 	import { formatDate, isYearOnly } from '#lib/utils/date.ts';
 	import { t, tp, currentLocale } from '#lib/i18n/index.ts';
 	import { roleLabel, languageLabel } from '#lib/i18n/bookLabels.ts';
@@ -204,13 +205,19 @@
 	}
 
 	// Update status function
-	async function updateStatus(newStatusId: number | null) {
+	async function updateStatus(newStatusId: number | null, select?: HTMLSelectElement) {
+		// Done asks when the book was finished; cancelling puts the menu back
+		const finish = await finishDateFor(newStatusId, data.book.title);
+		if (!finish) {
+			if (select) select.value = String(currentStatusId ?? '');
+			return;
+		}
 		savingStatus = true;
 		try {
 			const res = await fetch(`/api/books/${data.book.id}`, {
 				method: 'PUT',
 				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ statusId: newStatusId })
+				body: JSON.stringify({ statusId: newStatusId, ...finish })
 			});
 			if (res.ok) {
 				currentStatusId = newStatusId;
@@ -822,7 +829,7 @@
 						value={currentStatusId ?? ''}
 						onchange={(e) => {
 							const val = e.currentTarget.value;
-							updateStatus(val ? parseInt(val) : null);
+							updateStatus(val ? parseInt(val) : null, e.currentTarget);
 						}}
 						disabled={savingStatus}
 					>

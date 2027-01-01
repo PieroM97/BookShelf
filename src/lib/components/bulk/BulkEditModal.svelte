@@ -1,6 +1,10 @@
 <script lang="ts">
 	import { X, Edit, Mic, Layers, Tag, BookOpen, Library, Users, CheckCircle, Plus, Minus } from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
+	import CompletedDateInput from '#lib/components/book/CompletedDateInput.svelte';
+	import { readStatusId } from '#lib/stores/finishDate.ts';
+	import { getCurrentInputDate, isCompletedDate } from '#lib/utils/date.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	type EditField = 'narrator' | 'format' | 'genre' | 'status' | 'tags' | 'series' | 'author';
 
@@ -39,6 +43,9 @@
 	let selectedFormatId = $state<number | null>(null);
 	let selectedGenreId = $state<number | null>(null);
 	let selectedStatusId = $state<number | null>(null);
+	// Done asks when the books were finished: one date, or only the year, for all of them
+	let completedDate = $state(getCurrentInputDate());
+	let isDone = $derived(selectedStatusId !== null && selectedStatusId === readStatusId());
 	let selectedTagIds = $state<Set<number>>(new Set());
 	let selectedSeriesId = $state<number | null>(null);
 	let selectedAuthorId = $state<number | null>(null);
@@ -150,6 +157,7 @@
 					}
 					endpoint = '/api/books/bulk/status';
 					payload.statusId = selectedStatusId;
+					if (isDone) payload.completedDate = completedDate.trim();
 					break;
 				case 'tags':
 					if (selectedTagIds.size === 0) {
@@ -225,7 +233,7 @@
 			case 'genre':
 				return true; // Can clear
 			case 'status':
-				return selectedStatusId !== null;
+				return selectedStatusId !== null && (!isDone || isCompletedDate(completedDate.trim()));
 			case 'tags':
 				return selectedTagIds.size > 0;
 			case 'series':
@@ -330,6 +338,19 @@
 						</button>
 					{/each}
 				</div>
+				{#if isDone}
+					<div class="mt-4">
+						<CompletedDateInput
+							id="bulk-edit-completed"
+							bind:value={completedDate}
+							label={t('finishDatePrompt.label')}
+							labelClass="text-sm"
+							labelStyle="color: var(--text-secondary);"
+							class="w-full px-3 py-2 rounded-lg border text-sm"
+							style="background: var(--bg-primary); border-color: var(--border-color); color: var(--text-primary);"
+						/>
+					</div>
+				{/if}
 
 			{:else if activeField === 'tags'}
 				<!-- Mode Toggle -->

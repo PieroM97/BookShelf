@@ -92,7 +92,7 @@ New installs start with these reading statuses (an upgraded library keeps whatev
 | **Done** | Finished |
 | **DNF** | Did Not Finish, with reason, page stopped and percentage |
 
-Moving a book to Current or Done fills in the start or completion date if it is empty, using today's date in the server's timezone. Status and rating can be changed straight from a book card or the book page.
+Moving a book to Current fills in the start date if it is empty, using today's date in the server's timezone. Moving it to Done asks when you finished it: pick the day, or tick **Year only** for just the year (the field starts on today, and *Cancel* leaves the status as it was). *Change Status* on several books asks once for all of them. Status changes that come from a sync or the API still use today when they carry no date. Status and rating can be changed straight from a book card or the book page.
 
 ### Genres, Formats and Tags
 

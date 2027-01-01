@@ -83,6 +83,7 @@ and discover patterns in their reading habits. Think of it as your cozy digital 
 - 6 challenge types: total books, genre-specific, author challenges, format goals, page counts, monthly targets
 - **Reading heatmap** (like GitHub's contribution graph, but for books!)
 - Watch your reading streaks grow
+- **Finish dates you choose** - marking a book Done asks when you finished it, down to the day or just the year
 
 </td>
 <td valign="top">

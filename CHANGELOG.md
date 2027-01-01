@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.74.0] - 2027-01-01
+
+### Added
+- **Asked when you finished** - moving a book to *Done* asks *When did you finish it?* instead of putting in today's date: pick the day, or tick **Year only** and enter just the year. The field starts on today, so a book finished today is one click away; *Cancel* leaves the status as it was. It asks from the book page, the quick edits in the book list, grid and dashboard, and from the book form, the edit page and *Add Book* when *Completed* is left empty.
+- **Several books at once** - *Change Status* shows the same date field when *Done* is picked, one date (or year) for all the selected books. `POST /api/books/bulk/status` takes an optional `completedDate` (`YYYY-MM-DD` or `YYYY`), used only for *Done*.
+
 ## [2.73.0] - 2027-01-01
 
 ### Added

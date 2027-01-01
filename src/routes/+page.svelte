@@ -39,6 +39,7 @@
 	import SeriesCard from '#lib/components/series/SeriesCard.svelte';
 	import { isPrerelease, formatReleaseDate } from '#lib/utils/date.ts';
 	import { toasts } from '#lib/stores/toast.ts';
+	import { finishDateFor } from '#lib/stores/finishDate.ts';
 	import { t, tp, currentLocale } from '#lib/i18n/index.ts';
 
 	let { data } = $props();
@@ -91,11 +92,14 @@
 
 	async function handleQuickEdit(bookId: number, field: string, value: unknown) {
 		const label = field === 'statusId' ? t('dashboard.fieldStatus') : field === 'rating' ? t('dashboard.fieldRating') : field;
+		// Done asks when the book was finished; cancelling leaves the status as it was
+		const finish = field === 'statusId' ? await finishDateFor(value as number | null) : {};
+		if (!finish) return;
 		try {
 			const res = await fetch(`/api/books/${bookId}`, {
 				method: 'PUT',
 				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ [field]: value })
+				body: JSON.stringify({ [field]: value, ...finish })
 			});
 			if (res.ok) {
 				toasts.success(t('dashboard.fieldUpdated', { field: label }));

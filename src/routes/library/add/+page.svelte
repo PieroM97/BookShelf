@@ -8,6 +8,7 @@
 		Calendar, Globe, AlertTriangle, Link, Plus, ScanBarcode
 	} from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
+	import { askFinishDate, readStatusId } from '#lib/stores/finishDate.ts';
 	import MetadataSearchModal from '#lib/components/book/MetadataSearchModal.svelte';
 	import BarcodeScannerModal from '#lib/components/book/BarcodeScannerModal.svelte';
 	import { t } from '#lib/i18n/index.ts';
@@ -656,6 +657,12 @@
 
 	async function handleSubmit() {
 		if (!releaseDateValid || !completedDateValid) return;
+		// Adding a book as Done with Completed empty asks when it was finished
+		if (!selectedExistingBook && statusId && parseInt(statusId) === readStatusId() && !completedDate.trim()) {
+			const finished = await askFinishDate(title.trim() || undefined);
+			if (finished === null) return;
+			completedDate = finished;
+		}
 		console.log('[library/add] handleSubmit called');
 		console.log('[library/add] title:', title);
 		console.log('[library/add] mediaType:', mediaType);

@@ -20,6 +20,7 @@
 	import BulkStatusModal from '#lib/components/bulk/BulkStatusModal.svelte';
 	import BulkDeleteModal from '#lib/components/bulk/BulkDeleteModal.svelte';
 	import { toasts } from '#lib/stores/toast.ts';
+	import { finishDateFor } from '#lib/stores/finishDate.ts';
 	import { selectedBooks, hasSelection, selectedIds } from '#lib/stores/selection.ts';
 	import type { BookWithRelations } from '#lib/server/services/bookService.ts';
 	import type { BookCardData } from '#lib/types/index.ts';
@@ -305,11 +306,14 @@
 
 	async function handleQuickEdit(bookId: number, field: string, value: unknown) {
 		const label = field === 'statusId' ? t('books.fieldStatus') : field === 'rating' ? t('books.fieldRating') : field;
+		// Done asks when the book was finished; cancelling leaves the status as it was
+		const finish = field === 'statusId' ? await finishDateFor(value as number | null) : {};
+		if (!finish) return;
 		try {
 			const res = await fetch(`/api/books/${bookId}`, {
 				method: 'PUT',
 				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ [field]: value })
+				body: JSON.stringify({ [field]: value, ...finish })
 			});
 			if (res.ok) {
 				toasts.success(t('books.fieldUpdated', { field: label }));

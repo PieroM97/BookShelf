@@ -6,6 +6,8 @@
 	import Toast from '#lib/components/ui/Toast.svelte';
 	import WhatsNewModal from '#lib/components/WhatsNewModal.svelte';
 	import BookOpenOverlay from '#lib/components/book/BookOpenOverlay.svelte';
+	import FinishDatePrompt from '#lib/components/book/FinishDatePrompt.svelte';
+	import { finishDateRequest } from '#lib/stores/finishDate.ts';
 	import { toasts } from '#lib/stores/toast.ts';
 	import { page } from '$app/state';
 
@@ -85,3 +87,10 @@
 
 <!-- Opening a book from its cover: the cover lands on the book page, which opens from it -->
 <BookOpenOverlay />
+
+<!-- Moving a book to Done asks when it was finished -->
+{#if $finishDateRequest}
+	{#key $finishDateRequest}
+		<FinishDatePrompt request={$finishDateRequest} />
+	{/key}
+{/if}

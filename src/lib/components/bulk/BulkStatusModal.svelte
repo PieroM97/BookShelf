@@ -2,6 +2,9 @@
 	import { X, CheckCircle } from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import { t, tp } from '#lib/i18n/index.ts';
+	import CompletedDateInput from '#lib/components/book/CompletedDateInput.svelte';
+	import { readStatusId } from '#lib/stores/finishDate.ts';
+	import { getCurrentInputDate, isCompletedDate } from '#lib/utils/date.ts';
 
 	interface StatusItem {
 		id: number;
@@ -23,6 +26,10 @@
 
 	let selectedStatusId = $state<number | null>(null);
 	let loading = $state(false);
+	// Done asks when the books were finished: one date, or only the year, for all of them
+	let completedDate = $state(getCurrentInputDate());
+	let isDone = $derived(selectedStatusId !== null && selectedStatusId === readStatusId());
+	let completedValid = $derived(!isDone || isCompletedDate(completedDate.trim()));
 
 	async function handleSubmit() {
 		if (selectedStatusId === null) {
@@ -37,7 +44,8 @@
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({
 					bookIds,
-					statusId: selectedStatusId
+					statusId: selectedStatusId,
+					...(isDone ? { completedDate: completedDate.trim() } : {})
 				})
 			});
 
@@ -132,6 +140,20 @@
 					</button>
 				{/each}
 			</div>
+
+			{#if isDone}
+				<div class="mt-4">
+					<CompletedDateInput
+						id="bulk-completed"
+						bind:value={completedDate}
+						label={t('finishDatePrompt.label')}
+						labelClass="text-sm"
+						labelStyle="color: var(--text-secondary);"
+						class="w-full px-3 py-2 rounded-lg border text-sm"
+						style="background: var(--bg-primary); border-color: var(--border-color); color: var(--text-primary);"
+					/>
+				</div>
+			{/if}
 		</div>
 
 		<!-- Footer -->
@@ -148,7 +170,7 @@
 				type="button"
 				class="btn-accent px-4 py-2"
 				onclick={handleSubmit}
-				disabled={loading || selectedStatusId === null}
+				disabled={loading || selectedStatusId === null || !completedValid}
 			>
 				{#if loading}
 					{t('bulk.updating')}

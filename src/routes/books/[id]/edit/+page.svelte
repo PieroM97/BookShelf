@@ -27,6 +27,7 @@
 		Headphones
 	} from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
+	import { askFinishDate, readStatusId } from '#lib/stores/finishDate.ts';
 	import { readPastedCover, storePastedCover, isTextEntryTarget, pasteShortcut } from '#lib/utils/coverPaste.ts';
 	import { toInputDate, toReleaseInput, isReleaseDate, toCompletedInput, isCompletedDate, formatDate } from '#lib/utils/date.ts';
 	import ReleaseDateInput from '#lib/components/book/ReleaseDateInput.svelte';
@@ -664,6 +665,13 @@
 
 	async function handleSave() {
 		if (!title.trim() || !releaseDateValid || !completedDateValid) return;
+		// Moving to Done with Completed empty asks when it was finished instead of stamping today
+		const newStatusId = statusId ? parseInt(statusId) : null;
+		if (newStatusId !== null && newStatusId === readStatusId() && newStatusId !== savedSplit.personal.statusId && !completedDate.trim()) {
+			const finished = await askFinishDate(title.trim());
+			if (finished === null) return;
+			completedDate = finished;
+		}
 		saving = true;
 		// The baseline adopts what was sent, so anything typed during the PUT stays dirty
 		const payload = buildPayload();

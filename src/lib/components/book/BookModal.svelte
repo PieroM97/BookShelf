@@ -8,6 +8,7 @@
 	} from '@lucide/svelte';
 	import type { BookWithRelations } from '#lib/server/services/bookService.ts';
 	import { toasts } from '#lib/stores/toast.ts';
+	import { askFinishDate, readStatusId } from '#lib/stores/finishDate.ts';
 	import { toInputDate, toReleaseInput, isReleaseDate, toCompletedInput, isCompletedDate, isPrerelease, formatReleaseDate, formatDate } from '#lib/utils/date.ts';
 	import ReleaseDateInput from './ReleaseDateInput.svelte';
 	import CompletedDateInput from './CompletedDateInput.svelte';
@@ -652,6 +653,13 @@
 
 	async function handleSave() {
 		if (!title.trim() || !releaseDateValid || !completedDateValid) return;
+		// Moving to Done with Completed empty asks when it was finished instead of stamping today
+		const newStatusId = statusId ? parseInt(statusId) : null;
+		if (newStatusId !== null && newStatusId === readStatusId() && newStatusId !== (book?.statusId ?? null) && !completedDate.trim()) {
+			const finished = await askFinishDate(title.trim());
+			if (finished === null) return;
+			completedDate = finished;
+		}
 		saving = true;
 		// onSave can navigate on its own, after saving alone stops covering it
 		form.markSubmitted();

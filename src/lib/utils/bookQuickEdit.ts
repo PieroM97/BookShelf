@@ -1,6 +1,7 @@
 import { invalidateAll } from '$app/navigation';
 import { toasts } from '#lib/stores/toast.ts';
 import { t } from '#lib/i18n/index.ts';
+import { finishDateFor } from '#lib/stores/finishDate.ts';
 import type { BookSeriesEntry } from '#lib/utils/bookSeriesEdit.ts';
 
 /** The book fields the grid overlay and the list rows change in place, with the value each takes */
@@ -29,11 +30,14 @@ const FIELD_LABELS = {
  */
 export const quickEditBook: QuickEditFn = async (bookId, field, value) => {
 	const label = t(FIELD_LABELS[field]);
+	// Done asks when the book was finished; cancelling leaves the status as it was
+	const finish = field === 'statusId' ? await finishDateFor(value as number | null) : {};
+	if (!finish) return;
 	try {
 		const res = await fetch(`/api/books/${bookId}`, {
 			method: 'PUT',
 			headers: { 'Content-Type': 'application/json' },
-			body: JSON.stringify({ [field]: value })
+			body: JSON.stringify({ [field]: value, ...finish })
 		});
 		if (res.ok) {
 			toasts.success(t('books.fieldUpdated', { field: label }));

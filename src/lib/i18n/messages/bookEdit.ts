@@ -226,6 +226,10 @@ export const en = {
 	'completedDateInput.yearPlaceholder': 'YYYY',
 	'completedDateInput.invalid': 'Enter a 4-digit year',
 
+	// Moving a book to Done: when was it finished (a date or only the year)
+	'finishDatePrompt.title': 'When did you finish it?',
+	'finishDatePrompt.label': 'Finished on',
+
 	// Toast after applying metadata
 	'metadataApply.applied': 'Applied {applied} of {selected} fields from {provider}',
 	'metadataApply.coverDownloaded': 'cover downloaded',
@@ -455,6 +459,8 @@ export const it: Record<keyof typeof en, string> = {
 	'completedDateInput.yearOnly': 'Solo anno',
 	'completedDateInput.yearPlaceholder': 'AAAA',
 	'completedDateInput.invalid': 'Inserisci un anno di 4 cifre',
+	'finishDatePrompt.title': 'Quando l\'hai finito?',
+	'finishDatePrompt.label': 'Finito il',
 
 	'metadataApply.applied': 'Campi applicati da {provider}: {applied} su {selected}',
 	'metadataApply.coverDownloaded': 'copertina scaricata',
