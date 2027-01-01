@@ -151,7 +151,6 @@ Optional:
 - `PORT` - Server port (default 3000)
 - `COVERS_PATH`, `EBOOKS_PATH` - Asset directories
 - `SMTP_*` - Email configuration
-- `OPENAI_API_KEY` - AI recommendations
 
 ## Code Style Guidelines
 

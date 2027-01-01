@@ -186,7 +186,7 @@ Yes. Each person has their own library and their own status, rating, notes and p
 
 ### How are "similar books" determined?
 
-Based on shared authors, series and genres. AI recommendations (optional; an admin adds an OpenAI key under **Admin → Settings → AI**) give more suggestions from the Similar Books tab.
+Based on shared authors, series and genres.
 
 ## Listening
 
@@ -340,7 +340,6 @@ BookShelf contacts other servers only for:
 
 - Metadata lookups and covers (when you fetch them), and the Audible series check if an admin schedules it
 - Your Audiobookshelf server, if linked
-- AI recommendations (if an OpenAI key is set)
 - ntfy notifications (if turned on)
 - Checking GitHub for a newer release (once a day)
 

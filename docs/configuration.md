@@ -20,7 +20,7 @@ These are the variables in the compose file and `.env.example`. Everything else 
 | `DISABLE_WHATS_NEW` | No | - | Set to `true` to never show admins the "What's New" popup after an update |
 
 !!! note "Configured in the app, not here"
-    The OpenAI key for AI recommendations goes in **Admin → Settings → AI**. Audiobookshelf is set up in **Admin → Settings → Integrations** (the old `ABS_URL` variable is no longer used). Single sign-on providers are set up in **Admin → Settings → SSO**.
+    Audiobookshelf is set up in **Admin → Settings → Integrations** (the old `ABS_URL` variable is no longer used). Single sign-on providers are set up in **Admin → Settings → SSO**.
 
 ### Finding Your UID/GID
 

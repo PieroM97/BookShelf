@@ -1,7 +1,7 @@
 <script lang="ts">
 	import {
 		Settings, FolderOpen, BookOpen, Monitor, Rss, Upload, Save, Check,
-		AlertCircle, Loader2, Database, Sparkles, Eye, EyeOff, FileText,
+		AlertCircle, Loader2, Database, Eye, EyeOff, FileText,
 		HelpCircle, UserPlus, KeyRound, Users, Shield, Mail, Send, Bell, Hash, Plug, Headphones, RefreshCw, Search
 	} from 'lucide-svelte';
 	import AbsLinkModal from '#lib/components/audiobook/AbsLinkModal.svelte';
@@ -30,7 +30,7 @@
 	let { data } = $props();
 
 	// Tab state
-	type TabId = 'general' | 'storage' | 'metadata' | 'opds' | 'import' | 'registration' | 'email' | 'oidc' | 'ai' | 'ui' | 'notifications' | 'integrations';
+	type TabId = 'general' | 'storage' | 'metadata' | 'opds' | 'import' | 'registration' | 'email' | 'oidc' | 'ui' | 'notifications' | 'integrations';
 	let activeTab = $state<TabId>('general');
 
 	// Tab definitions
@@ -43,7 +43,6 @@
 		{ id: 'registration', label: 'Users', icon: UserPlus, description: 'User registration' },
 		{ id: 'email', label: 'Email', icon: Mail, description: 'SMTP email settings' },
 		{ id: 'oidc', label: 'SSO', icon: KeyRound, description: 'OIDC/SSO providers' },
-		{ id: 'ai', label: 'AI', icon: Sparkles, description: 'AI recommendations' },
 		{ id: 'notifications', label: 'Notifications', icon: Bell, description: 'ntfy push notifications' },
 		{ id: 'integrations', label: 'Integrations', icon: Plug, description: 'Audiobookshelf and other services' },
 		{ id: 'ui', label: 'UI', icon: Monitor, description: 'User interface settings' }
@@ -54,16 +53,6 @@
 	let isSaving = $state(false);
 	let saveSuccess = $state(false);
 	let saveError = $state('');
-
-	// AI settings state
-	let aiEnabled = $state(data.aiSettings.enabled);
-	let aiApiKey = $state(data.aiSettings.apiKey || '');
-	let aiModel = $state(data.aiSettings.model);
-	let showApiKey = $state(false);
-	let testingConnection = $state(false);
-	let testResult = $state<{ success: boolean; message: string } | null>(null);
-	let savingAI = $state(false);
-	let aiSaveSuccess = $state(false);
 
 	// Pattern preview state
 	let placeholders = $state<Placeholder[]>([]);
@@ -412,62 +401,6 @@
 		};
 	}
 
-	async function testAIConnection() {
-		if (!aiApiKey.trim()) {
-			testResult = { success: false, message: 'Please enter an API key' };
-			return;
-		}
-
-		testingConnection = true;
-		testResult = null;
-
-		try {
-			const res = await fetch('/api/recommendations/ai/settings', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ apiKey: aiApiKey })
-			});
-
-			const result = await res.json();
-			testResult = {
-				success: result.success,
-				message: result.success ? 'Connection successful!' : result.error || 'Connection failed'
-			};
-		} catch {
-			testResult = { success: false, message: 'Failed to test connection' };
-		} finally {
-			testingConnection = false;
-		}
-	}
-
-	async function saveAISettings() {
-		savingAI = true;
-		aiSaveSuccess = false;
-
-		try {
-			const res = await fetch('/api/recommendations/ai/settings', {
-				method: 'PUT',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
-					enabled: aiEnabled,
-					apiKey: aiApiKey,
-					model: aiModel
-				})
-			});
-
-			if (!res.ok) {
-				throw new Error('Failed to save');
-			}
-
-			aiSaveSuccess = true;
-			setTimeout(() => aiSaveSuccess = false, 3000);
-		} catch {
-			saveError = 'Failed to save AI settings';
-		} finally {
-			savingAI = false;
-		}
-	}
-
 	async function sendTestEmail() {
 		if (!testEmailAddress.trim()) {
 			emailTestResult = { success: false, message: 'Please enter an email address' };
@@ -654,13 +587,13 @@
 			<button
 				class="flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors"
 				style="background: var(--accent); color: white;"
-				onclick={activeTab === 'ai' ? saveAISettings : saveSettings}
-				disabled={isSaving || savingAI}
+				onclick={saveSettings}
+				disabled={isSaving}
 			>
-				{#if isSaving || savingAI}
+				{#if isSaving}
 					<Loader2 class="w-4 h-4 animate-spin" />
 					Saving...
-				{:else if saveSuccess || aiSaveSuccess}
+				{:else if saveSuccess}
 					<Check class="w-4 h-4" />
 					Saved!
 				{:else}
@@ -1576,115 +1509,6 @@
 					from the linked book; existing Audiobookshelf values are never changed, and listening status is never written to Audiobookshelf.
 					Save your changes before using Sync Now.
 				</p>
-			</div>
-
-		{:else if activeTab === 'ai'}
-			<!-- AI Settings Tab -->
-			<div class="rounded-xl overflow-hidden" style="background: var(--bg-secondary);">
-				<div class="p-4 border-b flex items-center gap-3" style="border-color: var(--border-color);">
-					<div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background: linear-gradient(135deg, #4f46e5, #7c3aed);">
-						<Sparkles class="w-5 h-5 text-white" />
-					</div>
-					<div>
-						<h2 class="text-lg font-semibold" style="color: var(--text-primary);">AI Recommendations</h2>
-						<p class="text-sm" style="color: var(--text-muted);">Configure OpenAI-powered book suggestions</p>
-					</div>
-				</div>
-
-				<div class="divide-y" style="border-color: var(--border-color);">
-					<!-- Enable Toggle -->
-					<div class="p-4 flex items-start gap-4">
-						<div class="flex-1">
-							<label class="font-medium" style="color: var(--text-primary);">Enable AI Recommendations</label>
-							<p class="text-sm mt-0.5" style="color: var(--text-muted);">Get personalized book recommendations powered by ChatGPT</p>
-						</div>
-						<div class="w-72">
-							<button
-								type="button"
-								class="toggle-switch {aiEnabled ? 'active' : ''}"
-								onclick={() => aiEnabled = !aiEnabled}
-								disabled={!data.isAdmin}
-								role="switch"
-								aria-checked={aiEnabled}
-							>
-								<span class="toggle-knob"></span>
-							</button>
-						</div>
-					</div>
-
-					<!-- API Key -->
-					<div class="p-4 flex items-start gap-4">
-						<div class="flex-1">
-							<label for="ai-api-key" class="font-medium" style="color: var(--text-primary);">OpenAI API Key</label>
-							<p class="text-sm mt-0.5" style="color: var(--text-muted);">
-								Get your API key from <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener" class="underline" style="color: var(--accent);">platform.openai.com</a>
-							</p>
-						</div>
-						<div class="w-72">
-							<div class="relative">
-								<input
-									type={showApiKey ? 'text' : 'password'}
-									id="ai-api-key"
-									bind:value={aiApiKey}
-									disabled={!data.isAdmin}
-									placeholder="sk-..."
-									class="w-full px-3 py-2 pr-20 rounded-lg text-sm font-mono"
-									style="background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color);"
-								/>
-								<div class="absolute right-2 top-1/2 -translate-y-1/2 flex gap-1">
-									<button type="button" class="p-1.5 rounded hover:bg-black/10" onclick={() => showApiKey = !showApiKey}>
-										{#if showApiKey}
-											<EyeOff class="w-4 h-4" style="color: var(--text-muted);" />
-										{:else}
-											<Eye class="w-4 h-4" style="color: var(--text-muted);" />
-										{/if}
-									</button>
-								</div>
-							</div>
-							<button
-								type="button"
-								class="mt-2 text-sm px-3 py-1 rounded"
-								style="background: var(--bg-tertiary); color: var(--text-secondary);"
-								onclick={testAIConnection}
-								disabled={testingConnection || !data.isAdmin}
-							>
-								{#if testingConnection}
-									<Loader2 class="w-3 h-3 inline animate-spin mr-1" />
-									Testing...
-								{:else}
-									Test Connection
-								{/if}
-							</button>
-							{#if testResult}
-								<p class="mt-2 text-sm" style="color: {testResult.success ? '#22c55e' : '#ef4444'};">
-									{testResult.message}
-								</p>
-							{/if}
-						</div>
-					</div>
-
-					<!-- Model Selection -->
-					<div class="p-4 flex items-start gap-4">
-						<div class="flex-1">
-							<label for="ai-model" class="font-medium" style="color: var(--text-primary);">AI Model</label>
-							<p class="text-sm mt-0.5" style="color: var(--text-muted);">Choose the OpenAI model for recommendations</p>
-						</div>
-						<div class="w-72">
-							<select
-								id="ai-model"
-								bind:value={aiModel}
-								disabled={!data.isAdmin}
-								class="w-full px-3 py-2 rounded-lg text-sm"
-								style="background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color);"
-							>
-								<option value="gpt-4o-mini">GPT-4o Mini (Fastest, Cheapest)</option>
-								<option value="gpt-4o">GPT-4o (Best Quality)</option>
-								<option value="gpt-4-turbo">GPT-4 Turbo (High Quality)</option>
-								<option value="gpt-3.5-turbo">GPT-3.5 Turbo (Legacy)</option>
-							</select>
-						</div>
-					</div>
-				</div>
 			</div>
 
 		{:else}
