@@ -16,6 +16,7 @@ import { bypassNeedsRepair } from '#lib/server/services/localLoginService.ts';
 import { logSecretBoxStatusAtBoot } from '#lib/server/services/absConnectionService.ts';
 import { isCrossSiteRequest, trustedOriginsFromEnv } from '#lib/server/utils/originCheck.ts';
 import { rememberClientAddress, resolveClientAddress } from '#lib/server/middleware/rateLimiter.ts';
+import { FALLBACK_CSP, WIDGET_CSP, addSources, nonceOf, snippetOrigins, withNonce } from '#lib/server/utils/csp.ts';
 
 const log = createLogger('hooks');
 
@@ -69,15 +70,23 @@ const securityHeaders: Record<string, string> = {
 	'X-Content-Type-Options': 'nosniff',
 	'Referrer-Policy': 'strict-origin-when-cross-origin',
 	'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
-	// Defence in depth: no plugins, no <base> to redirect relative URLs, no inline on*="" handlers
-	// (Svelte never writes them, so only injected markup, such as an EPUB's, would), and framing
-	// only by BookShelf itself. Scripts and styles are not restricted further: the theme script in
-	// app.html, inline styles and the reader libraries would need nonces or hashes first.
-	'Content-Security-Policy': "base-uri 'self'; object-src 'none'; script-src-attr 'none'; frame-ancestors 'self'"
+	// Pages keep SvelteKit's stricter per-request policy (kit.csp); this covers everything else
+	'Content-Security-Policy': FALLBACK_CSP
 };
 
-// Widget embeds are framed by other sites and their cover fallback uses onerror
-const WIDGET_CSP = "base-uri 'self'; object-src 'none'";
+// Where the analytics snippet loads from and reports to: pages let it connect there
+const UMAMI_ORIGINS = UMAMI_SNIPPET ? snippetOrigins(UMAMI_SNIPPET) : [];
+
+/**
+ * The policy a response leaves with: widget embeds are framed by other sites (and their cover
+ * fallback uses onerror); pages keep SvelteKit's nonce policy, opened to the analytics origins;
+ * anything else gets the fallback.
+ */
+function pageCsp(isWidgetEmbed: boolean, fromSvelteKit: string | null): string {
+	if (isWidgetEmbed) return WIDGET_CSP;
+	if (fromSvelteKit) return addSources(fromSvelteKit, 'connect-src', UMAMI_ORIGINS);
+	return FALLBACK_CSP;
+}
 
 // Add HSTS only in production (requires HTTPS)
 if (!dev) {
@@ -295,9 +304,15 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	// Log request with timing
 	const start = Date.now();
+	// The snippet runs under the page's policy: it takes the nonce SvelteKit gave its own scripts
+	let pageNonce: string | null = null;
 	const response = await resolve(event, UMAMI_SNIPPET ? {
-		transformPageChunk: ({ html, done }) =>
-			(done && html.includes('</body>') ? html.replace('</body>', `${UMAMI_SNIPPET}</body>`) : html)
+		transformPageChunk: ({ html, done }) => {
+			pageNonce ??= nonceOf(html);
+			return done && html.includes('</body>')
+				? html.replace('</body>', `${withNonce(UMAMI_SNIPPET, pageNonce)}</body>`)
+				: html;
+		}
 	} : undefined);
 	const duration = Date.now() - start;
 
@@ -310,9 +325,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const responseWithHeaders = new Response(response.body, response);
 	for (const [header, value] of Object.entries(securityHeaders)) {
 		if (isWidgetEmbed && (header === 'X-Frame-Options' || header === 'Referrer-Policy')) continue;
-		// Widgets are framed by other sites and their cover fallback uses onerror
-		if (isWidgetEmbed && header === 'Content-Security-Policy') {
-			responseWithHeaders.headers.set(header, WIDGET_CSP);
+		if (header === 'Content-Security-Policy') {
+			responseWithHeaders.headers.set(header, pageCsp(isWidgetEmbed, response.headers.get(header)));
 			continue;
 		}
 		responseWithHeaders.headers.set(header, value);

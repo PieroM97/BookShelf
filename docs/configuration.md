@@ -19,6 +19,7 @@ These are the variables in the compose file and `.env.example`. Everything else 
 | `COVERS_PATH` / `EBOOKS_PATH` | No | ./data/covers, ./data/ebooks | Cover and ebook folders for a manual install (the Docker image uses the volume paths below) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | No | - | Email for password resets and verification. You can set these in **Admin → Settings → Email** instead; when they are set here, the environment wins |
 | `DISABLE_WHATS_NEW` | No | - | Set to `true` to never show admins the "What's New" popup after an update |
+| `UMAMI_SNIPPET` | No | - | An analytics script tag, e.g. `<script defer src="https://cloud.umami.is/script.js" data-website-id="…"></script>`, added to every page. It gets the page's script nonce, and the addresses in its `src` and `data-host-url` may receive its data. Leave unset for no analytics |
 
 !!! note "Configured in the app, not here"
     Audiobookshelf is set up in **Admin → Settings → Integrations** (the old `ABS_URL` variable is no longer used). Single sign-on providers are set up in **Admin → Settings → SSO**.
@@ -48,6 +49,8 @@ Audiobooks are not stored by BookShelf. They live in [Audiobookshelf](listening.
 ## Reverse Proxy & HTTPS
 
 Put BookShelf behind a reverse proxy for HTTPS, then set `ORIGIN` to the https address. With an `https://` origin, session cookies are marked secure; with `http://` (for example a LAN IP) they are not, so plain-HTTP access on your home network still works.
+
+Pages are sent with a Content-Security-Policy: scripts run only from BookShelf itself (or the analytics snippet above), and pages can only be framed by BookShelf. A proxy that injects its own scripts into pages (some "optimisers" and login portals do) will see them blocked.
 
 Sign-in limits count failed attempts per visitor address. A proxy on the same machine or network (a private or loopback address) is recognised by itself: BookShelf takes the visitor's address from the last `X-Forwarded-For` entry, the one your proxy adds. `X-Forwarded-For` sent by anyone else is ignored. If your proxy reaches BookShelf from a public address, or sits behind another proxy, set the adapter's `ADDRESS_HEADER=X-Forwarded-For` and `XFF_DEPTH` (the number of proxies) instead.
 

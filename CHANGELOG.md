@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.50.1] - 2027-01-01
+
+### Security
+- Pages are sent with a strict Content-Security-Policy: scripts run only from BookShelf itself or with that request's nonce, and the one inline handler allowed is the one Svelte puts on server-rendered images. Injected markup, such as an EPUB's `onclick`, can't run script. API answers and files keep the previous baseline policy, and embeddable widgets keep theirs.
+- The optional `UMAMI_SNIPPET` analytics tag gets the page's nonce, and the addresses it loads from or reports to are allowed to receive its data. It is now documented in `docs/configuration.md`.
+
 ## [2.50.0] - 2027-01-01
 
 ### Added
