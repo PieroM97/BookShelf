@@ -401,7 +401,7 @@ export const APP_CONFIG = {
   version: __APP_VERSION__,
   copyright: {
     owner: 'Pomme',
-    year: 2026
+    year: 2027
   },
   get versionString() { return `v${this.version}`; },
   get copyrightString() { return `${this.copyright.year} ${this.copyright.owner}`; }

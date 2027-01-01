@@ -10,7 +10,7 @@ export const APP_CONFIG = {
 	version: __APP_VERSION__,
 	copyright: {
 		owner: 'Pomme',
-		year: 2026
+		year: 2027
 	},
 	links: {
 		github: 'https://github.com/iamernie/BookShelf',

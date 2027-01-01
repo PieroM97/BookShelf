@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.48.1] - 2027-01-01
+
+### Changed
+- The copyright line under the sidebar and on the sign-in pages now reads "© 2027 Pomme".
+
 ## [2.48.0] - 2027-01-01
 
 ### Added
