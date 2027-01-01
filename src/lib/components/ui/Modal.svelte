@@ -41,15 +41,16 @@
 		transition:fade={{ duration: 150 }}
 		onmousedown={(e) => { pressStartedOnBackdrop = e.target === e.currentTarget; }}
 		onclick={(e) => { if (e.target === e.currentTarget && pressStartedOnBackdrop) onClose(); }}
-		role="dialog"
-		aria-modal="true"
+		role="presentation"
 	>
 		<div
 			class="rounded-xl shadow-2xl w-full {sizeClasses[size]} max-h-[90vh] flex flex-col"
 			style="background-color: var(--bg-secondary);"
 			transition:scale={{ duration: 150, start: 0.95 }}
-			onclick={(e) => e.stopPropagation()}
-			role="document"
+			role="dialog"
+			aria-modal="true"
+			aria-label={title || undefined}
+			tabindex="-1"
 		>
 			{#if title}
 				<div class="flex items-center justify-between px-6 py-4 border-b" style="border-color: var(--border-color);">

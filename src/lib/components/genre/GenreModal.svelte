@@ -213,7 +213,7 @@
 			</div>
 
 			<div>
-				<label class="label">Color</label>
+				<span class="label">Color</span>
 				<div class="flex flex-wrap gap-2">
 					<button
 						type="button"
@@ -243,7 +243,7 @@
 						id="icon"
 						type="text"
 						bind:value={icon}
-						placeholder="e.g., fas fa-book"
+						placeholder="e.g., book-open"
 						class="input"
 					/>
 				</div>

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { fade, scale } from 'svelte/transition';
 	import { X, GripVertical, Sparkles } from 'lucide-svelte';
+	import { pushLayer } from '#lib/utils/layers.ts';
 	import type { DashboardConfig, DashboardSection, DashboardSectionId } from '#lib/server/services/userPreferencesService.ts';
 
 	interface Props {
@@ -144,23 +145,28 @@
 	function getSmartSection(): DashboardSection | undefined {
 		return sections.find(s => s.id === 'smart-collection');
 	}
+
+	// Escape closes the modal (topmost layer only)
+	$effect(() => {
+		if (open) return pushLayer(() => onClose());
+	});
 </script>
 
 {#if open}
 	<div
 		class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
 		transition:fade={{ duration: 150 }}
-		onclick={onClose}
-		role="dialog"
-		aria-modal="true"
-		tabindex="-1"
+		onclick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+		role="presentation"
 	>
 		<div
 			class="rounded-xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col"
 			style="background-color: var(--bg-secondary);"
 			transition:scale={{ duration: 150, start: 0.95 }}
-			onclick={(e) => e.stopPropagation()}
-			role="document"
+			role="dialog"
+			aria-modal="true"
+			aria-label="Dashboard Settings"
+			tabindex="-1"
 		>
 			<!-- Header -->
 			<div class="flex items-center justify-between px-6 py-4 border-b" style="border-color: var(--border-color);">

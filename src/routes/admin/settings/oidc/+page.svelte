@@ -574,9 +574,9 @@
 				<!-- Presets -->
 				{#if isNew}
 					<div>
-						<label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
+						<span class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
 							Quick Setup (Optional)
-						</label>
+						</span>
 						<div class="flex flex-wrap gap-2">
 							{#each Object.entries(presets) as [key, preset]}
 								<button

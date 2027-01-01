@@ -47,6 +47,7 @@
 		onClose: () => void;
 		onSave: () => void;
 	} = $props();
+	const uid = $props.id();
 
 	let name = $state(shelf?.name || '');
 	let description = $state(shelf?.description || '');
@@ -194,10 +195,10 @@
 				<!-- Basic Info -->
 				<div class="space-y-4">
 					<div>
-						<label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">
+						<label for="{uid}-name" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">
 							Name
 						</label>
-						<input
+						<input id="{uid}-name"
 							type="text"
 							class="input-field w-full"
 							placeholder="My Shelf"
@@ -206,10 +207,10 @@
 					</div>
 
 					<div>
-						<label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">
+						<label for="{uid}-desc" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">
 							Description
 						</label>
-						<textarea
+						<textarea id="{uid}-desc"
 							class="input-field w-full"
 							rows="2"
 							placeholder="Optional description..."
@@ -218,15 +219,16 @@
 					</div>
 
 					<div>
-						<label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">
+						<span class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">
 							Color
-						</label>
+						</span>
 						<div class="flex gap-2">
 							{#each ICON_COLORS as color}
 								<button
 									type="button"
 									class="w-8 h-8 rounded-lg border-2 transition-transform hover:scale-110"
 									style="background-color: {color}; border-color: {iconColor === color ? 'white' : 'transparent'};"
+									aria-label={color}
 									onclick={() => iconColor = color}
 								></button>
 							{/each}
@@ -237,9 +239,9 @@
 				<!-- Filter Rules -->
 				<div>
 					<div class="flex items-center justify-between mb-2">
-						<label class="text-sm font-medium" style="color: var(--text-secondary);">
+						<span class="text-sm font-medium" style="color: var(--text-secondary);">
 							Filter Rules
-						</label>
+						</span>
 						<div class="flex items-center gap-2 text-sm" style="color: var(--text-muted);">
 							<BookOpen class="w-4 h-4" />
 							{#if previewLoading}
@@ -264,20 +266,20 @@
 				<!-- Sort Options -->
 				<div class="grid grid-cols-2 gap-4">
 					<div>
-						<label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">
+						<label for="{uid}-sort" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">
 							Sort By
 						</label>
-						<select class="input-field w-full" bind:value={sortField}>
+						<select id="{uid}-sort" class="input-field w-full" bind:value={sortField}>
 							{#each SORT_FIELDS as field}
 								<option value={field.value}>{field.label}</option>
 							{/each}
 						</select>
 					</div>
 					<div>
-						<label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">
+						<label for="{uid}-order" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">
 							Order
 						</label>
-						<select class="input-field w-full" bind:value={sortOrder}>
+						<select id="{uid}-order" class="input-field w-full" bind:value={sortOrder}>
 							<option value="asc">Ascending</option>
 							<option value="desc">Descending</option>
 						</select>

@@ -139,21 +139,6 @@
 		}
 	}
 
-	// Map simple icon names to Font Awesome classes
-	function getTagIconClass(icon: string | null): string {
-		if (!icon) return 'fas fa-tag';
-		if (icon.startsWith('fas ') || icon.startsWith('far ') || icon.startsWith('fab ')) {
-			return icon;
-		}
-		const iconMap: Record<string, string> = {
-			heart: 'fas fa-heart',
-			star: 'fas fa-star',
-			tag: 'fas fa-tag',
-			bookmark: 'fas fa-bookmark'
-		};
-		return iconMap[icon] || 'fas fa-tag';
-	}
-
 	// Get first 4 tags for display (to show more tags without cluttering)
 	let displayTags = $derived((book.tags || []).slice(0, 4));
 
@@ -208,8 +193,7 @@
 
 <div
 	data-book-card={book.id}
-	class="card group cursor-pointer hover:shadow-lg transition-all duration-200 max-w-[180px]"
-	style="{selected ? 'ring: 2px solid var(--accent);' : ''}"
+	class="card group cursor-pointer hover:shadow-lg transition-all duration-200 max-w-[180px] {selected ? 'ring-2 ring-[color:var(--accent)]' : ''}"
 	onclick={handleClick}
 	onkeydown={handleKeydown}
 	onmouseenter={() => isHovered = true}
@@ -438,7 +422,7 @@
 						title={tag.name}
 						onclick={(e) => e.stopPropagation()}
 					>
-						<DynamicIcon icon={getTagIconClass(tag.icon)} size={8} />
+						<DynamicIcon icon={tag.icon} fallback="tag" size={8} />
 						{tag.name}
 					</a>
 				{/each}

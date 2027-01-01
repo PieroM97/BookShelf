@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import Modal from '#lib/components/ui/Modal.svelte';
 	import { guardedClose, trackDirty } from '#lib/utils/unsavedChanges.ts';
-	import { Library, BookOpen, Edit2, Trash2, Star, TrendingUp, AlertTriangle } from 'lucide-svelte';
+	import { Library, BookOpen, Edit2, Trash2, Star, TrendingUp, AlertTriangle, CircleCheck } from 'lucide-svelte';
 	import type { Series } from '#lib/server/db/schema.ts';
 	import type { SeriesStats } from '#lib/server/services/seriesService.ts';
 
@@ -101,7 +101,7 @@
 					<div class="stat-card">
 						<div class="stat-value {stats.unreadBooks === 0 ? 'complete' : ''}">
 							{#if stats.unreadBooks === 0}
-								<i class="fas fa-check-circle"></i>
+								<CircleCheck class="inline-block w-5 h-5" role="img" aria-label="All read" />
 							{:else}
 								{stats.unreadBooks}
 							{/if}
@@ -473,7 +473,7 @@
 	.form-input:focus {
 		outline: none;
 		border-color: var(--accent);
-		box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.2);
+		box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 20%, transparent);
 	}
 
 	.form-buttons {

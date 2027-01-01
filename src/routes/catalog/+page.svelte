@@ -682,10 +682,12 @@
 	</div>
 </div>
 
+<svelte:window onkeydown={(e) => { if (e.key === 'Escape') { showDeleteConfirm = false; showMergeConfirm = false; } }} />
+
 <!-- Delete Confirmation Modal -->
 {#if showDeleteConfirm}
-	<div class="modal-backdrop" onclick={() => showDeleteConfirm = false}>
-		<div class="modal-content" onclick={(e) => e.stopPropagation()}>
+	<div class="modal-backdrop" role="presentation" onclick={(e) => { if (e.target === e.currentTarget) showDeleteConfirm = false; }}>
+		<div class="modal-content" role="dialog" aria-modal="true" aria-label="Confirm delete">
 			<h3 class="text-lg font-semibold mb-4" style="color: var(--text-primary);">
 				Delete {selectedIds.size} {getEntityLabel(selectedIds.size !== 1)}?
 			</h3>
@@ -706,8 +708,8 @@
 
 <!-- Merge Confirmation Modal -->
 {#if showMergeConfirm}
-	<div class="modal-backdrop" onclick={() => showMergeConfirm = false}>
-		<div class="modal-content" onclick={(e) => e.stopPropagation()}>
+	<div class="modal-backdrop" role="presentation" onclick={(e) => { if (e.target === e.currentTarget) showMergeConfirm = false; }}>
+		<div class="modal-content" role="dialog" aria-modal="true" aria-label="Confirm merge">
 			<h3 class="text-lg font-semibold mb-4" style="color: var(--text-primary);">
 				Merge {selectedIds.size} {getEntityLabel(selectedIds.size !== 1)}?
 			</h3>

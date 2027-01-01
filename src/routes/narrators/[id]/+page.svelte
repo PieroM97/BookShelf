@@ -204,7 +204,7 @@
 					{/if}
 					{#if data.narrator.wikipediaUrl}
 						<a href={externalLink(data.narrator.wikipediaUrl)} target="_blank" rel="noopener noreferrer" class="narrator-link">
-							<DynamicIcon icon="fab fa-wikipedia-w" size={12} />
+							<span class="font-serif font-bold leading-none" style="font-size: 12px;" aria-hidden="true">W</span>
 							Wikipedia
 							<ExternalLink class="w-3 h-3" />
 						</a>
@@ -565,12 +565,12 @@
 		text-decoration: none;
 		padding: 0.2rem 0.4rem;
 		border-radius: 0.25rem;
-		background-color: rgba(var(--accent-rgb), 0.1);
+		background-color: color-mix(in srgb, var(--accent) 10%, transparent);
 		transition: background-color 0.2s;
 	}
 
 	.narrator-link:hover {
-		background-color: rgba(var(--accent-rgb), 0.2);
+		background-color: color-mix(in srgb, var(--accent) 20%, transparent);
 	}
 
 	.header-actions {
@@ -778,7 +778,7 @@
 
 	.edit-textarea:focus {
 		outline: none;
-		box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.15);
+		box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 15%, transparent);
 	}
 
 	.edit-textarea::placeholder {

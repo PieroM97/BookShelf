@@ -1170,7 +1170,7 @@
 
 					<!-- Authors with roles -->
 					<div>
-						<label class="block text-sm font-medium mb-1" style="color: var(--text-primary);">Authors</label>
+						<span class="block text-sm font-medium mb-1" style="color: var(--text-primary);">Authors</span>
 						{#if selectedAuthors.length > 0}
 							<div class="space-y-2 mb-2">
 								{#each selectedAuthors as author, index}
@@ -1254,7 +1254,7 @@
 
 					<!-- Series with book numbers -->
 					<div>
-						<label class="block text-sm font-medium mb-1" style="color: var(--text-primary);">Series</label>
+						<span class="block text-sm font-medium mb-1" style="color: var(--text-primary);">Series</span>
 						{#if selectedSeries.length > 0}
 							<div class="space-y-2 mb-2">
 								{#each selectedSeries as s, index}
@@ -1348,7 +1348,7 @@
 
 					<!-- Narrator -->
 					<div>
-						<label class="block text-sm font-medium mb-1" style="color: var(--text-primary);">Narrator</label>
+						<span class="block text-sm font-medium mb-1" style="color: var(--text-primary);">Narrator</span>
 						{#if selectedNarrator}
 							<div class="flex items-center gap-2 p-2 rounded-lg" style="background: var(--bg-tertiary);">
 								<span class="flex-1 text-sm font-medium" style="color: var(--text-primary);">{selectedNarrator.name}</span>
@@ -1428,7 +1428,7 @@
 				<div class="space-y-4">
 					<!-- Cover preview -->
 					<div>
-						<label class="block text-sm font-medium mb-1" style="color: var(--text-primary);">Cover</label>
+						<label for="add-cover-url" class="block text-sm font-medium mb-1" style="color: var(--text-primary);">Cover</label>
 						<div class="rounded-lg overflow-hidden mb-2" style="background: var(--bg-tertiary); aspect-ratio: 2/3;">
 							{#if coverUrl}
 								<img
@@ -1444,6 +1444,7 @@
 							{/if}
 						</div>
 						<input
+							id="add-cover-url"
 							type="url"
 							bind:value={coverUrl}
 							placeholder="Cover image URL..."
@@ -1526,7 +1527,7 @@
 					<!-- Tags -->
 					{#if data.options.tags.length > 0}
 						<div>
-							<label class="block text-sm font-medium mb-1" style="color: var(--text-primary);">Tags</label>
+							<span class="block text-sm font-medium mb-1" style="color: var(--text-primary);">Tags</span>
 							<div class="flex flex-wrap gap-1">
 								{#each data.options.tags as tag}
 									<button
@@ -1562,24 +1563,24 @@
 						<h4 class="text-sm font-medium mb-2" style="color: var(--text-primary);">Identifiers</h4>
 						<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
 							<div>
-								<label class="block text-xs mb-1" style="color: var(--text-muted);">ISBN-13</label>
-								<input type="text" bind:value={isbn13} class="w-full px-3 py-2 rounded-lg border text-sm" style="background: var(--bg-primary); border-color: var(--border-color); color: var(--text-primary);" />
+								<label for="add-isbn-13" class="block text-xs mb-1" style="color: var(--text-muted);">ISBN-13</label>
+								<input id="add-isbn-13" type="text" bind:value={isbn13} class="w-full px-3 py-2 rounded-lg border text-sm" style="background: var(--bg-primary); border-color: var(--border-color); color: var(--text-primary);" />
 							</div>
 							<div>
-								<label class="block text-xs mb-1" style="color: var(--text-muted);">ISBN-10</label>
-								<input type="text" bind:value={isbn10} class="w-full px-3 py-2 rounded-lg border text-sm" style="background: var(--bg-primary); border-color: var(--border-color); color: var(--text-primary);" />
+								<label for="add-isbn-10" class="block text-xs mb-1" style="color: var(--text-muted);">ISBN-10</label>
+								<input id="add-isbn-10" type="text" bind:value={isbn10} class="w-full px-3 py-2 rounded-lg border text-sm" style="background: var(--bg-primary); border-color: var(--border-color); color: var(--text-primary);" />
 							</div>
 							<div>
-								<label class="block text-xs mb-1" style="color: var(--text-muted);">ASIN</label>
-								<input type="text" bind:value={asin} class="w-full px-3 py-2 rounded-lg border text-sm" style="background: var(--bg-primary); border-color: var(--border-color); color: var(--text-primary);" />
+								<label for="add-asin" class="block text-xs mb-1" style="color: var(--text-muted);">ASIN</label>
+								<input id="add-asin" type="text" bind:value={asin} class="w-full px-3 py-2 rounded-lg border text-sm" style="background: var(--bg-primary); border-color: var(--border-color); color: var(--text-primary);" />
 							</div>
 							<div>
-								<label class="block text-xs mb-1" style="color: var(--text-muted);">Goodreads ID</label>
-								<input type="text" bind:value={goodreadsId} class="w-full px-3 py-2 rounded-lg border text-sm" style="background: var(--bg-primary); border-color: var(--border-color); color: var(--text-primary);" />
+								<label for="add-goodreads-id" class="block text-xs mb-1" style="color: var(--text-muted);">Goodreads ID</label>
+								<input id="add-goodreads-id" type="text" bind:value={goodreadsId} class="w-full px-3 py-2 rounded-lg border text-sm" style="background: var(--bg-primary); border-color: var(--border-color); color: var(--text-primary);" />
 							</div>
 							<div>
-								<label class="block text-xs mb-1" style="color: var(--text-muted);">Google Books ID</label>
-								<input type="text" bind:value={googleBooksId} class="w-full px-3 py-2 rounded-lg border text-sm" style="background: var(--bg-primary); border-color: var(--border-color); color: var(--text-primary);" />
+								<label for="add-google-books-id" class="block text-xs mb-1" style="color: var(--text-muted);">Google Books ID</label>
+								<input id="add-google-books-id" type="text" bind:value={googleBooksId} class="w-full px-3 py-2 rounded-lg border text-sm" style="background: var(--bg-primary); border-color: var(--border-color); color: var(--text-primary);" />
 							</div>
 						</div>
 					</div>
@@ -1589,20 +1590,20 @@
 						<h4 class="text-sm font-medium mb-2" style="color: var(--text-primary);">Publication</h4>
 						<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
 							<div>
-								<label class="block text-xs mb-1" style="color: var(--text-muted);">Publisher</label>
-								<input type="text" bind:value={publisher} class="w-full px-3 py-2 rounded-lg border text-sm" style="background: var(--bg-primary); border-color: var(--border-color); color: var(--text-primary);" />
+								<label for="add-publisher" class="block text-xs mb-1" style="color: var(--text-muted);">Publisher</label>
+								<input id="add-publisher" type="text" bind:value={publisher} class="w-full px-3 py-2 rounded-lg border text-sm" style="background: var(--bg-primary); border-color: var(--border-color); color: var(--text-primary);" />
 							</div>
 							<div>
-								<label class="block text-xs mb-1" style="color: var(--text-muted);">Year</label>
-								<input type="number" min="1000" max="2100" bind:value={publishYear} class="w-full px-3 py-2 rounded-lg border text-sm" style="background: var(--bg-primary); border-color: var(--border-color); color: var(--text-primary);" />
+								<label for="add-year" class="block text-xs mb-1" style="color: var(--text-muted);">Year</label>
+								<input id="add-year" type="number" min="1000" max="2100" bind:value={publishYear} class="w-full px-3 py-2 rounded-lg border text-sm" style="background: var(--bg-primary); border-color: var(--border-color); color: var(--text-primary);" />
 							</div>
 							<div>
-								<label class="block text-xs mb-1" style="color: var(--text-muted);">Pages</label>
-								<input type="number" bind:value={pageCount} class="w-full px-3 py-2 rounded-lg border text-sm" style="background: var(--bg-primary); border-color: var(--border-color); color: var(--text-primary);" />
+								<label for="add-pages" class="block text-xs mb-1" style="color: var(--text-muted);">Pages</label>
+								<input id="add-pages" type="number" bind:value={pageCount} class="w-full px-3 py-2 rounded-lg border text-sm" style="background: var(--bg-primary); border-color: var(--border-color); color: var(--text-primary);" />
 							</div>
 							<div>
-								<label class="block text-xs mb-1" style="color: var(--text-muted);">Language</label>
-								<select bind:value={language} class="w-full px-3 py-2 rounded-lg border text-sm" style="background: var(--bg-primary); border-color: var(--border-color); color: var(--text-primary);">
+								<label for="add-language" class="block text-xs mb-1" style="color: var(--text-muted);">Language</label>
+								<select id="add-language" bind:value={language} class="w-full px-3 py-2 rounded-lg border text-sm" style="background: var(--bg-primary); border-color: var(--border-color); color: var(--text-primary);">
 									{#each languages as lang}
 										<option value={lang}>{lang}</option>
 									{/each}
@@ -1616,16 +1617,16 @@
 						<h4 class="text-sm font-medium mb-2" style="color: var(--text-primary);">Dates</h4>
 						<div class="grid grid-cols-3 gap-3">
 							<div>
-								<label class="block text-xs mb-1" style="color: var(--text-muted);">Release Date</label>
-								<ReleaseDateInput bind:value={releaseDate} class="w-full px-3 py-2 rounded-lg border text-sm" style="background: var(--bg-primary); border-color: var(--border-color); color: var(--text-primary);" />
+								<label for="add-release-date" class="block text-xs mb-1" style="color: var(--text-muted);">Release Date</label>
+								<ReleaseDateInput id="add-release-date" bind:value={releaseDate} class="w-full px-3 py-2 rounded-lg border text-sm" style="background: var(--bg-primary); border-color: var(--border-color); color: var(--text-primary);" />
 							</div>
 							<div>
-								<label class="block text-xs mb-1" style="color: var(--text-muted);">Started Reading</label>
-								<input type="date" bind:value={startReadingDate} class="w-full px-3 py-2 rounded-lg border text-sm" style="background: var(--bg-primary); border-color: var(--border-color); color: var(--text-primary);" />
+								<label for="add-started-reading" class="block text-xs mb-1" style="color: var(--text-muted);">Started Reading</label>
+								<input id="add-started-reading" type="date" bind:value={startReadingDate} class="w-full px-3 py-2 rounded-lg border text-sm" style="background: var(--bg-primary); border-color: var(--border-color); color: var(--text-primary);" />
 							</div>
 							<div>
-								<label class="block text-xs mb-1" style="color: var(--text-muted);">Completed</label>
-								<input type="date" bind:value={completedDate} class="w-full px-3 py-2 rounded-lg border text-sm" style="background: var(--bg-primary); border-color: var(--border-color); color: var(--text-primary);" />
+								<label for="add-completed" class="block text-xs mb-1" style="color: var(--text-muted);">Completed</label>
+								<input id="add-completed" type="date" bind:value={completedDate} class="w-full px-3 py-2 rounded-lg border text-sm" style="background: var(--bg-primary); border-color: var(--border-color); color: var(--text-primary);" />
 							</div>
 						</div>
 					</div>

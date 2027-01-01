@@ -325,7 +325,7 @@
 				<!-- Range Filters -->
 				<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
 					<div>
-						<label class="label">Rating Range</label>
+						<span class="label">Rating Range</span>
 						<div class="flex items-center gap-2">
 							<input
 								type="number"
@@ -350,7 +350,7 @@
 					</div>
 
 					<div>
-						<label class="label">Page Count</label>
+						<span class="label">Page Count</span>
 						<div class="flex items-center gap-2">
 							<input
 								type="number"
@@ -371,7 +371,7 @@
 					</div>
 
 					<div>
-						<label class="label">Completed Date</label>
+						<span class="label">Completed Date</span>
 						<div class="flex items-center gap-2">
 							<input
 								type="date"
@@ -388,7 +388,7 @@
 					</div>
 
 					<div>
-						<label class="label">Release Date</label>
+						<span class="label">Release Date</span>
 						<div class="flex items-center gap-2">
 							<input
 								type="date"
@@ -408,7 +408,7 @@
 				<!-- Tags -->
 				{#if data.options.tags.length > 0}
 					<div>
-						<label class="label">Tags</label>
+						<span class="label">Tags</span>
 						<div class="flex flex-wrap gap-2">
 							{#each data.options.tags as tag}
 								<button
@@ -426,7 +426,7 @@
 
 				<!-- Boolean Filters -->
 				<div>
-					<label class="label">Special Filters</label>
+					<span class="label">Special Filters</span>
 					<div class="flex flex-wrap gap-4">
 						<label class="flex items-center gap-2 cursor-pointer">
 							<input type="checkbox" class="w-4 h-4 rounded" style="accent-color: var(--accent);" bind:checked={hasNarrator} />

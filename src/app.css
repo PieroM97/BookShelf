@@ -1,5 +1,3 @@
-@import '@fortawesome/fontawesome-free/css/all.min.css';
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -23,6 +21,20 @@
 	--accent-hover: #059669;
 	--accent-muted: #34d399;
 	--shadow-color: rgba(0, 0, 0, 0.1);
+	/* Status colours (text passes WCAG AA on the backgrounds above) */
+	--text-tertiary: #64748b;
+	--success: #047857;
+	--error: #dc2626;
+	--warning: #b45309;
+	--bg-warning: #fffbeb;
+	--border-warning: #fcd34d;
+	--text-warning: #92400e;
+	/* Reading heatmap, least to most */
+	--heatmap-0: #ebedf0;
+	--heatmap-1: #9be9a8;
+	--heatmap-2: #40c463;
+	--heatmap-3: #30a14e;
+	--heatmap-4: #216e39;
 	color-scheme: light;
 }
 
@@ -41,6 +53,18 @@
 	--accent-hover: #10b981;
 	--accent-muted: #059669;
 	--shadow-color: rgba(0, 0, 0, 0.3);
+	--text-tertiary: #94a3b8;
+	--success: #10b981;
+	--error: #f87171;
+	--warning: #fbbf24;
+	--bg-warning: rgba(245, 158, 11, 0.12);
+	--border-warning: rgba(245, 158, 11, 0.4);
+	--text-warning: #fcd34d;
+	--heatmap-0: #161b22;
+	--heatmap-1: #0e4429;
+	--heatmap-2: #006d32;
+	--heatmap-3: #26a641;
+	--heatmap-4: #39d353;
 	color-scheme: dark;
 }
 
@@ -51,6 +75,13 @@ body {
 	background-color: var(--bg-primary);
 	color: var(--text-primary);
 	@apply antialiased;
+}
+
+/* Keyboard focus ring for controls that do not style their own (zero specificity, so any
+   component rule wins) */
+:where(a[href], button, summary, [role='button'], [role='link'], [role='tab'], [role='menuitem'], [tabindex]:not([tabindex='-1'])):focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
 }
 
 /* ============================================

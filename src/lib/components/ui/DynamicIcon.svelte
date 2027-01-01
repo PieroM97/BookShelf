@@ -1,28 +1,28 @@
 <script lang="ts">
 	/**
-	 * DynamicIcon - Renders a Font Awesome icon from a class string
+	 * DynamicIcon - Renders a status, tag or genre icon stored as a Font Awesome class
+	 * ("fas fa-bookmark") or a Lucide name ("circle-check"), without loading Font Awesome.
 	 *
 	 * Usage:
 	 *   <DynamicIcon icon="fas fa-bookmark" />
 	 *   <DynamicIcon icon="fas fa-check-circle" size={20} />
 	 */
+	import LucideIcon from './LucideIcon.svelte';
+
 	let {
 		icon,
 		size = 16,
 		color,
+		fallback = 'bookmark',
 		class: className = ''
 	}: {
 		icon: string | null | undefined;
 		size?: number;
 		color?: string;
+		/** Icon shown for an empty or unknown value */
+		fallback?: string;
 		class?: string;
 	} = $props();
-
-	// Default icon if none provided
-	let iconClass = $derived(icon || 'fas fa-bookmark');
 </script>
 
-<i
-	class="{iconClass} {className}"
-	style="font-size: {size}px; width: {size}px; height: {size}px; display: inline-flex; align-items: center; justify-content: center;{color ? ` color: ${color};` : ''}"
-></i>
+<LucideIcon name={icon} {size} {color} {fallback} class="inline-block align-middle {className}" />

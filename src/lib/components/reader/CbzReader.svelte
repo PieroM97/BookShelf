@@ -595,6 +595,7 @@
 		bind:this={imageContainerEl}
 		ontouchstart={handleTouchStart}
 		ontouchend={handleTouchEnd}
+		role="presentation"
 	>
 		{#if imageLoading}
 			<div class="image-loading">

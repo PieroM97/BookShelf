@@ -752,7 +752,7 @@
 
 			<!-- Theme -->
 			<div class="mb-6">
-				<label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Theme</label>
+				<span class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Theme</span>
 				<div class="flex gap-2">
 					{#each themeOptions as option}
 						{@const Icon = option.icon}
@@ -773,11 +773,11 @@
 
 			<!-- Accent Color -->
 			<div>
-				<label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Accent Color</label>
+				<span class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Accent Color</span>
 				<div class="flex items-center gap-3">
 					<div class="flex gap-2">
 						{#each accentPresets as color}
-							<button
+							<button aria-label={"Accent color " + color}
 								type="button"
 								class="w-8 h-8 rounded-full transition-transform hover:scale-110"
 								style="background-color: {color}; outline: {preferences.accentColor === color ? '2px solid ' + color : 'none'}; outline-offset: 2px;"
@@ -803,7 +803,7 @@
 
 			<!-- Default View -->
 			<div class="mb-6">
-				<label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Default View</label>
+				<span class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Default View</span>
 				<div class="flex gap-2">
 					{#each viewOptions as option}
 						{@const Icon = option.icon}
@@ -825,8 +825,8 @@
 			<div class="grid grid-cols-2 gap-4 mb-6">
 				<!-- Default Sort -->
 				<div>
-					<label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Default Sort</label>
-					<select class="form-input w-full" bind:value={preferences.defaultBooksSort}>
+					<label for="us-default-sort" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Default Sort</label>
+					<select id="us-default-sort" class="form-input w-full" bind:value={preferences.defaultBooksSort}>
 						{#each sortOptions as option}
 							<option value={option.value}>{option.label}</option>
 						{/each}
@@ -835,8 +835,8 @@
 
 				<!-- Sort Order -->
 				<div>
-					<label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Sort Order</label>
-					<select class="form-input w-full" bind:value={preferences.defaultBooksSortOrder}>
+					<label for="us-sort-order" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Sort Order</label>
+					<select id="us-sort-order" class="form-input w-full" bind:value={preferences.defaultBooksSortOrder}>
 						<option value="asc">Ascending (A-Z, 1-9)</option>
 						<option value="desc">Descending (Z-A, 9-1)</option>
 					</select>
@@ -845,8 +845,8 @@
 
 			<!-- Books Per Page -->
 			<div>
-				<label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Books Per Page: {preferences.booksPerPage}</label>
-				<input
+				<label for="us-books-per-page" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Books Per Page: {preferences.booksPerPage}</label>
+				<input id="us-books-per-page"
 					type="range"
 					min="12"
 					max="100"
@@ -871,8 +871,8 @@
 			<div class="grid grid-cols-2 gap-4 mb-6">
 				<!-- Reader Theme -->
 				<div>
-					<label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Reader Theme</label>
-					<select class="form-input w-full" bind:value={preferences.readerTheme}>
+					<label for="us-reader-theme" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Reader Theme</label>
+					<select id="us-reader-theme" class="form-input w-full" bind:value={preferences.readerTheme}>
 						{#each readerThemeOptions as option}
 							<option value={option.value}>{option.label}</option>
 						{/each}
@@ -881,8 +881,8 @@
 
 				<!-- Font Family -->
 				<div>
-					<label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Font Family</label>
-					<select class="form-input w-full" bind:value={preferences.readerFontFamily}>
+					<label for="us-font-family" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Font Family</label>
+					<select id="us-font-family" class="form-input w-full" bind:value={preferences.readerFontFamily}>
 						<option value="system">System Default</option>
 						<option value="serif">Serif</option>
 						<option value="sans-serif">Sans Serif</option>
@@ -894,8 +894,8 @@
 			<div class="grid grid-cols-2 gap-4">
 				<!-- Font Size -->
 				<div>
-					<label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Font Size: {preferences.readerFontSize}px</label>
-					<input
+					<label for="us-font-size" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Font Size: {preferences.readerFontSize}px</label>
+					<input id="us-font-size"
 						type="range"
 						min="10"
 						max="32"
@@ -907,8 +907,8 @@
 
 				<!-- Line Height -->
 				<div>
-					<label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Line Height: {preferences.readerLineHeight}</label>
-					<input
+					<label for="us-line-height" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Line Height: {preferences.readerLineHeight}</label>
+					<input id="us-line-height"
 						type="range"
 						min="1"
 						max="2.5"
@@ -964,8 +964,8 @@
 					<div class="space-y-4">
 						<!-- ntfy Topic -->
 						<div>
-							<label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Your ntfy Topic</label>
-							<input
+							<label for="us-your-ntfy-topic" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Your ntfy Topic</label>
+							<input id="us-your-ntfy-topic"
 								type="text"
 								class="form-input w-full"
 								placeholder="my-bookshelf-alerts"
@@ -1391,10 +1391,10 @@
 
 						<div class="space-y-3">
 							<div>
-								<label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">
+								<label for="us-koreader-username" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">
 									Username
 								</label>
-								<input
+								<input id="us-koreader-username"
 									type="text"
 									class="input w-full"
 									placeholder="e.g., koreader_user"
@@ -1404,10 +1404,10 @@
 							</div>
 
 							<div>
-								<label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">
+								<label for="us-koreader-password" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">
 									Password
 								</label>
-								<input
+								<input id="us-koreader-password"
 									type="password"
 									class="input w-full"
 									placeholder="At least 6 characters"
@@ -1817,7 +1817,7 @@ api_endpoint={typeof window !== 'undefined' ? `${window.location.origin}/api/kob
 		<div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-md" style="background-color: var(--bg-secondary);">
 			<div class="flex items-center justify-between px-6 py-4 border-b" style="border-color: var(--border-color);">
 				<h2 class="text-lg font-semibold" style="color: var(--text-primary);">Share Your Library</h2>
-				<button
+				<button aria-label="Close"
 					type="button"
 					class="p-2 rounded-lg transition-colors hover:bg-gray-100 dark:hover:bg-gray-700"
 					onclick={() => showShareModal = false}
@@ -1831,10 +1831,10 @@ api_endpoint={typeof window !== 'undefined' ? `${window.location.origin}/api/kob
 			<div class="p-6 space-y-4">
 				<!-- User Selection -->
 				<div>
-					<label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
+					<label for="us-share-user" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
 						Share with
 					</label>
-					<select class="form-input w-full" bind:value={selectedUserId}>
+					<select id="us-share-user" class="form-input w-full" bind:value={selectedUserId}>
 						<option value={null}>Select a user...</option>
 						{#each data.librarySharing?.shareableUsers || [] as user}
 							<option value={user.id}>{user.username} ({user.email})</option>
@@ -1844,9 +1844,9 @@ api_endpoint={typeof window !== 'undefined' ? `${window.location.origin}/api/kob
 
 				<!-- Permission Level -->
 				<div>
-					<label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
+					<span class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
 						Permission Level
-					</label>
+					</span>
 					<div class="space-y-2">
 						{#each Object.entries(permissionLabels) as [value, { label, description, icon: PermIcon }]}
 							<label
@@ -1905,7 +1905,7 @@ api_endpoint={typeof window !== 'undefined' ? `${window.location.origin}/api/kob
 		<div class="rounded-xl shadow-2xl w-full max-w-md" style="background-color: var(--bg-secondary);">
 			<div class="flex items-center justify-between px-6 py-4 border-b" style="border-color: var(--border-color);">
 				<h2 class="text-lg font-semibold" style="color: var(--text-primary);">Link to Book</h2>
-				<button
+				<button aria-label="Close"
 					type="button"
 					class="p-2 rounded-lg transition-colors hover:bg-gray-100 dark:hover:bg-gray-700"
 					onclick={() => { showLinkModal = false; linkingProgressId = null; }}

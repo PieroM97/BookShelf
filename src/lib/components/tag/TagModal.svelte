@@ -243,7 +243,7 @@
 			</div>
 
 			<div>
-				<label class="label">Color</label>
+				<span class="label">Color</span>
 				<div class="flex flex-wrap gap-2">
 					{#each colors as c}
 						<button

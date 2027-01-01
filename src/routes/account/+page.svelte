@@ -292,23 +292,23 @@
 				<form onsubmit={(e) => { e.preventDefault(); saveProfile(); }}>
 					<div class="grid grid-cols-2 gap-4 mb-4">
 						<div>
-							<label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">First Name</label>
-							<input type="text" class="form-input w-full" bind:value={profileData.firstName} />
+							<label for="acct-first-name" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">First Name</label>
+							<input id="acct-first-name" type="text" class="form-input w-full" bind:value={profileData.firstName} />
 						</div>
 						<div>
-							<label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Last Name</label>
-							<input type="text" class="form-input w-full" bind:value={profileData.lastName} />
+							<label for="acct-last-name" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Last Name</label>
+							<input id="acct-last-name" type="text" class="form-input w-full" bind:value={profileData.lastName} />
 						</div>
 					</div>
 
 					<div class="mb-4">
-						<label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Username</label>
-						<input type="text" class="form-input w-full" bind:value={profileData.username} required />
+						<label for="acct-username" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Username</label>
+						<input id="acct-username" type="text" class="form-input w-full" bind:value={profileData.username} required />
 					</div>
 
 					<div class="mb-6">
-						<label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Email</label>
-						<input type="email" class="form-input w-full" bind:value={profileData.email} required />
+						<label for="acct-email" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Email</label>
+						<input id="acct-email" type="email" class="form-input w-full" bind:value={profileData.email} required />
 					</div>
 
 					<button type="submit" class="btn-primary flex items-center gap-2" disabled={profileLoading}>
@@ -339,18 +339,18 @@
 
 				<form onsubmit={(e) => { e.preventDefault(); changePassword(); }}>
 					<div class="mb-4">
-						<label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Current Password</label>
-						<input type="password" class="form-input w-full" bind:value={passwordData.currentPassword} required />
+						<label for="acct-current-password" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Current Password</label>
+						<input id="acct-current-password" type="password" class="form-input w-full" bind:value={passwordData.currentPassword} required />
 					</div>
 
 					<div class="grid grid-cols-2 gap-4 mb-6">
 						<div>
-							<label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">New Password</label>
-							<input type="password" class="form-input w-full" bind:value={passwordData.newPassword} required minlength="8" />
+							<label for="acct-new-password" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">New Password</label>
+							<input id="acct-new-password" type="password" class="form-input w-full" bind:value={passwordData.newPassword} required minlength="8" />
 						</div>
 						<div>
-							<label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Confirm New Password</label>
-							<input type="password" class="form-input w-full" bind:value={passwordData.confirmPassword} required />
+							<label for="acct-confirm-new-password" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Confirm New Password</label>
+							<input id="acct-confirm-new-password" type="password" class="form-input w-full" bind:value={passwordData.confirmPassword} required />
 						</div>
 					</div>
 

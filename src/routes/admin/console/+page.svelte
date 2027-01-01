@@ -273,6 +273,9 @@
 						class="p-3 hover:bg-opacity-50 cursor-pointer transition-colors"
 						style="background: {isExpanded ? 'var(--bg-tertiary)' : 'transparent'};"
 						onclick={() => meta && toggleExpand(log.id)}
+						onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (meta) toggleExpand(log.id); } }}
+						role="button"
+						tabindex="0"
 					>
 						<div class="flex items-start gap-3">
 							<!-- Level icon -->

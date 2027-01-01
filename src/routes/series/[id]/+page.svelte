@@ -336,7 +336,7 @@
 				</span>
 			{:else if data.stats.unreadBooks === 0}
 				<span class="status-inline complete">
-					<i class="fas fa-check-circle"></i> Complete!
+					<DynamicIcon icon="circle-check" size={14} /> Complete!
 				</span>
 			{/if}
 			{#if data.stats.lastReadBook}
@@ -1075,7 +1075,7 @@
 
 	.edit-textarea:focus {
 		outline: none;
-		box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.15);
+		box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 15%, transparent);
 	}
 
 	.edit-textarea::placeholder {

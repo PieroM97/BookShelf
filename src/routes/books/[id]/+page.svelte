@@ -572,7 +572,7 @@
 	}
 </script>
 
-<svelte:window onpaste={handleCoverPaste} />
+<svelte:window onpaste={handleCoverPaste} onkeydown={(e) => { if (e.key === 'Escape' && showDeleteConfirm) { showDeleteConfirm = false; permanentDelete = false; } }} />
 
 <svelte:head>
 	<title>{data.book.title} - BookShelf</title>
@@ -1491,9 +1491,9 @@
 
 <!-- Delete Confirmation -->
 {#if showDeleteConfirm}
-	<div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onclick={() => { showDeleteConfirm = false; permanentDelete = false; }}>
-		<div class="card p-6 max-w-md mx-4" onclick={(e) => e.stopPropagation()}>
-			<h2 class="text-xl font-bold mb-4" style="color: var(--text-primary);">
+	<div class="fixed inset-0 bg-black/50 flex items-center justify-center z-50" role="presentation" onclick={(e) => { if (e.target === e.currentTarget) { showDeleteConfirm = false; permanentDelete = false; } }}>
+		<div class="card p-6 max-w-md mx-4" role="dialog" aria-modal="true" aria-labelledby="delete-book-title">
+			<h2 id="delete-book-title" class="text-xl font-bold mb-4" style="color: var(--text-primary);">
 				{isPublicLibraryBook ? 'Remove from Library?' : 'Delete Book?'}
 			</h2>
 
@@ -1633,7 +1633,7 @@
 
 	.inline-edit-textarea:focus {
 		outline: none;
-		box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.2);
+		box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 20%, transparent);
 	}
 
 	.inline-edit-textarea::placeholder {

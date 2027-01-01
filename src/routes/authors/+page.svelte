@@ -262,7 +262,7 @@
 	.search-input:focus {
 		outline: none;
 		border-color: var(--accent);
-		box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.1);
+		box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 10%, transparent);
 	}
 
 	.search-input::placeholder {

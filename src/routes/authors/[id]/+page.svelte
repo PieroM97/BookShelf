@@ -294,7 +294,7 @@
 					{/if}
 					{#if data.author.wikipediaUrl}
 						<a href={externalLink(data.author.wikipediaUrl)} target="_blank" rel="noopener noreferrer" class="author-link">
-							<DynamicIcon icon="fab fa-wikipedia-w" size={12} />
+							<span class="font-serif font-bold leading-none" style="font-size: 12px;" aria-hidden="true">W</span>
 							Wikipedia
 							<ExternalLink class="w-3 h-3" />
 						</a>
@@ -363,7 +363,7 @@
 		<div class="status-row">
 			{#if data.author.completionPercentage === 100}
 				<span class="status-inline complete">
-					<i class="fas fa-check-circle"></i> All books read!
+					<DynamicIcon icon="circle-check" size={14} /> All books read!
 				</span>
 			{:else if data.author.bookCount - data.author.readCount > 0}
 				<span class="status-inline muted">
@@ -836,12 +836,12 @@
 		text-decoration: none;
 		padding: 0.2rem 0.4rem;
 		border-radius: 0.25rem;
-		background-color: rgba(var(--accent-rgb), 0.1);
+		background-color: color-mix(in srgb, var(--accent) 10%, transparent);
 		transition: background-color 0.2s;
 	}
 
 	.author-link:hover {
-		background-color: rgba(var(--accent-rgb), 0.2);
+		background-color: color-mix(in srgb, var(--accent) 20%, transparent);
 	}
 
 	.header-actions {
@@ -1101,7 +1101,7 @@
 
 	.edit-textarea:focus {
 		outline: none;
-		box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.15);
+		box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 15%, transparent);
 	}
 
 	.edit-textarea::placeholder {
@@ -1169,13 +1169,13 @@
 		font-size: 0.75rem;
 		font-weight: 500;
 		color: var(--accent);
-		background-color: rgba(var(--accent-rgb), 0.1);
+		background-color: color-mix(in srgb, var(--accent) 10%, transparent);
 		text-decoration: none;
 		transition: all 0.2s;
 	}
 
 	.series-link:hover {
-		background-color: rgba(var(--accent-rgb), 0.2);
+		background-color: color-mix(in srgb, var(--accent) 20%, transparent);
 	}
 
 	.series-link .series-count {

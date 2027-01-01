@@ -1,44 +1,34 @@
 <script lang="ts">
 	/**
-	 * LucideIcon - Renders a Lucide icon from a name string
+	 * LucideIcon - Renders a stored icon name: a Lucide name ("book-open") or a legacy
+	 * Font Awesome class ("fas fa-bookmark"). Names come from iconRegistry.ts.
 	 *
 	 * Usage:
 	 *   <LucideIcon name="book" />
 	 *   <LucideIcon name="target" size={20} />
 	 */
-	import * as icons from 'lucide-svelte';
+	import { resolveIcon } from './iconRegistry.ts';
 
 	let {
 		name,
 		size = 16,
 		color,
+		fallback = 'book-open',
 		class: className = ''
 	}: {
 		name: string | null | undefined;
 		size?: number;
 		color?: string;
+		/** Icon shown for an empty or unknown name */
+		fallback?: string;
 		class?: string;
 	} = $props();
 
-	// Convert kebab-case to PascalCase
-	function toPascalCase(str: string): string {
-		return str
-			.split('-')
-			.map(word => word.charAt(0).toUpperCase() + word.slice(1))
-			.join('');
-	}
-
-	// Get the icon component dynamically
-	const IconComponent = $derived(() => {
-		if (!name) return icons.BookOpen;
-		const pascalName = toPascalCase(name);
-		const iconMap = icons as unknown as Record<string, typeof icons.BookOpen>;
-		return iconMap[pascalName] || icons.BookOpen;
-	});
+	const Icon = $derived(resolveIcon(name, fallback));
 </script>
 
-<svelte:component
-	this={IconComponent()}
-	class={className}
+<Icon
+	class="shrink-0 {className}"
 	style="width: {size}px; height: {size}px;{color ? ` color: ${color};` : ''}"
+	aria-hidden="true"
 />

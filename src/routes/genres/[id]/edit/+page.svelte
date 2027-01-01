@@ -244,6 +244,7 @@
 										class:ring-2={color === colorOpt}
 										class:ring-offset-2={color === colorOpt}
 										style="background-color: {colorOpt}; --tw-ring-color: var(--accent);"
+										aria-label="Color {colorOpt}"
 										onclick={() => color = colorOpt}
 									></button>
 								{/each}
@@ -265,9 +266,9 @@
 							class="rounded-lg p-4"
 							style="background-color: var(--bg-secondary); border: 1px solid var(--border-color);"
 						>
-							<label class="block text-xs font-medium mb-3" style="color: var(--text-muted);">
+							<span class="block text-xs font-medium mb-3" style="color: var(--text-muted);">
 								Icon
-							</label>
+							</span>
 							<div class="flex items-center gap-3">
 								<div
 									class="w-12 h-12 rounded-lg flex items-center justify-center"

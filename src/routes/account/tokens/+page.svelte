@@ -324,7 +324,7 @@
 				<h2 class="text-lg font-semibold" style="color: var(--text-primary);">
 					{createdToken ? 'Token Created' : 'Create API Token'}
 				</h2>
-				<button
+				<button aria-label="Close"
 					type="button"
 					class="p-2 rounded-lg transition-colors hover:bg-gray-100 dark:hover:bg-gray-700"
 					onclick={closeCreateModal}
@@ -361,11 +361,11 @@
 					</div>
 
 					<div>
-						<label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
+						<label for="tok-created" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
 							Your API Token
 						</label>
 						<div class="relative">
-							<input
+							<input id="tok-created"
 								type={showCreatedToken ? 'text' : 'password'}
 								class="form-input w-full pr-20 font-mono text-sm"
 								value={createdToken}
@@ -402,10 +402,10 @@
 				{:else}
 					<!-- Create Token Form -->
 					<div>
-						<label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
+						<label for="tok-name" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
 							Token Name
 						</label>
-						<input
+						<input id="tok-name"
 							type="text"
 							class="form-input w-full"
 							placeholder="e.g., My Script, Home Assistant"
@@ -418,10 +418,10 @@
 					</div>
 
 					<div>
-						<label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
+						<label for="tok-expiry" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
 							Expiration (Optional)
 						</label>
-						<input type="datetime-local" class="form-input w-full" bind:value={newTokenExpiry} />
+						<input id="tok-expiry" type="datetime-local" class="form-input w-full" bind:value={newTokenExpiry} />
 						<p class="text-xs mt-1" style="color: var(--text-muted);">
 							Leave empty for a token that never expires
 						</p>

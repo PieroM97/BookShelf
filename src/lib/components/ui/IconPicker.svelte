@@ -102,7 +102,7 @@
 
 {#if isModalMode}
 	<!-- Modal Mode -->
-	<div class="modal-backdrop" onclick={handleClose}></div>
+	<div class="modal-backdrop" role="presentation" onclick={handleClose}></div>
 	<div class="modal-container">
 		<div class="modal-content">
 			<div class="modal-header">

@@ -286,10 +286,10 @@
 			<div class="p-4 space-y-4">
 				<!-- Name -->
 				<div>
-					<label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">
+					<label for="ms-name" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">
 						Name <span style="color: #ef4444;">*</span>
 					</label>
-					<input
+					<input id="ms-name"
 						type="text"
 						bind:value={name}
 						placeholder="e.g., Storytel, Scribd..."
@@ -300,9 +300,9 @@
 
 				<!-- Icon -->
 				<div>
-					<label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
+					<span class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
 						Icon
-					</label>
+					</span>
 					<div class="flex flex-wrap gap-2">
 						{#each availableIcons as iconName}
 							<button
@@ -319,12 +319,12 @@
 
 				<!-- Color -->
 				<div>
-					<label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
+					<span class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
 						Color
-					</label>
+					</span>
 					<div class="flex flex-wrap gap-2 mb-2">
 						{#each presetColors as presetColor}
-							<button
+							<button aria-label={"Color " + presetColor}
 								type="button"
 								onclick={() => color = presetColor}
 								class="w-8 h-8 rounded-full transition-all"
@@ -350,10 +350,10 @@
 
 				<!-- URL -->
 				<div>
-					<label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">
+					<label for="ms-url" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">
 						Website URL <span style="color: var(--text-muted);">(optional)</span>
 					</label>
-					<input
+					<input id="ms-url"
 						type="url"
 						bind:value={url}
 						placeholder="https://..."
@@ -375,9 +375,9 @@
 
 				<!-- Preview -->
 				<div class="pt-2">
-					<label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
+					<span class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
 						Preview
-					</label>
+					</span>
 					<div class="flex items-center gap-3 p-3 rounded-lg" style="background: var(--bg-tertiary);">
 						<span
 							class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium text-white"

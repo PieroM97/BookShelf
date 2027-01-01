@@ -709,14 +709,14 @@
 				<!-- Details -->
 				<div class="flex-1 space-y-3">
 					{#if book.authors.length > 0}
-						<p class="text-gray-600 flex items-center gap-2">
+						<p class="text-[var(--text-secondary)] flex items-center gap-2">
 							<User class="w-4 h-4" />
 							{book.authors.map(a => a.name + (a.role && a.role !== 'Author' ? ` (${a.role})` : '')).join(', ')}
 						</p>
 					{/if}
 
 					{#if book.series.length > 0}
-						<p class="text-gray-600 flex items-center gap-2">
+						<p class="text-[var(--text-secondary)] flex items-center gap-2">
 							<Library class="w-4 h-4" />
 							{book.series.map(s => `${s.title}${s.bookNum ? ` #${s.bookNum}${s.bookNumEnd ? `-${s.bookNumEnd}` : ''}` : ''}`).join(', ')}
 						</p>
@@ -737,13 +737,13 @@
 						{/if}
 
 						{#if book.genre}
-							<span class="inline-block px-2 py-1 text-sm bg-blue-100 text-blue-700 rounded">
+							<span class="inline-block px-2 py-1 text-sm bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 rounded">
 								{book.genre.name}
 							</span>
 						{/if}
 
 						{#if book.format}
-							<span class="inline-block px-2 py-1 text-sm bg-gray-100 text-gray-700 rounded">
+							<span class="inline-block px-2 py-1 text-sm bg-[var(--bg-tertiary)] text-[var(--text-secondary)] rounded">
 								{book.format.name}
 							</span>
 						{/if}
@@ -763,51 +763,51 @@
 
 			{#if book.summary}
 				<div>
-					<h3 class="text-sm font-medium text-gray-700 mb-2">Summary</h3>
-					<p class="text-gray-600 whitespace-pre-wrap text-sm">{book.summary}</p>
+					<h3 class="text-sm font-medium text-[var(--text-secondary)] mb-2">Summary</h3>
+					<p class="text-[var(--text-secondary)] whitespace-pre-wrap text-sm">{book.summary}</p>
 				</div>
 			{/if}
 
 			{#if book.comments}
 				<div>
-					<h3 class="text-sm font-medium text-gray-700 mb-2">Notes</h3>
-					<p class="text-gray-600 whitespace-pre-wrap text-sm">{book.comments}</p>
+					<h3 class="text-sm font-medium text-[var(--text-secondary)] mb-2">Notes</h3>
+					<p class="text-[var(--text-secondary)] whitespace-pre-wrap text-sm">{book.comments}</p>
 				</div>
 			{/if}
 
 			<!-- Metadata -->
 			<div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
 				{#if book.pageCount}
-					<div><span class="text-gray-500">Pages:</span> {book.pageCount}</div>
+					<div><span class="text-[var(--text-muted)]">Pages:</span> {book.pageCount}</div>
 				{/if}
 				{#if book.publisher}
-					<div><span class="text-gray-500">Publisher:</span> {book.publisher}</div>
+					<div><span class="text-[var(--text-muted)]">Publisher:</span> {book.publisher}</div>
 				{/if}
 				{#if book.publishYear}
-					<div><span class="text-gray-500">Published:</span> {book.publishYear}</div>
+					<div><span class="text-[var(--text-muted)]">Published:</span> {book.publishYear}</div>
 				{/if}
 				{#if book.isbn13 || book.isbn10}
-					<div><span class="text-gray-500">ISBN:</span> {book.isbn13 || book.isbn10}</div>
+					<div><span class="text-[var(--text-muted)]">ISBN:</span> {book.isbn13 || book.isbn10}</div>
 				{/if}
 				{#if book.narrator}
-					<div><span class="text-gray-500">Narrator:</span> {book.narrator.name}</div>
+					<div><span class="text-[var(--text-muted)]">Narrator:</span> {book.narrator.name}</div>
 				{/if}
 				{#if book.completedDate}
-					<div><span class="text-gray-500">Completed:</span> {book.completedDate}</div>
+					<div><span class="text-[var(--text-muted)]">Completed:</span> {book.completedDate}</div>
 				{/if}
 				{#if book.startReadingDate}
-					<div><span class="text-gray-500">Started:</span> {book.startReadingDate}</div>
+					<div><span class="text-[var(--text-muted)]">Started:</span> {book.startReadingDate}</div>
 				{/if}
 				{#if book.language && book.language !== 'English'}
-					<div><span class="text-gray-500">Language:</span> {book.language}</div>
+					<div><span class="text-[var(--text-muted)]">Language:</span> {book.language}</div>
 				{/if}
 			</div>
 
 			<!-- Action buttons -->
-			<div class="flex justify-between pt-4 border-t">
+			<div class="flex justify-between pt-4 border-t border-[var(--border-color)]">
 				<button
 					type="button"
-					class="px-4 py-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors flex items-center gap-2"
+					class="px-4 py-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg transition-colors flex items-center gap-2"
 					onclick={handleDelete}
 					disabled={deleting}
 				>
@@ -853,9 +853,9 @@
 		<!-- Edit/Add Mode with Tabs -->
 		<div class="flex flex-col md:flex-row">
 			<!-- Left Column - Cover Preview (hidden on mobile) -->
-			<div class="hidden md:block w-48 p-4 bg-gray-50 border-r flex-shrink-0">
+			<div class="hidden md:block w-48 p-4 bg-[var(--bg-primary)] border-r border-[var(--border-color)] flex-shrink-0">
 				<div class="sticky top-4">
-					<div class="relative bg-white rounded-lg shadow-sm overflow-hidden mb-3">
+					<div class="relative bg-[var(--bg-secondary)] rounded-lg shadow-sm overflow-hidden mb-3">
 						<img
 							src={coverPreviewUrl || '/placeholder.png'}
 							alt="Cover Preview"
@@ -893,7 +893,7 @@
 						</a>
 					{/if}
 
-					<div class="mt-3 p-2 bg-gray-100 rounded text-xs text-gray-600">
+					<div class="mt-3 p-2 bg-[var(--bg-tertiary)] rounded text-xs text-[var(--text-secondary)]">
 						<p class="font-medium mb-1">Cover Image</p>
 						<p>Use the "Cover Image" tab to add a URL or upload a file.</p>
 					</div>
@@ -904,12 +904,12 @@
 			<div class="flex-1 min-w-0">
 				<form onsubmit={(e) => { e.preventDefault(); handleSave(); }} class="flex flex-col h-full">
 					<!-- Tab Navigation -->
-					<div class="border-b bg-gray-50 px-4 overflow-x-auto">
+					<div class="border-b border-[var(--border-color)] bg-[var(--bg-primary)] px-4 overflow-x-auto">
 						<div class="flex gap-1 py-2 min-w-max">
 							{#each tabs as tab}
 								<button
 									type="button"
-									class="flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap {activeTab === tab.id ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-200'}"
+									class="flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap {activeTab === tab.id ? 'bg-blue-600 text-white' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]'}"
 									onclick={() => activeTab = tab.id}
 								>
 									{#if tab.id === 'basic'}
@@ -937,11 +937,11 @@
 						{#if activeTab === 'basic'}
 							<div class="space-y-4">
 								<!-- Quick Metadata Search -->
-								<div class="p-3 rounded-lg bg-gradient-to-r from-blue-50 to-purple-50 border border-blue-200">
+								<div class="p-3 rounded-lg bg-gradient-to-r from-blue-50 dark:from-blue-900/30 to-purple-50 dark:to-purple-900/30 border border-blue-200 dark:border-blue-800">
 									<div class="flex items-center justify-between">
 										<div class="flex items-center gap-2">
-											<Database class="w-4 h-4 text-blue-600" />
-											<span class="text-sm font-medium text-gray-700">Quick fill from online databases</span>
+											<Database class="w-4 h-4 text-blue-600 dark:text-blue-400" />
+											<span class="text-sm font-medium text-[var(--text-secondary)]">Quick fill from online databases</span>
 										</div>
 										<button
 											type="button"
@@ -956,26 +956,26 @@
 
 								<!-- Title -->
 								<div>
-									<label for="title" class="block text-sm font-medium text-gray-700 mb-1">Title <span class="text-red-500">*</span></label>
+									<label for="title" class="block text-sm font-medium text-[var(--text-secondary)] mb-1">Title <span class="text-red-500">*</span></label>
 									<input
 										id="title"
 										type="text"
 										bind:value={title}
 										required
-										class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+										class="bg-[var(--bg-tertiary)] text-[var(--text-primary)] w-full px-3 py-2 border border-[var(--border-color)] rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
 									/>
 								</div>
 
 								<!-- Authors -->
 								<div>
-									<label class="block text-sm font-medium text-gray-700 mb-1">Authors</label>
+									<span class="block text-sm font-medium text-[var(--text-secondary)] mb-1">Authors</span>
 									<div class="space-y-2 mb-2">
 										{#each selectedAuthors as author, index}
-											<div class="flex items-center gap-2 p-2 bg-gray-50 rounded-lg border {index === 0 ? 'border-blue-300 bg-blue-50' : 'border-gray-200'}">
+											<div class="flex items-center gap-2 p-2 bg-[var(--bg-primary)] rounded-lg border {index === 0 ? 'border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-900/30' : 'border-[var(--border-color)]'}">
 												<span class="flex-1 font-medium text-sm">{author.name}</span>
 												<select
 													bind:value={selectedAuthors[index].role}
-													class="text-xs bg-white border border-gray-200 rounded px-2 py-1"
+													class="text-xs bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded px-2 py-1"
 												>
 													{#each authorRoles as role}
 														<option value={role}>{role}</option>
@@ -984,7 +984,7 @@
 												{#if index === 0}
 													<span class="text-xs bg-blue-600 text-white px-2 py-0.5 rounded">Primary</span>
 												{/if}
-												<button type="button" onclick={() => removeAuthor(author.id)} class="p-1 text-red-500 hover:bg-red-50 rounded">
+												<button type="button" onclick={() => removeAuthor(author.id)} class="p-1 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30 rounded">
 													<X class="w-4 h-4" />
 												</button>
 											</div>
@@ -998,14 +998,14 @@
 												bind:value={authorSearch}
 												onfocus={() => showAuthorDropdown = true}
 												oninput={() => showAuthorDropdown = true}
-												class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+												class="bg-[var(--bg-tertiary)] text-[var(--text-primary)] w-full px-3 py-2 border border-[var(--border-color)] rounded-lg text-sm"
 											/>
 											{#if showAuthorDropdown && (filteredAuthors.length > 0 || canCreateAuthor)}
-												<div class="absolute z-20 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-48 overflow-y-auto">
+												<div class="absolute z-20 w-full mt-1 bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-lg shadow-lg max-h-48 overflow-y-auto">
 													{#each filteredAuthors as author}
 														<button
 															type="button"
-															class="w-full px-3 py-2 text-left hover:bg-gray-50 text-sm"
+															class="w-full px-3 py-2 text-left hover:bg-[var(--bg-tertiary)] text-sm"
 															onclick={() => addAuthor(author)}
 														>
 															{author.name}
@@ -1014,7 +1014,7 @@
 													{#if canCreateAuthor}
 														<button
 															type="button"
-															class="w-full px-3 py-2 text-left hover:bg-green-50 text-sm border-t border-gray-100 text-green-700 font-medium flex items-center gap-2"
+															class="w-full px-3 py-2 text-left hover:bg-green-50 dark:hover:bg-green-900/30 text-sm border-t border-[var(--border-subtle)] text-green-700 dark:text-green-400 font-medium flex items-center gap-2"
 															onclick={createNewAuthor}
 															disabled={creatingAuthor}
 														>
@@ -1028,41 +1028,41 @@
 												</div>
 											{/if}
 										</div>
-										<select bind:value={authorRole} class="px-3 py-2 border border-gray-300 rounded-lg text-sm">
+										<select bind:value={authorRole} class="bg-[var(--bg-tertiary)] text-[var(--text-primary)] px-3 py-2 border border-[var(--border-color)] rounded-lg text-sm">
 											{#each authorRoles as role}
 												<option value={role}>{role}</option>
 											{/each}
 										</select>
 									</div>
-									<p class="text-xs text-gray-500 mt-1">First author is primary. Drag to reorder.</p>
+									<p class="text-xs text-[var(--text-muted)] mt-1">First author is primary. Drag to reorder.</p>
 								</div>
 
 								<!-- Series -->
 								<div>
-									<label class="block text-sm font-medium text-gray-700 mb-1">Series</label>
+									<span class="block text-sm font-medium text-[var(--text-secondary)] mb-1">Series</span>
 									<div class="space-y-2 mb-2">
 										{#each selectedSeries as s, index}
-											<div class="flex items-center gap-2 p-2 bg-gray-50 rounded-lg border {index === 0 ? 'border-green-300 bg-green-50' : 'border-gray-200'}">
+											<div class="flex items-center gap-2 p-2 bg-[var(--bg-primary)] rounded-lg border {index === 0 ? 'border-green-300 dark:border-green-700 bg-green-50 dark:bg-green-900/30' : 'border-[var(--border-color)]'}">
 												<span class="flex-1 font-medium text-sm">{s.title}</span>
 												<input
 													type="number"
 													placeholder="Book #"
 													step="0.5"
 													bind:value={selectedSeries[index].bookNum}
-													class="w-20 px-2 py-1 border border-gray-200 rounded text-sm bg-white"
+													class="w-20 px-2 py-1 border border-[var(--border-color)] rounded text-sm bg-[var(--bg-secondary)]"
 												/>
-												<span class="text-gray-400 text-sm">to</span>
+												<span class="text-[var(--text-muted)] text-sm">to</span>
 												<input
 													type="number"
 													placeholder="End #"
 													step="0.5"
 													bind:value={selectedSeries[index].bookNumEnd}
-													class="w-20 px-2 py-1 border border-gray-200 rounded text-sm bg-white"
+													class="w-20 px-2 py-1 border border-[var(--border-color)] rounded text-sm bg-[var(--bg-secondary)]"
 												/>
 												{#if index === 0}
 													<span class="text-xs bg-green-600 text-white px-2 py-0.5 rounded">Primary</span>
 												{/if}
-												<button type="button" onclick={() => removeSeries(s.id)} class="p-1 text-red-500 hover:bg-red-50 rounded">
+												<button type="button" onclick={() => removeSeries(s.id)} class="p-1 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30 rounded">
 													<X class="w-4 h-4" />
 												</button>
 											</div>
@@ -1076,14 +1076,14 @@
 												bind:value={seriesSearch}
 												onfocus={() => showSeriesDropdown = true}
 												oninput={() => showSeriesDropdown = true}
-												class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+												class="bg-[var(--bg-tertiary)] text-[var(--text-primary)] w-full px-3 py-2 border border-[var(--border-color)] rounded-lg text-sm"
 											/>
 											{#if showSeriesDropdown}
-												<div class="absolute z-20 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-48 overflow-y-auto">
+												<div class="absolute z-20 w-full mt-1 bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-lg shadow-lg max-h-48 overflow-y-auto">
 													{#each filteredSeries as s}
 														<button
 															type="button"
-															class="w-full px-3 py-2 text-left hover:bg-gray-50 text-sm"
+															class="w-full px-3 py-2 text-left hover:bg-[var(--bg-tertiary)] text-sm"
 															onclick={() => addSeries(s)}
 														>
 															{s.title}
@@ -1092,7 +1092,7 @@
 													{#if canCreateSeries}
 														<button
 															type="button"
-															class="w-full px-3 py-2 text-left hover:bg-green-50 text-sm border-t border-gray-100 text-green-700 font-medium flex items-center gap-2"
+															class="w-full px-3 py-2 text-left hover:bg-green-50 dark:hover:bg-green-900/30 text-sm border-t border-[var(--border-subtle)] text-green-700 dark:text-green-400 font-medium flex items-center gap-2"
 															onclick={createNewSeries}
 															disabled={creatingSeries}
 														>
@@ -1103,11 +1103,11 @@
 															{/if}
 														</button>
 													{:else if filteredSeries.length === 0 && seriesSearch.trim().length === 0}
-														<div class="px-3 py-2 text-sm text-gray-500">
+														<div class="px-3 py-2 text-sm text-[var(--text-muted)]">
 															Type to search or create a new series
 														</div>
 													{:else if filteredSeries.length === 0}
-														<div class="px-3 py-2 text-sm text-gray-500">
+														<div class="px-3 py-2 text-sm text-[var(--text-muted)]">
 															No matching series found
 														</div>
 													{/if}
@@ -1119,18 +1119,18 @@
 											placeholder="Book #"
 											step="0.5"
 											bind:value={seriesBookNum}
-											class="w-24 px-3 py-2 border border-gray-300 rounded-lg text-sm"
+											class="bg-[var(--bg-tertiary)] text-[var(--text-primary)] w-24 px-3 py-2 border border-[var(--border-color)] rounded-lg text-sm"
 										/>
 									</div>
 								</div>
 
 								<!-- Narrator with create new option -->
 								<div>
-									<label class="block text-sm font-medium text-gray-700 mb-1">Narrator</label>
+									<span class="block text-sm font-medium text-[var(--text-secondary)] mb-1">Narrator</span>
 									{#if selectedNarrator}
-										<div class="flex items-center gap-2 p-2 bg-gray-50 rounded-lg border border-gray-200">
+										<div class="flex items-center gap-2 p-2 bg-[var(--bg-primary)] rounded-lg border border-[var(--border-color)]">
 											<span class="flex-1 text-sm">{selectedNarrator.name}</span>
-											<button type="button" onclick={clearNarrator} class="p-1 text-red-500 hover:bg-red-50 rounded">
+											<button type="button" onclick={clearNarrator} class="p-1 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30 rounded">
 												<X class="w-4 h-4" />
 											</button>
 										</div>
@@ -1142,14 +1142,14 @@
 												bind:value={narratorSearch}
 												onfocus={() => showNarratorDropdown = true}
 												oninput={() => showNarratorDropdown = true}
-												class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+												class="bg-[var(--bg-tertiary)] text-[var(--text-primary)] w-full px-3 py-2 border border-[var(--border-color)] rounded-lg text-sm"
 											/>
 											{#if showNarratorDropdown}
-												<div class="absolute z-20 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-48 overflow-y-auto">
+												<div class="absolute z-20 w-full mt-1 bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-lg shadow-lg max-h-48 overflow-y-auto">
 													{#each filteredNarrators as n}
 														<button
 															type="button"
-															class="w-full px-3 py-2 text-left hover:bg-gray-50 text-sm"
+															class="w-full px-3 py-2 text-left hover:bg-[var(--bg-tertiary)] text-sm"
 															onclick={() => selectNarrator(n)}
 														>
 															{n.name}
@@ -1158,7 +1158,7 @@
 													{#if canCreateNarrator}
 														<button
 															type="button"
-															class="w-full px-3 py-2 text-left hover:bg-green-50 text-sm border-t border-gray-100 text-green-700 font-medium flex items-center gap-2"
+															class="w-full px-3 py-2 text-left hover:bg-green-50 dark:hover:bg-green-900/30 text-sm border-t border-[var(--border-subtle)] text-green-700 dark:text-green-400 font-medium flex items-center gap-2"
 															onclick={createNewNarrator}
 															disabled={creatingNarrator}
 														>
@@ -1169,11 +1169,11 @@
 															{/if}
 														</button>
 													{:else if filteredNarrators.length === 0 && narratorSearch.trim().length === 0}
-														<div class="px-3 py-2 text-sm text-gray-500">
+														<div class="px-3 py-2 text-sm text-[var(--text-muted)]">
 															Type to search or create a new narrator
 														</div>
 													{:else if filteredNarrators.length === 0}
-														<div class="px-3 py-2 text-sm text-gray-500">
+														<div class="px-3 py-2 text-sm text-[var(--text-muted)]">
 															No matching narrators found
 														</div>
 													{/if}
@@ -1187,11 +1187,11 @@
 								<div class="grid grid-cols-2 gap-4">
 									<!-- Genre with create new option -->
 									<div>
-										<label class="block text-sm font-medium text-gray-700 mb-1">Genre</label>
+										<span class="block text-sm font-medium text-[var(--text-secondary)] mb-1">Genre</span>
 										{#if selectedGenre}
-											<div class="flex items-center gap-2 p-2 bg-gray-50 rounded-lg border border-gray-200">
+											<div class="flex items-center gap-2 p-2 bg-[var(--bg-primary)] rounded-lg border border-[var(--border-color)]">
 												<span class="flex-1 text-sm">{selectedGenre.name}</span>
-												<button type="button" onclick={clearGenre} class="p-1 text-red-500 hover:bg-red-50 rounded">
+												<button type="button" onclick={clearGenre} class="p-1 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30 rounded">
 													<X class="w-4 h-4" />
 												</button>
 											</div>
@@ -1203,14 +1203,14 @@
 													bind:value={genreSearch}
 													onfocus={() => showGenreDropdown = true}
 													oninput={() => showGenreDropdown = true}
-													class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+													class="bg-[var(--bg-tertiary)] text-[var(--text-primary)] w-full px-3 py-2 border border-[var(--border-color)] rounded-lg text-sm"
 												/>
 												{#if showGenreDropdown && (filteredGenres.length > 0 || canCreateGenre)}
-													<div class="absolute z-20 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-48 overflow-y-auto">
+													<div class="absolute z-20 w-full mt-1 bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-lg shadow-lg max-h-48 overflow-y-auto">
 														{#each filteredGenres as g}
 															<button
 																type="button"
-																class="w-full px-3 py-2 text-left hover:bg-gray-50 text-sm"
+																class="w-full px-3 py-2 text-left hover:bg-[var(--bg-tertiary)] text-sm"
 																onclick={() => selectGenre(g)}
 															>
 																{g.name}
@@ -1219,7 +1219,7 @@
 														{#if canCreateGenre}
 															<button
 																type="button"
-																class="w-full px-3 py-2 text-left hover:bg-green-50 text-sm border-t border-gray-100 text-green-700 font-medium flex items-center gap-2"
+																class="w-full px-3 py-2 text-left hover:bg-green-50 dark:hover:bg-green-900/30 text-sm border-t border-[var(--border-subtle)] text-green-700 dark:text-green-400 font-medium flex items-center gap-2"
 																onclick={createNewGenre}
 																disabled={creatingGenre}
 															>
@@ -1237,8 +1237,8 @@
 									</div>
 
 									<div>
-										<label for="formatId" class="block text-sm font-medium text-gray-700 mb-1">Format</label>
-										<select id="formatId" bind:value={formatId} class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+										<label for="formatId" class="block text-sm font-medium text-[var(--text-secondary)] mb-1">Format</label>
+										<select id="formatId" bind:value={formatId} class="bg-[var(--bg-tertiary)] text-[var(--text-primary)] w-full px-3 py-2 border border-[var(--border-color)] rounded-lg text-sm">
 											<option value="">Select...</option>
 											{#each options.formats as format}
 												<option value={format.id.toString()}>{format.name}</option>
@@ -1250,27 +1250,27 @@
 								<!-- Publication Details -->
 								<div class="grid grid-cols-2 md:grid-cols-4 gap-4">
 									<div>
-										<label for="publisher" class="block text-sm font-medium text-gray-700 mb-1">Publisher</label>
-										<input id="publisher" type="text" bind:value={publisher} class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+										<label for="publisher" class="block text-sm font-medium text-[var(--text-secondary)] mb-1">Publisher</label>
+										<input id="publisher" type="text" bind:value={publisher} class="bg-[var(--bg-tertiary)] text-[var(--text-primary)] w-full px-3 py-2 border border-[var(--border-color)] rounded-lg text-sm" />
 									</div>
 									<div>
-										<label for="publishYear" class="block text-sm font-medium text-gray-700 mb-1">Year</label>
-										<input id="publishYear" type="number" min="1000" max="2100" bind:value={publishYear} class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+										<label for="publishYear" class="block text-sm font-medium text-[var(--text-secondary)] mb-1">Year</label>
+										<input id="publishYear" type="number" min="1000" max="2100" bind:value={publishYear} class="bg-[var(--bg-tertiary)] text-[var(--text-primary)] w-full px-3 py-2 border border-[var(--border-color)] rounded-lg text-sm" />
 									</div>
 									<div>
-										<label for="pageCount" class="block text-sm font-medium text-gray-700 mb-1">Pages</label>
-										<input id="pageCount" type="number" bind:value={pageCount} class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+										<label for="pageCount" class="block text-sm font-medium text-[var(--text-secondary)] mb-1">Pages</label>
+										<input id="pageCount" type="number" bind:value={pageCount} class="bg-[var(--bg-tertiary)] text-[var(--text-primary)] w-full px-3 py-2 border border-[var(--border-color)] rounded-lg text-sm" />
 									</div>
 									<div>
-										<label for="booksContained" class="block text-sm font-medium text-gray-700 mb-1">
+										<label for="booksContained" class="block text-sm font-medium text-[var(--text-secondary)] mb-1">
 											Books Contained
-											<span class="text-xs text-gray-400 font-normal">(for stats)</span>
+											<span class="text-xs text-[var(--text-muted)] font-normal">(for stats)</span>
 										</label>
-										<input id="booksContained" type="number" min="1" bind:value={booksContained} class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" title="For omnibus/collections: how many books this counts as in your reading stats" />
+										<input id="booksContained" type="number" min="1" bind:value={booksContained} class="bg-[var(--bg-tertiary)] text-[var(--text-primary)] w-full px-3 py-2 border border-[var(--border-color)] rounded-lg text-sm" title="For omnibus/collections: how many books this counts as in your reading stats" />
 									</div>
 									<div>
-										<label for="language" class="block text-sm font-medium text-gray-700 mb-1">Language</label>
-										<select id="language" bind:value={language} class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+										<label for="language" class="block text-sm font-medium text-[var(--text-secondary)] mb-1">Language</label>
+										<select id="language" bind:value={language} class="bg-[var(--bg-tertiary)] text-[var(--text-primary)] w-full px-3 py-2 border border-[var(--border-color)] rounded-lg text-sm">
 											{#each languages as lang}
 												<option value={lang}>{lang}</option>
 											{/each}
@@ -1280,8 +1280,8 @@
 
 								<div class="grid grid-cols-2 gap-4">
 									<div>
-										<label for="edition" class="block text-sm font-medium text-gray-700 mb-1">Edition</label>
-										<input id="edition" type="text" bind:value={edition} placeholder="e.g., 1st" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+										<label for="edition" class="block text-sm font-medium text-[var(--text-secondary)] mb-1">Edition</label>
+										<input id="edition" type="text" bind:value={edition} placeholder="e.g., 1st" class="bg-[var(--bg-tertiary)] text-[var(--text-primary)] w-full px-3 py-2 border border-[var(--border-color)] rounded-lg text-sm" />
 									</div>
 								</div>
 							</div>
@@ -1291,23 +1291,23 @@
 						{#if activeTab === 'summary'}
 							<div class="space-y-4">
 								<div>
-									<label for="summary" class="block text-sm font-medium text-gray-700 mb-1">Book Summary</label>
+									<label for="summary" class="block text-sm font-medium text-[var(--text-secondary)] mb-1">Book Summary</label>
 									<textarea
 										id="summary"
 										bind:value={summary}
 										rows="10"
 										placeholder="Enter a brief summary or description"
-										class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+										class="bg-[var(--bg-tertiary)] text-[var(--text-primary)] w-full px-3 py-2 border border-[var(--border-color)] rounded-lg focus:ring-2 focus:ring-blue-500"
 									></textarea>
 								</div>
 								<div>
-									<label for="comments" class="block text-sm font-medium text-gray-700 mb-1">Personal Notes</label>
+									<label for="comments" class="block text-sm font-medium text-[var(--text-secondary)] mb-1">Personal Notes</label>
 									<textarea
 										id="comments"
 										bind:value={comments}
 										rows="5"
 										placeholder="Your personal notes about this book"
-										class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+										class="bg-[var(--bg-tertiary)] text-[var(--text-primary)] w-full px-3 py-2 border border-[var(--border-color)] rounded-lg focus:ring-2 focus:ring-blue-500"
 									></textarea>
 								</div>
 							</div>
@@ -1317,12 +1317,12 @@
 						{#if activeTab === 'identifiers'}
 							<div class="space-y-6">
 								<!-- Metadata Search -->
-								<div class="p-4 border-2 border-blue-200 rounded-lg bg-gradient-to-r from-blue-50 to-purple-50">
-									<h3 class="font-medium text-gray-900 mb-2 flex items-center gap-2">
-										<Database class="w-4 h-4 text-blue-600" />
+								<div class="p-4 border-2 border-blue-200 dark:border-blue-800 rounded-lg bg-gradient-to-r from-blue-50 dark:from-blue-900/30 to-purple-50 dark:to-purple-900/30">
+									<h3 class="font-medium text-[var(--text-primary)] mb-2 flex items-center gap-2">
+										<Database class="w-4 h-4 text-blue-600 dark:text-blue-400" />
 										Metadata Lookup
 									</h3>
-									<p class="text-sm text-gray-600 mb-3">
+									<p class="text-sm text-[var(--text-secondary)] mb-3">
 										Search Google Books, Open Library, Goodreads, and Hardcover for book information
 									</p>
 
@@ -1338,27 +1338,27 @@
 
 								<!-- Identifier Fields -->
 								<div>
-									<h3 class="font-medium text-gray-900 mb-3">Book Identifiers</h3>
+									<h3 class="font-medium text-[var(--text-primary)] mb-3">Book Identifiers</h3>
 									<div class="grid grid-cols-2 gap-4">
 										<div>
-											<label for="isbn13" class="block text-sm font-medium text-gray-700 mb-1">ISBN-13</label>
-											<input id="isbn13" type="text" bind:value={isbn13} placeholder="978-0-00-000000-0" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+											<label for="isbn13" class="block text-sm font-medium text-[var(--text-secondary)] mb-1">ISBN-13</label>
+											<input id="isbn13" type="text" bind:value={isbn13} placeholder="978-0-00-000000-0" class="bg-[var(--bg-tertiary)] text-[var(--text-primary)] w-full px-3 py-2 border border-[var(--border-color)] rounded-lg text-sm" />
 										</div>
 										<div>
-											<label for="isbn10" class="block text-sm font-medium text-gray-700 mb-1">ISBN-10</label>
-											<input id="isbn10" type="text" bind:value={isbn10} placeholder="0-00-000000-0" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+											<label for="isbn10" class="block text-sm font-medium text-[var(--text-secondary)] mb-1">ISBN-10</label>
+											<input id="isbn10" type="text" bind:value={isbn10} placeholder="0-00-000000-0" class="bg-[var(--bg-tertiary)] text-[var(--text-primary)] w-full px-3 py-2 border border-[var(--border-color)] rounded-lg text-sm" />
 										</div>
 										<div>
-											<label for="asin" class="block text-sm font-medium text-gray-700 mb-1">ASIN</label>
-											<input id="asin" type="text" bind:value={asin} placeholder="B000000000" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+											<label for="asin" class="block text-sm font-medium text-[var(--text-secondary)] mb-1">ASIN</label>
+											<input id="asin" type="text" bind:value={asin} placeholder="B000000000" class="bg-[var(--bg-tertiary)] text-[var(--text-primary)] w-full px-3 py-2 border border-[var(--border-color)] rounded-lg text-sm" />
 										</div>
 										<div>
-											<label for="goodreadsId" class="block text-sm font-medium text-gray-700 mb-1">Goodreads ID</label>
-											<input id="goodreadsId" type="text" bind:value={goodreadsId} placeholder="12345678" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+											<label for="goodreadsId" class="block text-sm font-medium text-[var(--text-secondary)] mb-1">Goodreads ID</label>
+											<input id="goodreadsId" type="text" bind:value={goodreadsId} placeholder="12345678" class="bg-[var(--bg-tertiary)] text-[var(--text-primary)] w-full px-3 py-2 border border-[var(--border-color)] rounded-lg text-sm" />
 										</div>
 										<div class="col-span-2">
-											<label for="googleBooksId" class="block text-sm font-medium text-gray-700 mb-1">Google Books ID</label>
-											<input id="googleBooksId" type="text" bind:value={googleBooksId} placeholder="abc123xyz" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" />
+											<label for="googleBooksId" class="block text-sm font-medium text-[var(--text-secondary)] mb-1">Google Books ID</label>
+											<input id="googleBooksId" type="text" bind:value={googleBooksId} placeholder="abc123xyz" class="bg-[var(--bg-tertiary)] text-[var(--text-primary)] w-full px-3 py-2 border border-[var(--border-color)] rounded-lg text-sm" />
 										</div>
 									</div>
 								</div>
@@ -1380,18 +1380,18 @@
 
 								<!-- External URL -->
 								<div>
-									<h3 class="font-medium text-gray-900 mb-3 flex items-center gap-2">
+									<h3 class="font-medium text-[var(--text-primary)] mb-3 flex items-center gap-2">
 										<Image class="w-4 h-4" />
 										External URL
 									</h3>
-									<p class="text-sm text-gray-600 mb-3">Enter an external image URL and download it to save locally</p>
+									<p class="text-sm text-[var(--text-secondary)] mb-3">Enter an external image URL and download it to save locally</p>
 
 									<div class="flex gap-2">
 										<input
 											type="url"
 											placeholder="https://example.com/cover.jpg"
 											bind:value={originalCoverUrl}
-											class="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm"
+											class="bg-[var(--bg-tertiary)] text-[var(--text-primary)] flex-1 px-3 py-2 border border-[var(--border-color)] rounded-lg text-sm"
 										/>
 										<button
 											type="button"
@@ -1407,29 +1407,29 @@
 											Download
 										</button>
 									</div>
-									<p class="text-xs text-gray-500 mt-1">Paste URL and click download to save a local copy</p>
+									<p class="text-xs text-[var(--text-muted)] mt-1">Paste URL and click download to save a local copy</p>
 								</div>
 
 								<!-- Current Status -->
-								<div class="p-4 bg-gray-50 rounded-lg space-y-2">
-									<h4 class="text-sm font-medium text-gray-700">Current Status</h4>
+								<div class="p-4 bg-[var(--bg-primary)] rounded-lg space-y-2">
+									<h4 class="text-sm font-medium text-[var(--text-secondary)]">Current Status</h4>
 									<div class="text-sm">
-										<p><span class="text-gray-500">External URL:</span> {originalCoverUrl || 'Not set'}</p>
-										<p><span class="text-gray-500">Local File:</span> {coverImageUrl || 'Not downloaded'}</p>
+										<p><span class="text-[var(--text-muted)]">External URL:</span> {originalCoverUrl || 'Not set'}</p>
+										<p><span class="text-[var(--text-muted)]">Local File:</span> {coverImageUrl || 'Not downloaded'}</p>
 									</div>
 								</div>
 
 								<!-- Direct URL (fallback) -->
 								<div>
-									<label for="coverImageUrl" class="block text-sm font-medium text-gray-700 mb-1">Local Cover Path</label>
+									<label for="coverImageUrl" class="block text-sm font-medium text-[var(--text-secondary)] mb-1">Local Cover Path</label>
 									<input
 										id="coverImageUrl"
 										type="text"
 										bind:value={coverImageUrl}
 										placeholder="/covers/book-cover.jpg"
-										class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+										class="bg-[var(--bg-tertiary)] text-[var(--text-primary)] w-full px-3 py-2 border border-[var(--border-color)] rounded-lg text-sm"
 									/>
-									<p class="text-xs text-gray-500 mt-1">Usually auto-populated after download. Can also be set manually.</p>
+									<p class="text-xs text-[var(--text-muted)] mt-1">Usually auto-populated after download. Can also be set manually.</p>
 								</div>
 							</div>
 						{/if}
@@ -1439,8 +1439,8 @@
 							<div class="space-y-6">
 								<div class="grid grid-cols-2 gap-4">
 									<div>
-										<label for="statusId" class="block text-sm font-medium text-gray-700 mb-1">Reading Status</label>
-										<select id="statusId" bind:value={statusId} class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+										<label for="statusId" class="block text-sm font-medium text-[var(--text-secondary)] mb-1">Reading Status</label>
+										<select id="statusId" bind:value={statusId} class="bg-[var(--bg-tertiary)] text-[var(--text-primary)] w-full px-3 py-2 border border-[var(--border-color)] rounded-lg">
 											<option value="">Select...</option>
 											{#each options.statuses as status}
 												<option value={status.id.toString()}>{status.name}</option>
@@ -1449,7 +1449,7 @@
 									</div>
 
 									<div>
-										<label for="rating" class="block text-sm font-medium text-gray-700 mb-1">Rating</label>
+										<label for="rating" class="block text-sm font-medium text-[var(--text-secondary)] mb-1">Rating</label>
 										<input
 											id="rating"
 											type="number"
@@ -1458,30 +1458,30 @@
 											step="0.5"
 											bind:value={rating}
 											placeholder="0-5"
-											class="w-full px-3 py-2 border border-gray-300 rounded-lg"
+											class="bg-[var(--bg-tertiary)] text-[var(--text-primary)] w-full px-3 py-2 border border-[var(--border-color)] rounded-lg"
 										/>
 									</div>
 								</div>
 
 								<div class="grid grid-cols-2 md:grid-cols-3 gap-4">
 									<div>
-										<label for="startReadingDate" class="block text-sm font-medium text-gray-700 mb-1">Started Reading</label>
-										<input id="startReadingDate" type="date" bind:value={startReadingDate} class="w-full px-3 py-2 border border-gray-300 rounded-lg" />
+										<label for="startReadingDate" class="block text-sm font-medium text-[var(--text-secondary)] mb-1">Started Reading</label>
+										<input id="startReadingDate" type="date" bind:value={startReadingDate} class="bg-[var(--bg-tertiary)] text-[var(--text-primary)] w-full px-3 py-2 border border-[var(--border-color)] rounded-lg" />
 									</div>
 									<div>
-										<label for="completedDate" class="block text-sm font-medium text-gray-700 mb-1">Completed</label>
-										<input id="completedDate" type="date" bind:value={completedDate} class="w-full px-3 py-2 border border-gray-300 rounded-lg" />
+										<label for="completedDate" class="block text-sm font-medium text-[var(--text-secondary)] mb-1">Completed</label>
+										<input id="completedDate" type="date" bind:value={completedDate} class="bg-[var(--bg-tertiary)] text-[var(--text-primary)] w-full px-3 py-2 border border-[var(--border-color)] rounded-lg" />
 									</div>
 									<div>
-										<label for="releaseDate" class="block text-sm font-medium text-gray-700 mb-1">Release Date</label>
-										<ReleaseDateInput id="releaseDate" bind:value={releaseDate} class="w-full px-3 py-2 border border-gray-300 rounded-lg" />
+										<label for="releaseDate" class="block text-sm font-medium text-[var(--text-secondary)] mb-1">Release Date</label>
+										<ReleaseDateInput id="releaseDate" bind:value={releaseDate} class="bg-[var(--bg-tertiary)] text-[var(--text-primary)] w-full px-3 py-2 border border-[var(--border-color)] rounded-lg" />
 									</div>
 								</div>
 
 								<!-- Tags -->
 								{#if options.tags.length > 0}
 									<div>
-										<label class="block text-sm font-medium text-gray-700 mb-2">Tags</label>
+										<span class="block text-sm font-medium text-[var(--text-secondary)] mb-2">Tags</span>
 										<div class="flex flex-wrap gap-2">
 											{#each options.tags as tag}
 												<button
@@ -1503,13 +1503,13 @@
 						{#if activeTab === 'media'}
 							<div class="space-y-6">
 								{#if ebookPath}
-									<div class="p-4 bg-green-50 border border-green-200 rounded-lg">
+									<div class="p-4 bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 rounded-lg">
 										<div class="flex items-center justify-between flex-wrap gap-3">
 											<div class="flex items-center gap-3">
-												<BookMarked class="w-6 h-6 text-green-600" />
+												<BookMarked class="w-6 h-6 text-green-600 dark:text-green-400" />
 												<div>
-													<p class="font-medium text-green-900">Ebook Attached</p>
-													<p class="text-sm text-green-700 break-all">{ebookPath}</p>
+													<p class="font-medium text-green-900 dark:text-green-200">Ebook Attached</p>
+													<p class="text-sm text-green-700 dark:text-green-400 break-all">{ebookPath}</p>
 												</div>
 											</div>
 											<div class="flex gap-2">
@@ -1523,7 +1523,7 @@
 												{/if}
 												<button
 													type="button"
-													class="px-4 py-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition-colors"
+													class="px-4 py-2 bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 rounded-lg hover:bg-red-200 dark:hover:bg-red-900/50 transition-colors"
 													onclick={removeEbook}
 												>
 													Remove
@@ -1534,8 +1534,8 @@
 								{:else}
 									<!-- Upload zone -->
 									{#if mode === 'add'}
-										<div class="p-4 bg-amber-50 border border-amber-200 rounded-lg">
-											<p class="text-amber-800 text-sm">
+										<div class="p-4 bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 rounded-lg">
+											<p class="text-amber-800 dark:text-amber-300 text-sm">
 												<strong>Note:</strong> Save the book first before uploading an ebook.
 											</p>
 										</div>
@@ -1549,7 +1549,7 @@
 										/>
 										<button
 											type="button"
-											class="w-full border-2 border-dashed rounded-lg p-8 text-center transition-colors cursor-pointer {ebookDragOver ? 'border-blue-400 bg-blue-50' : 'border-gray-300 hover:border-gray-400'}"
+											class="w-full border-2 border-dashed rounded-lg p-8 text-center transition-colors cursor-pointer {ebookDragOver ? 'border-blue-400 bg-blue-50 dark:bg-blue-900/30' : 'border-[var(--border-color)] hover:border-[var(--text-muted)]'}"
 											ondragover={(e) => { e.preventDefault(); ebookDragOver = true; }}
 											ondragleave={() => ebookDragOver = false}
 											ondrop={handleEbookDrop}
@@ -1557,13 +1557,13 @@
 											disabled={uploadingEbook}
 										>
 											{#if uploadingEbook}
-												<Loader2 class="w-12 h-12 text-blue-500 mx-auto mb-3 animate-spin" />
-												<p class="text-blue-600 font-medium">Uploading...</p>
+												<Loader2 class="w-12 h-12 text-blue-500 dark:text-blue-400 mx-auto mb-3 animate-spin" />
+												<p class="text-blue-600 dark:text-blue-400 font-medium">Uploading...</p>
 											{:else}
-												<Tablet class="w-12 h-12 text-gray-400 mx-auto mb-3" />
-												<p class="text-gray-600 mb-2 font-medium">No ebook attached</p>
-												<p class="text-sm text-gray-500 mb-4">Drag and drop an ebook file here, or click to browse</p>
-												<p class="text-xs text-gray-400">Supported formats: EPUB, PDF, CBZ (max 100MB)</p>
+												<Tablet class="w-12 h-12 text-[var(--text-muted)] mx-auto mb-3" />
+												<p class="text-[var(--text-secondary)] mb-2 font-medium">No ebook attached</p>
+												<p class="text-sm text-[var(--text-muted)] mb-4">Drag and drop an ebook file here, or click to browse</p>
+												<p class="text-xs text-[var(--text-muted)]">Supported formats: EPUB, PDF, CBZ (max 100MB)</p>
 											{/if}
 										</button>
 									{/if}
@@ -1572,26 +1572,26 @@
 								<!-- Reading progress info -->
 								{#if ebookPath && book?.readingProgress}
 									{@const progress = typeof book.readingProgress === 'string' ? JSON.parse(book.readingProgress) : book.readingProgress}
-									<div class="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+									<div class="p-4 bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 rounded-lg">
 										<div class="flex items-center justify-between">
 											<div>
-												<p class="text-sm font-medium text-blue-900">Reading Progress</p>
-												<p class="text-sm text-blue-700">{progress.chapter || 'Reading...'}</p>
+												<p class="text-sm font-medium text-blue-900 dark:text-blue-200">Reading Progress</p>
+												<p class="text-sm text-blue-700 dark:text-blue-300">{progress.chapter || 'Reading...'}</p>
 											</div>
 											<div class="text-right">
-												<p class="text-2xl font-bold text-blue-600">{Math.round(progress.percentage || 0)}%</p>
-												<p class="text-xs text-blue-500">completed</p>
+												<p class="text-2xl font-bold text-blue-600 dark:text-blue-400">{Math.round(progress.percentage || 0)}%</p>
+												<p class="text-xs text-blue-500 dark:text-blue-400">completed</p>
 											</div>
 										</div>
 										<!-- Progress bar -->
-										<div class="mt-3 h-2 bg-blue-200 rounded-full overflow-hidden">
+										<div class="mt-3 h-2 bg-blue-200 dark:bg-blue-800/50 rounded-full overflow-hidden">
 											<div class="h-full bg-blue-600 transition-all" style="width: {progress.percentage || 0}%"></div>
 										</div>
 									</div>
 								{/if}
 
-								<div class="p-4 bg-gray-50 rounded-lg">
-									<p class="text-sm text-gray-600">
+								<div class="p-4 bg-[var(--bg-primary)] rounded-lg">
+									<p class="text-sm text-[var(--text-secondary)]">
 										Upload an ebook to read it directly in BookShelf. Your reading progress will be saved automatically.
 									</p>
 								</div>
@@ -1617,10 +1617,10 @@
 					</div>
 
 					<!-- Form buttons -->
-					<div class="flex justify-end gap-3 p-4 border-t bg-gray-50">
+					<div class="flex justify-end gap-3 p-4 border-t border-[var(--border-color)] bg-[var(--bg-primary)]">
 						<button
 							type="button"
-							class="px-4 py-2 text-gray-700 hover:bg-gray-200 rounded-lg transition-colors"
+							class="px-4 py-2 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] rounded-lg transition-colors"
 							onclick={() => currentMode === 'add' ? requestClose() : currentMode = 'view'}
 						>
 							Cancel

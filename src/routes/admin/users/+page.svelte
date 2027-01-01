@@ -237,6 +237,8 @@
 	}
 </script>
 
+<svelte:window onkeydown={(e) => { if (e.key === "Escape") { showCreateModal = false; showEditModal = false; showDeleteConfirm = false; } }} />
+
 <svelte:head>
 	<title>User Management | Admin</title>
 </svelte:head>
@@ -453,8 +455,8 @@
 
 <!-- Create User Modal -->
 {#if showCreateModal}
-	<div class="modal-overlay" onclick={() => showCreateModal = false}>
-		<div class="modal-content" onclick={(e) => e.stopPropagation()}>
+	<div class="modal-overlay" role="presentation" onclick={(e) => { if (e.target === e.currentTarget) showCreateModal = false; }}>
+		<div class="modal-content" role="dialog" aria-modal="true" aria-label="Create user">
 			<div class="flex items-center justify-between mb-4">
 				<h2 class="text-lg font-semibold" style="color: var(--text-primary);">Create User</h2>
 				<button type="button" class="p-1" onclick={() => showCreateModal = false}>
@@ -471,35 +473,35 @@
 			<form onsubmit={(e) => { e.preventDefault(); createUser(); }}>
 				<div class="grid grid-cols-2 gap-4 mb-4">
 					<div>
-						<label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Username *</label>
-						<input type="text" class="form-input w-full" bind:value={formData.username} required />
+						<label for="cu-username" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Username *</label>
+						<input id="cu-username" type="text" class="form-input w-full" bind:value={formData.username} required />
 					</div>
 					<div>
-						<label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Email *</label>
-						<input type="email" class="form-input w-full" bind:value={formData.email} required />
+						<label for="cu-email" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Email *</label>
+						<input id="cu-email" type="email" class="form-input w-full" bind:value={formData.email} required />
 					</div>
 				</div>
 
 				<div class="mb-4">
-					<label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Password *</label>
-					<input type="password" class="form-input w-full" bind:value={formData.password} required minlength="8" />
+					<label for="cu-password" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Password *</label>
+					<input id="cu-password" type="password" class="form-input w-full" bind:value={formData.password} required minlength="8" />
 					<p class="text-xs mt-1" style="color: var(--text-muted);">Minimum 8 characters</p>
 				</div>
 
 				<div class="grid grid-cols-2 gap-4 mb-4">
 					<div>
-						<label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">First Name</label>
-						<input type="text" class="form-input w-full" bind:value={formData.firstName} />
+						<label for="cu-first" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">First Name</label>
+						<input id="cu-first" type="text" class="form-input w-full" bind:value={formData.firstName} />
 					</div>
 					<div>
-						<label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Last Name</label>
-						<input type="text" class="form-input w-full" bind:value={formData.lastName} />
+						<label for="cu-last" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Last Name</label>
+						<input id="cu-last" type="text" class="form-input w-full" bind:value={formData.lastName} />
 					</div>
 				</div>
 
 				<div class="mb-6">
-					<label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Role</label>
-					<select class="form-input w-full" bind:value={formData.role}>
+					<label for="cu-role" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Role</label>
+					<select id="cu-role" class="form-input w-full" bind:value={formData.role}>
 						{#each data.roles as role}
 							{@const info = roleInfo[role]}
 							<option value={role}>{info?.label || role}</option>
@@ -523,8 +525,8 @@
 
 <!-- Edit User Modal -->
 {#if showEditModal && selectedUser}
-	<div class="modal-overlay" onclick={() => showEditModal = false}>
-		<div class="modal-content" onclick={(e) => e.stopPropagation()}>
+	<div class="modal-overlay" role="presentation" onclick={(e) => { if (e.target === e.currentTarget) showEditModal = false; }}>
+		<div class="modal-content" role="dialog" aria-modal="true" aria-label="Edit user">
 			<div class="flex items-center justify-between mb-4">
 				<h2 class="text-lg font-semibold" style="color: var(--text-primary);">Edit User</h2>
 				<button type="button" class="p-1" onclick={() => showEditModal = false}>
@@ -541,34 +543,34 @@
 			<form onsubmit={(e) => { e.preventDefault(); updateUser(); }}>
 				<div class="grid grid-cols-2 gap-4 mb-4">
 					<div>
-						<label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Username</label>
-						<input type="text" class="form-input w-full" bind:value={formData.username} required />
+						<label for="eu-username" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Username</label>
+						<input id="eu-username" type="text" class="form-input w-full" bind:value={formData.username} required />
 					</div>
 					<div>
-						<label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Email</label>
-						<input type="email" class="form-input w-full" bind:value={formData.email} required />
+						<label for="eu-email" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Email</label>
+						<input id="eu-email" type="email" class="form-input w-full" bind:value={formData.email} required />
 					</div>
 				</div>
 
 				<div class="mb-4">
-					<label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">New Password</label>
-					<input type="password" class="form-input w-full" bind:value={formData.password} minlength="8" placeholder="Leave blank to keep current" />
+					<label for="eu-password" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">New Password</label>
+					<input id="eu-password" type="password" class="form-input w-full" bind:value={formData.password} minlength="8" placeholder="Leave blank to keep current" />
 				</div>
 
 				<div class="grid grid-cols-2 gap-4 mb-4">
 					<div>
-						<label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">First Name</label>
-						<input type="text" class="form-input w-full" bind:value={formData.firstName} />
+						<label for="eu-first" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">First Name</label>
+						<input id="eu-first" type="text" class="form-input w-full" bind:value={formData.firstName} />
 					</div>
 					<div>
-						<label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Last Name</label>
-						<input type="text" class="form-input w-full" bind:value={formData.lastName} />
+						<label for="eu-last" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Last Name</label>
+						<input id="eu-last" type="text" class="form-input w-full" bind:value={formData.lastName} />
 					</div>
 				</div>
 
 				<div class="mb-6">
-					<label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Role</label>
-					<select
+					<label for="eu-role" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Role</label>
+					<select id="eu-role"
 						class="form-input w-full"
 						bind:value={formData.role}
 						disabled={selectedUser.id === data.currentUserId}
@@ -599,8 +601,8 @@
 
 <!-- Delete Confirmation Modal -->
 {#if showDeleteConfirm && selectedUser}
-	<div class="modal-overlay" onclick={() => showDeleteConfirm = false}>
-		<div class="modal-content max-w-md" onclick={(e) => e.stopPropagation()}>
+	<div class="modal-overlay" role="presentation" onclick={(e) => { if (e.target === e.currentTarget) showDeleteConfirm = false; }}>
+		<div class="modal-content max-w-md" role="dialog" aria-modal="true" aria-label="Delete user">
 			<div class="flex items-center gap-3 mb-4">
 				<div class="w-10 h-10 rounded-full flex items-center justify-center" style="background-color: rgba(239, 68, 68, 0.1);">
 					<Trash2 class="w-5 h-5" style="color: #ef4444;" />

@@ -517,6 +517,7 @@
 		bind:this={canvasContainerEl}
 		ontouchstart={handleTouchStart}
 		ontouchend={handleTouchEnd}
+		role="presentation"
 	>
 		<canvas bind:this={canvasEl} class="pdf-canvas"></canvas>
 	</div>

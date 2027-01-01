@@ -57,6 +57,7 @@
 	class="fixed inset-0 z-50 flex items-center justify-center p-4"
 	role="dialog"
 	aria-modal="true"
+	tabindex="-1"
 	onkeydown={(e) => e.key === 'Escape' && onClose()}
 >
 	<!-- Backdrop -->
@@ -128,10 +129,11 @@
 
 			<!-- Confirmation input -->
 			<div>
-				<label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
+				<label for="bulk-delete-confirm" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
 					Type <span class="font-mono font-bold text-red-500">{requiredConfirm}</span> to confirm:
 				</label>
 				<input
+					id="bulk-delete-confirm"
 					type="text"
 					class="input w-full"
 					bind:value={confirmText}

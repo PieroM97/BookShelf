@@ -17,29 +17,6 @@
 		};
 		onclick: () => void;
 	} = $props();
-
-	// Map simple icon names to Font Awesome classes
-	function getIconClass(icon: string | null): string {
-		if (!icon) return 'fas fa-tag';
-		// If already a FA class, use it directly
-		if (icon.startsWith('fas ') || icon.startsWith('far ') || icon.startsWith('fab ')) {
-			return icon;
-		}
-		// Map simple names to FA classes
-		const iconMap: Record<string, string> = {
-			heart: 'fas fa-heart',
-			star: 'fas fa-star',
-			tag: 'fas fa-tag',
-			bookmark: 'fas fa-bookmark',
-			book: 'fas fa-book',
-			gift: 'fas fa-gift',
-			fire: 'fas fa-fire',
-			trophy: 'fas fa-trophy',
-			crown: 'fas fa-crown',
-			flag: 'fas fa-flag'
-		};
-		return iconMap[icon] || 'fas fa-tag';
-	}
 </script>
 
 <button
@@ -53,7 +30,7 @@
 			style="background-color: {tag.color || '#6c757d'}20"
 		>
 			<span style="color: {tag.color || '#6c757d'}">
-				<DynamicIcon icon={getIconClass(tag.icon)} size={24} />
+				<DynamicIcon icon={tag.icon} fallback="tag" size={24} />
 			</span>
 		</div>
 

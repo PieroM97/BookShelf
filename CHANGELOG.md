@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.48.2] - 2027-01-01
+
+### Fixed
+- Dark theme: the book dialog on the Books page (quick view, edit and add) follows the theme instead of staying white.
+- Icons picked in the icon picker now show on the tag, genre and format edit pages and in the catalog, where they were blank, and statuses or series statuses saved with older icon names show the matching icon.
+- Stats: the reading heatmap uses darker cells in the dark theme (its dark colours never applied).
+- Success, error and warning colours, secondary text and accent tints that pointed to colours that didn't exist now have light and dark values, and accent tints follow the accent colour picked in Settings.
+- A selected book card is outlined in the accent colour (the outline never showed).
+- Accessibility:
+  - Form labels are tied to their fields in account and admin settings, user admin, add book, goals, shelves, search, the book editor and the metadata search; labels over a group of buttons no longer pretend to name a field.
+  - Icon-only buttons, switches and colour swatches have names for screen readers.
+  - Dialogs are announced as dialogs and close with Escape, now also What's New, dashboard settings, catalog confirmations, the custom media source form, user admin and book deletion; a click closes them only when it lands on the dimmed backdrop.
+  - Console log rows expand with Enter or Space, and keyboard focus shows an accent outline on controls that had no focus style.
+
+### Changed
+- Font Awesome is no longer loaded: its few remaining icons are Lucide icons, and only the icons the app offers are bundled instead of the whole Lucide set.
+
 ## [2.48.1] - 2027-01-01
 
 ### Changed

@@ -796,7 +796,7 @@
 	<div class="reader-status" class:hidden={isFullscreen}>
 		<span class="chapter-title">{chapterTitle}</span>
 		<div class="progress-container">
-			<button class="progress-bar" onclick={jumpToPercentage}>
+			<button class="progress-bar" onclick={jumpToPercentage} aria-label="Jump to position">
 				<div class="progress-fill" style="width: {progressPercent}%"></div>
 			</button>
 		</div>

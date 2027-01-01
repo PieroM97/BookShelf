@@ -37,6 +37,7 @@
 	}
 
 	let { open, initialTitle = '', initialAuthor = '', initialIsbn = '', onClose, onApply }: Props = $props();
+	const uid = $props.id();
 
 	$effect(() => {
 		if (open) return pushLayer(() => onClose());
@@ -233,26 +234,27 @@
 		transition:fade={{ duration: 150 }}
 		onmousedown={(e) => { pressStartedOnBackdrop = e.target === e.currentTarget; }}
 		onclick={(e) => { if (e.target === e.currentTarget && pressStartedOnBackdrop) onClose(); }}
-		role="dialog"
-		aria-modal="true"
+		role="presentation"
 	>
 		<div
 			class="rounded-xl shadow-2xl w-full max-w-5xl max-h-[90vh] flex flex-col"
 			style="background-color: var(--bg-secondary);"
 			transition:scale={{ duration: 150, start: 0.95 }}
-			onclick={(e) => e.stopPropagation()}
-			role="document"
+			role="dialog"
+			aria-modal="true"
+			aria-labelledby="{uid}-title"
 		>
 			<!-- Header -->
 			<div class="flex items-center justify-between px-6 py-4 border-b" style="border-color: var(--border-color);">
 				<div class="flex items-center gap-3">
 					<Database class="w-5 h-5" style="color: var(--accent);" />
-					<h2 class="text-xl font-semibold" style="color: var(--text-primary);">Search Book Metadata</h2>
+					<h2 id="{uid}-title" class="text-xl font-semibold" style="color: var(--text-primary);">Search Book Metadata</h2>
 				</div>
 				<button
 					type="button"
 					class="p-2 rounded-lg transition-colors hover:bg-black/10"
 					style="color: var(--text-muted);"
+					aria-label="Close"
 					onclick={onClose}
 				>
 					<X class="w-5 h-5" />
@@ -268,8 +270,9 @@
 						<div class="space-y-3">
 							<div class="grid grid-cols-2 gap-3">
 								<div>
-									<label class="block text-xs font-medium mb-1" style="color: var(--text-muted);">Title</label>
+									<label for="{uid}-title" class="block text-xs font-medium mb-1" style="color: var(--text-muted);">Title</label>
 									<input
+										id="{uid}-title"
 										type="text"
 										bind:value={searchTitle}
 										placeholder="Book title..."
@@ -279,8 +282,9 @@
 									/>
 								</div>
 								<div>
-									<label class="block text-xs font-medium mb-1" style="color: var(--text-muted);">Author</label>
+									<label for="{uid}-author" class="block text-xs font-medium mb-1" style="color: var(--text-muted);">Author</label>
 									<input
+										id="{uid}-author"
 										type="text"
 										bind:value={searchAuthor}
 										placeholder="Author name..."
@@ -292,8 +296,9 @@
 							</div>
 							<div class="flex gap-3">
 								<div class="flex-1">
-									<label class="block text-xs font-medium mb-1" style="color: var(--text-muted);">ISBN</label>
+									<label for="{uid}-isbn" class="block text-xs font-medium mb-1" style="color: var(--text-muted);">ISBN</label>
 									<input
+										id="{uid}-isbn"
 										type="text"
 										bind:value={searchIsbn}
 										placeholder="ISBN-10 or ISBN-13..."

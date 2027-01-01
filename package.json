@@ -1,6 +1,6 @@
 {
   "name": "bookshelf",
-  "version": "2.48.1",
+  "version": "2.48.2",
   "description": "Personal book library management application",
   "private": true,
   "type": "module",
@@ -41,7 +41,6 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@fortawesome/fontawesome-free": "^7.1.0",
     "bcrypt": "^6.0.0",
     "better-sqlite3": "^11.7.0",
     "chokidar": "^5.0.0",

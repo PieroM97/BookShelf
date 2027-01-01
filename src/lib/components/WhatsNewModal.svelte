@@ -19,6 +19,7 @@
 	} from 'lucide-svelte';
 	import type { ChangelogVersion } from '#lib/server/services/changelogService.ts';
 	import { formatDate } from '#lib/utils/date.ts';
+	import { pushLayer } from '#lib/utils/layers.ts';
 
 	interface Props {
 		version: string;
@@ -79,23 +80,28 @@
 		};
 		return icons[iconName] || CheckCircle;
 	}
+
+	// Escape closes the modal (topmost layer only)
+	$effect(() => {
+		if (open && changelog) return pushLayer(() => handleClose());
+	});
 </script>
 
 {#if open && changelog}
 	<div
 		class="fixed inset-0 z-[100] bg-black/60 flex items-center justify-center p-4"
 		transition:fade={{ duration: 150 }}
-		onclick={handleClose}
-		role="dialog"
-		aria-modal="true"
-		aria-labelledby="whats-new-title"
+		onclick={(e) => { if (e.target === e.currentTarget) handleClose(); }}
+		role="presentation"
 	>
 		<div
 			class="rounded-xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden"
 			style="background-color: var(--bg-secondary);"
 			transition:scale={{ duration: 200, start: 0.95 }}
-			onclick={(e) => e.stopPropagation()}
-			role="document"
+			role="dialog"
+			aria-modal="true"
+			aria-labelledby="whats-new-title"
+			tabindex="-1"
 		>
 			<!-- Header -->
 			<div

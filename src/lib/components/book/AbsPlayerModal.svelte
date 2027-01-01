@@ -34,16 +34,16 @@
 		transition:fade={{ duration: 150 }}
 		onmousedown={(e) => { pressStartedOnBackdrop = e.target === e.currentTarget; }}
 		onclick={(e) => { if (e.target === e.currentTarget && pressStartedOnBackdrop) onClose(); }}
-		role="dialog"
-		aria-modal="true"
-		aria-label="Audiobookshelf player"
+		role="presentation"
 	>
 		<div
 			class="shadow-2xl w-full h-full rounded-none sm:rounded-xl sm:w-[90vw] sm:h-[85vh] flex flex-col overflow-hidden"
 			style="background-color: var(--bg-secondary);"
 			transition:scale={{ duration: 150, start: 0.95 }}
-			onclick={(e) => e.stopPropagation()}
-			role="document"
+			role="dialog"
+			aria-modal="true"
+			aria-label="Audiobookshelf player"
+			tabindex="-1"
 		>
 			<!-- Header -->
 			<div class="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b" style="border-color: var(--border-color);">

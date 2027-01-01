@@ -750,11 +750,11 @@
 					<!-- Use SSL/TLS -->
 					<div class="p-4 flex items-start gap-4">
 						<div class="flex-1">
-							<label class="font-medium" style="color: var(--text-primary);">Use SSL/TLS</label>
+							<span class="font-medium" style="color: var(--text-primary);">Use SSL/TLS</span>
 							<p class="text-sm mt-0.5" style="color: var(--text-muted);">Enable for implicit TLS (port 465). Leave off for STARTTLS (port 587)</p>
 						</div>
 						<div class="w-72">
-							<button
+							<button aria-label="Use SSL/TLS"
 								type="button"
 								class="toggle-switch {editedSettings['email.smtp_secure'] === 'true' ? 'active' : ''}"
 								onclick={() => updateSetting('email.smtp_secure', editedSettings['email.smtp_secure'] === 'true' ? 'false' : 'true')}
@@ -904,11 +904,11 @@
 					<!-- Enable Toggle -->
 					<div class="p-4 flex items-start gap-4">
 						<div class="flex-1">
-							<label class="font-medium" style="color: var(--text-primary);">Enable ntfy Notifications</label>
+							<span class="font-medium" style="color: var(--text-primary);">Enable ntfy Notifications</span>
 							<p class="text-sm mt-0.5" style="color: var(--text-muted);">Allow users to receive push notifications via ntfy</p>
 						</div>
 						<div class="w-72">
-							<button
+							<button aria-label="Enable ntfy Notifications"
 								type="button"
 								class="toggle-switch {editedSettings['notifications.ntfy_enabled'] === 'true' ? 'active' : ''}"
 								onclick={() => updateSetting('notifications.ntfy_enabled', editedSettings['notifications.ntfy_enabled'] === 'true' ? 'false' : 'true')}
@@ -1033,11 +1033,11 @@
 					<!-- Enable Toggle -->
 					<div class="p-4 flex items-start gap-4">
 						<div class="flex-1">
-							<label class="font-medium" style="color: var(--text-primary);">Enable Audiobookshelf</label>
+							<span class="font-medium" style="color: var(--text-primary);">Enable Audiobookshelf</span>
 							<p class="text-sm mt-0.5" style="color: var(--text-muted);">Link books to Audiobookshelf items and show the Listen button on linked books</p>
 						</div>
 						<div class="w-72">
-							<button
+							<button aria-label="Enable Audiobookshelf"
 								type="button"
 								class="toggle-switch {editedSettings['integration.abs_enabled'] === 'true' ? 'active' : ''}"
 								onclick={() => updateSetting('integration.abs_enabled', editedSettings['integration.abs_enabled'] === 'true' ? 'false' : 'true')}
@@ -1121,7 +1121,7 @@
 					<!-- Item sync toggle -->
 					<div class="p-4 flex items-start gap-4">
 						<div class="flex-1">
-							<label class="font-medium" style="color: var(--text-primary);">Sync library items</label>
+							<span class="font-medium" style="color: var(--text-primary);">Sync library items</span>
 							<p class="text-sm mt-0.5" style="color: var(--text-muted);">Link Audiobookshelf items to books, add new audiobooks, and fill blank Audiobookshelf series. Gates both Sync Now and scheduled runs.</p>
 						</div>
 						<div class="w-72">
@@ -1214,7 +1214,7 @@
 					<!-- People pushback -->
 					<div class="p-4 flex items-start gap-4">
 						<div class="flex-1">
-							<label class="font-medium" style="color: var(--text-primary);">Fill blank authors and narrators</label>
+							<span class="font-medium" style="color: var(--text-primary);">Fill blank authors and narrators</span>
 							<p class="text-sm mt-0.5" style="color: var(--text-muted);">When an Audiobookshelf item has no author or narrator, send the linked book's. Existing Audiobookshelf values are never overwritten.</p>
 						</div>
 						<div class="w-72">
@@ -1577,7 +1577,7 @@
 											{/each}
 										</select>
 									{:else if setting.type === 'boolean'}
-										<button
+										<button aria-label={setting.label}
 											type="button"
 											class="toggle-switch {editedSettings[setting.key] === 'true' ? 'active' : ''}"
 											onclick={() => updateSetting(setting.key, editedSettings[setting.key] === 'true' ? 'false' : 'true')}

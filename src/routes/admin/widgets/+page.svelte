@@ -76,7 +76,7 @@
 				}}
 			>
 				<input type="hidden" name="enabled" value={enabled ? 'false' : 'true'} />
-				<button
+				<button aria-label="Toggle widget access"
 					type="submit"
 					class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors"
 					style="background-color: {enabled ? 'var(--accent)' : 'var(--bg-tertiary)'};"
@@ -112,7 +112,7 @@
 				}}
 			>
 				<input type="hidden" name="enabled" value={apiEnabled ? 'false' : 'true'} />
-				<button
+				<button aria-label="Toggle API access"
 					type="submit"
 					class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors"
 					style="background-color: {apiEnabled ? 'var(--accent)' : 'var(--bg-tertiary)'};"

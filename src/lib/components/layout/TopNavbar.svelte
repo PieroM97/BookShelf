@@ -120,7 +120,7 @@
 			</button>
 
 			{#if addMenuOpen}
-				<div class="dropdown-menu right-0 top-full mt-1 fade-in" onclick={closeMenus}>
+				<div class="dropdown-menu right-0 top-full mt-1 fade-in" role="presentation" onclick={closeMenus}>
 					<a href="/library/add" class="dropdown-item">
 						<Plus class="w-4 h-4" />
 						<span>Add to Library</span>

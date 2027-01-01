@@ -270,8 +270,8 @@
 				<input type="hidden" name="year" value={currentYear} />
 				<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
 					<div>
-						<label class="text-xs block mb-1" style="color: var(--text-muted);">Challenge Type</label>
-						<select
+						<label for="gc-type" class="text-xs block mb-1" style="color: var(--text-muted);">Challenge Type</label>
+						<select id="gc-type"
 							name="challengeType"
 							bind:value={newChallengeType}
 							onchange={(e) => {
@@ -286,8 +286,8 @@
 						</select>
 					</div>
 					<div>
-						<label class="text-xs block mb-1" style="color: var(--text-muted);">Target</label>
-						<input
+						<label for="gc-target" class="text-xs block mb-1" style="color: var(--text-muted);">Target</label>
+						<input id="gc-target"
 							type="number"
 							name="target"
 							bind:value={newChallengeTarget}
@@ -296,8 +296,8 @@
 						/>
 					</div>
 					<div>
-						<label class="text-xs block mb-1" style="color: var(--text-muted);">Name (optional)</label>
-						<input
+						<label for="gc-name" class="text-xs block mb-1" style="color: var(--text-muted);">Name (optional)</label>
+						<input id="gc-name"
 							type="text"
 							name="name"
 							placeholder="Custom name"
@@ -305,7 +305,7 @@
 						/>
 					</div>
 					<div>
-						<label class="text-xs block mb-1" style="color: var(--text-muted);">Icon (optional)</label>
+						<span class="text-xs block mb-1" style="color: var(--text-muted);">Icon (optional)</span>
 						<IconPicker icons={goalIcons} bind:value={newChallengeIcon} placeholder="Default icon" />
 					</div>
 				</div>
@@ -442,8 +442,8 @@
 									<div class="space-y-3">
 										<div class="flex gap-2">
 											<div class="flex-1">
-												<label class="text-xs block mb-1" style="color: var(--text-muted);">Target</label>
-												<input
+												<label for="ce-target-{challenge.challenge.id}" class="text-xs block mb-1" style="color: var(--text-muted);">Target</label>
+												<input id="ce-target-{challenge.challenge.id}"
 													type="number"
 													name="target"
 													bind:value={editTarget}
@@ -453,7 +453,7 @@
 											</div>
 										</div>
 										<div>
-											<label class="text-xs block mb-1" style="color: var(--text-muted);">Icon</label>
+											<span class="text-xs block mb-1" style="color: var(--text-muted);">Icon</span>
 											<IconPicker icons={goalIcons} bind:value={editIcon} placeholder="Default icon" />
 										</div>
 										<div class="flex gap-2">
@@ -529,8 +529,8 @@
 					<input type="hidden" name="year" value={newGoalYear} />
 					<div class="flex-1 grid grid-cols-3 gap-4">
 						<div>
-							<label class="text-xs block mb-1" style="color: var(--text-muted);">Year</label>
-							<input
+							<label for="gg-year" class="text-xs block mb-1" style="color: var(--text-muted);">Year</label>
+							<input id="gg-year"
 								type="number"
 								bind:value={newGoalYear}
 								min="2000"
@@ -539,8 +539,8 @@
 							/>
 						</div>
 						<div>
-							<label class="text-xs block mb-1" style="color: var(--text-muted);">Target Books</label>
-							<input
+							<label for="gg-target" class="text-xs block mb-1" style="color: var(--text-muted);">Target Books</label>
+							<input id="gg-target"
 								type="number"
 								name="targetBooks"
 								bind:value={newGoalTarget}
@@ -549,8 +549,8 @@
 							/>
 						</div>
 						<div>
-							<label class="text-xs block mb-1" style="color: var(--text-muted);">Name (optional)</label>
-							<input
+							<label for="gg-name" class="text-xs block mb-1" style="color: var(--text-muted);">Name (optional)</label>
+							<input id="gg-name"
 								type="text"
 								name="name"
 								placeholder="e.g. 2025 Challenge"
@@ -589,8 +589,8 @@
 							<input type="hidden" name="challengeType" value={goal.challengeType || 'books'} />
 							<div class="flex-1 grid grid-cols-2 gap-4">
 								<div>
-									<label class="text-xs block mb-1" style="color: var(--text-muted);">Target Books</label>
-									<input
+									<label for="ge-target-{goal.id}" class="text-xs block mb-1" style="color: var(--text-muted);">Target Books</label>
+									<input id="ge-target-{goal.id}"
 										type="number"
 										name="target"
 										bind:value={editTarget}
@@ -599,8 +599,8 @@
 									/>
 								</div>
 								<div>
-									<label class="text-xs block mb-1" style="color: var(--text-muted);">Name</label>
-									<input
+									<label for="ge-name-{goal.id}" class="text-xs block mb-1" style="color: var(--text-muted);">Name</label>
+									<input id="ge-name-{goal.id}"
 										type="text"
 										name="name"
 										value={goal.name || ''}

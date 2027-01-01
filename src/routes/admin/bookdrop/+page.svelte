@@ -288,7 +288,7 @@
 	<title>BookDrop - BookShelf</title>
 </svelte:head>
 
-<div
+<div role="presentation"
 	class="p-6 max-w-7xl mx-auto"
 	ondragover={(e) => {
 		e.preventDefault();
@@ -362,9 +362,9 @@
 			<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 				<!-- Watch Folder -->
 				<div>
-					<label class="label">Watch Folder Path</label>
+					<label for="bd-folder-path" class="label">Watch Folder Path</label>
 					<div class="flex gap-2">
-						<input
+						<input id="bd-folder-path"
 							type="text"
 							class="input flex-1"
 							placeholder="/path/to/bookdrop"
@@ -402,8 +402,8 @@
 
 				<!-- After Import -->
 				<div>
-					<label class="label">After Import</label>
-					<select class="input" bind:value={settingsForm.afterImport}>
+					<label for="bd-after-import" class="label">After Import</label>
+					<select id="bd-after-import" class="input" bind:value={settingsForm.afterImport}>
 						<option value="keep">Keep original file</option>
 						<option value="move">Move to processed folder</option>
 						<option value="delete">Delete original file</option>
@@ -412,8 +412,8 @@
 
 				{#if settingsForm.afterImport === 'move'}
 					<div>
-						<label class="label">Processed Folder</label>
-						<input
+						<label for="bd-processed-folder" class="label">Processed Folder</label>
+						<input id="bd-processed-folder"
 							type="text"
 							class="input"
 							placeholder="/path/to/processed"
@@ -424,8 +424,8 @@
 
 				<!-- Default Status -->
 				<div>
-					<label class="label">Default Status</label>
-					<select class="input" bind:value={settingsForm.defaultStatusId}>
+					<label for="bd-default-status" class="label">Default Status</label>
+					<select id="bd-default-status" class="input" bind:value={settingsForm.defaultStatusId}>
 						<option value={null}>None</option>
 						{#each data.statuses as status}
 							<option value={status.id}>{status.name}</option>
@@ -435,8 +435,8 @@
 
 				<!-- Default Format -->
 				<div>
-					<label class="label">Default Format</label>
-					<select class="input" bind:value={settingsForm.defaultFormatId}>
+					<label for="bd-default-format" class="label">Default Format</label>
+					<select id="bd-default-format" class="input" bind:value={settingsForm.defaultFormatId}>
 						<option value={null}>Auto-detect</option>
 						{#each data.formats as format}
 							<option value={format.id}>{format.name}</option>

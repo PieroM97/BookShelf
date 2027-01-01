@@ -230,6 +230,7 @@
 			ondragover={handleDragOver}
 			ondragleave={handleDragLeave}
 			ondrop={handleDrop}
+			role="presentation"
 		>
 			<Upload class="w-12 h-12 mb-4" style="color: var(--text-muted);" />
 			<h3 class="text-lg font-semibold mb-2" style="color: var(--text-primary);">
@@ -331,7 +332,7 @@
 
 					{#if description}
 						<div>
-							<label class="label">Description</label>
+							<span class="label">Description</span>
 							<p class="text-sm leading-relaxed" style="color: var(--text-secondary);">
 								{description.substring(0, 200)}{description.length > 200 ? '...' : ''}
 							</p>
@@ -339,7 +340,7 @@
 					{/if}
 
 					<div>
-						<label class="label">File</label>
+						<span class="label">File</span>
 						<p class="text-sm font-mono break-all" style="color: var(--text-muted);">
 							{queueItem.filename}
 						</p>

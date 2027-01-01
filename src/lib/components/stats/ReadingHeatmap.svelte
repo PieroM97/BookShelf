@@ -585,7 +585,7 @@
 		visibility: hidden;
 	}
 
-	/* Intensity levels - green theme like GitHub */
+	/* Intensity levels - green theme like GitHub (light and dark values in app.css) */
 	.level-0 {
 		background: var(--heatmap-0, #ebedf0);
 	}
@@ -600,23 +600,6 @@
 	}
 	.level-4 {
 		background: var(--heatmap-4, #216e39);
-	}
-
-	/* Dark mode overrides */
-	:global([data-theme='dark']) .level-0 {
-		background: #161b22;
-	}
-	:global([data-theme='dark']) .level-1 {
-		background: #0e4429;
-	}
-	:global([data-theme='dark']) .level-2 {
-		background: #006d32;
-	}
-	:global([data-theme='dark']) .level-3 {
-		background: #26a641;
-	}
-	:global([data-theme='dark']) .level-4 {
-		background: #39d353;
 	}
 
 	.heatmap-legend {

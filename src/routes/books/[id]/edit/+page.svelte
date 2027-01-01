@@ -719,7 +719,7 @@
 	}
 </script>
 
-<svelte:window onpaste={handleCoverPaste} />
+<svelte:window onpaste={handleCoverPaste} onkeydown={(e) => { if (e.key === 'Escape') showAddSourceModal = false; }} />
 
 <svelte:head>
 	<title>Edit {book.title} - BookShelf</title>
@@ -815,7 +815,7 @@
 
 					<!-- Rating Quick Edit -->
 					<div class="p-3 rounded-lg" style="background-color: var(--bg-secondary); border: 1px solid var(--border-color);">
-						<label class="block text-xs font-medium mb-1.5" style="color: var(--text-muted);">Rating</label>
+						<span class="block text-xs font-medium mb-1.5" style="color: var(--text-muted);">Rating</span>
 						<div class="flex items-center justify-between">
 							{#each [1, 2, 3, 4, 5] as star}
 								<button
@@ -1738,23 +1738,22 @@
 
 <!-- Add Custom Media Source Modal -->
 {#if showAddSourceModal}
-	<!-- svelte-ignore a11y_click_events_have_key_events -->
 	<div
 		class="fixed inset-0 z-50 flex items-center justify-center p-4"
 		style="background: rgba(0, 0, 0, 0.6);"
 		onclick={(e) => { if (e.target === e.currentTarget) showAddSourceModal = false; }}
-		role="dialog"
-		aria-modal="true"
-		tabindex="-1"
+		role="presentation"
 	>
 		<div
 			class="w-full max-w-sm rounded-xl shadow-xl"
 			style="background: var(--bg-secondary);"
-			onclick={(e) => e.stopPropagation()}
+			role="dialog"
+			aria-modal="true"
+			aria-labelledby="add-source-title"
 		>
 			<!-- Header -->
 			<div class="flex items-center justify-between p-4 border-b" style="border-color: var(--border-color);">
-				<h2 class="text-lg font-semibold" style="color: var(--text-primary);">Add Custom Source</h2>
+				<h2 id="add-source-title" class="text-lg font-semibold" style="color: var(--text-primary);">Add Custom Source</h2>
 				<button
 					type="button"
 					onclick={() => showAddSourceModal = false}
@@ -1769,10 +1768,11 @@
 			<div class="p-4 space-y-4">
 				<!-- Name -->
 				<div>
-					<label class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">
+					<label for="new-source-name" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">
 						Name <span style="color: #ef4444;">*</span>
 					</label>
 					<input
+						id="new-source-name"
 						type="text"
 						bind:value={newSourceName}
 						placeholder="e.g., Storytel, Scribd..."
@@ -1783,7 +1783,7 @@
 
 				<!-- Icon -->
 				<div>
-					<label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Icon</label>
+					<span class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Icon</span>
 					<div class="flex flex-wrap gap-2">
 						{#each sourceIcons as iconName}
 							<button
@@ -1800,12 +1800,13 @@
 
 				<!-- Color -->
 				<div>
-					<label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Color</label>
+					<span class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Color</span>
 					<div class="flex flex-wrap gap-2">
 						{#each sourceColors as colorOption}
 							<button
 								type="button"
 								onclick={() => newSourceColor = colorOption}
+								aria-label={colorOption}
 								class="w-7 h-7 rounded-full transition-all"
 								style="background-color: {colorOption}; border: 3px solid {newSourceColor === colorOption ? 'white' : 'transparent'}; box-shadow: {newSourceColor === colorOption ? '0 0 0 2px ' + colorOption : 'none'};"
 							></button>
@@ -1815,7 +1816,7 @@
 
 				<!-- Preview -->
 				<div class="pt-2">
-					<label class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Preview</label>
+					<span class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Preview</span>
 					<div class="flex items-center gap-3 p-3 rounded-lg" style="background: var(--bg-tertiary);">
 						<span
 							class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium text-white"
