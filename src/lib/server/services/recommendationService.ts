@@ -5,11 +5,12 @@
 
 import { db } from '#lib/server/db/index.ts';
 import { books, authors, series, genres, bookAuthors, bookSeries, settings } from '#lib/server/db/schema.ts';
-import { eq, ne, desc, sql, and, isNull, isNotNull, notInArray, inArray, gt, type SQL } from 'drizzle-orm';
+import { eq, ne, desc, sql, and, isNull, isNotNull, notInArray, inArray, gt, type SQL, type AnyColumn } from 'drizzle-orm';
 import { createLogger } from './loggerService';
 import { getStatusByKey } from './statusService';
 import { viewerBooks as vub, writePersonal } from './personalState';
 import { reachableBookCond } from './libraryShareService';
+import { primaryJunctionOrder } from './bookService';
 
 /**
  * Everything here is one viewer's: taste comes from their own user_books rows (status, rating),
@@ -27,17 +28,36 @@ function viewerJoin(userId: number) {
 function reachable(userId: number, alias = 'books') {
 	return reachableBookCond({ id: userId, role: 'member' }, alias);
 }
-/** Not Done for the viewer (no row, or a row with another status) */
-function notReadBy(): SQL {
-	return sql`(${vub.statusId} IS NULL OR ${vub.statusId} != ${STATUS_READ})`;
+type StatusKey = 'READ' | 'CURRENT' | 'DNF';
+
+/** The column holds one of these statuses, looked up by key: status ids differ between instances */
+function statusKeyIn(col: SQL | AnyColumn, keys: StatusKey[]): SQL {
+	return sql`${col} IN (SELECT id FROM statuses WHERE key IN (${sql.join(keys.map((k) => sql`${k}`), sql`, `)}))`;
+}
+
+/** Still to read for the viewer: no row, no status, or a status other than Done, Current and DNF */
+function stillToReadBy(): SQL {
+	return sql`(${vub.statusId} IS NULL OR NOT ${statusKeyIn(vub.statusId, ['READ', 'CURRENT', 'DNF'])})`;
+}
+
+/**
+ * The book's primary author, from bookauthors (books.authorId is legacy and never written by
+ * createBook). primaryJunctionOrder picks the same row the book cards show.
+ */
+function primaryAuthor(col: 'id', bookAlias?: string): SQL<number | null>;
+function primaryAuthor(col: 'name', bookAlias?: string): SQL<string | null>;
+function primaryAuthor(col: 'id' | 'name', bookAlias = 'books'): SQL<number | string | null> {
+	return sql`(SELECT a.${sql.raw(col)} FROM bookauthors ba JOIN authors a ON a.id = ba.authorId WHERE ba.bookId = ${sql.raw(bookAlias)}.id ORDER BY ${primaryJunctionOrder('ba')} LIMIT 1)`;
+}
+
+/** The book's primary series title or number in it, from bookseries (books.seriesId is legacy) */
+function primarySeries(col: 's.title', bookAlias?: string): SQL<string | null>;
+function primarySeries(col: 'bs.bookNum', bookAlias?: string): SQL<number | null>;
+function primarySeries(col: 's.title' | 'bs.bookNum', bookAlias = 'books'): SQL<number | string | null> {
+	return sql`(SELECT ${sql.raw(col)} FROM bookseries bs JOIN series s ON s.id = bs.seriesId WHERE bs.bookId = ${sql.raw(bookAlias)}.id ORDER BY ${primaryJunctionOrder('bs')} LIMIT 1)`;
 }
 
 const log = createLogger('recommendations');
-
-// Status constants (matching database IDs)
-const STATUS_UNREAD = 1;
-const STATUS_READ = 2;
-const STATUS_CURRENT = 3;
 
 /**
  * Status for books added from a recommendation: WISHLIST if the instance has it,
@@ -194,14 +214,13 @@ async function getTopRatedBooks(userId: number, limit: number = 20) {
 			id: books.id,
 			title: books.title,
 			rating: vub.rating,
-			authorName: authors.name,
+			authorName: primaryAuthor('name'),
 			genreName: genres.name
 		})
 		.from(books)
 		.innerJoin(vub, viewerJoin(userId))
-		.leftJoin(authors, eq(books.authorId, authors.id))
 		.leftJoin(genres, eq(books.genreId, genres.id))
-		.where(eq(vub.statusId, STATUS_READ))
+		.where(statusKeyIn(vub.statusId, ['READ']))
 		.orderBy(desc(vub.rating), desc(vub.completedDate))
 		.limit(limit);
 
@@ -336,51 +355,57 @@ Example format:
 export async function getRuleBasedRecommendations(userId: number): Promise<RuleBasedRecommendation[]> {
 	const recommendations: RuleBasedRecommendation[] = [];
 
-	// 1. Continue your series - find series with unread books
-	// Use raw SQL to avoid HAVING clause issues with non-aggregate queries
+	// 1. Continue your series: series (from bookseries) where the viewer has finished at least one
+	// book and can still reach one to read. A series without a book count still qualifies.
 	const seriesProgress = await db.all<{
 		seriesId: number;
 		seriesTitle: string;
-		totalBooks: number;
+		totalBooks: number | null;
 		readCount: number;
 	}>(sql`
 		SELECT
-			s.id as seriesId,
-			s.title as seriesTitle,
-			s.numBooks as totalBooks,
-			(SELECT COUNT(*) FROM books b JOIN user_books ub ON ub.bookId = b.id AND ub.userId = ${userId}
-				WHERE b.seriesId = s.id AND ub.statusId = ${STATUS_READ}) as readCount
+			s.id AS seriesId,
+			s.title AS seriesTitle,
+			s.numBooks AS totalBooks,
+			COUNT(DISTINCT rbs.bookId) AS readCount
 		FROM series s
-		WHERE s.numBooks IS NOT NULL
-		AND (SELECT COUNT(*) FROM books b JOIN user_books ub ON ub.bookId = b.id AND ub.userId = ${userId}
-			WHERE b.seriesId = s.id AND ub.statusId = ${STATUS_READ}) > 0
-		AND (SELECT COUNT(*) FROM books b JOIN user_books ub ON ub.bookId = b.id AND ub.userId = ${userId}
-			WHERE b.seriesId = s.id AND ub.statusId = ${STATUS_READ}) < s.numBooks
+		JOIN bookseries rbs ON rbs.seriesId = s.id
+		JOIN user_books rub ON rub.bookId = rbs.bookId AND rub.userId = ${userId}
+			AND ${statusKeyIn(sql`rub.statusId`, ['READ'])}
+		WHERE EXISTS (
+			SELECT 1 FROM bookseries bs2
+			JOIN books b2 ON b2.id = bs2.bookId
+			LEFT JOIN user_books vub ON vub.bookId = b2.id AND vub.userId = ${userId}
+			WHERE bs2.seriesId = s.id AND ${stillToReadBy()} AND ${reachable(userId, 'b2')}
+		)
+		GROUP BY s.id
+		ORDER BY s.id
 		LIMIT 5
 	`);
 
 	for (const sp of seriesProgress) {
-		// Get unread books in this series
+		// The books still to read in this series, in its own order (unnumbered last)
 		const unreadBooks = await db
 			.select({
 				id: books.id,
 				title: books.title,
 				coverImageUrl: books.coverImageUrl,
-				bookNum: books.bookNum,
-				authorName: authors.name
+				bookNum: bookSeries.bookNum,
+				authorName: primaryAuthor('name')
 			})
 			.from(books)
+			.innerJoin(bookSeries, and(eq(bookSeries.bookId, books.id), eq(bookSeries.seriesId, sp.seriesId)))
 			.leftJoin(vub, viewerJoin(userId))
-			.leftJoin(authors, eq(books.authorId, authors.id))
-			.where(and(eq(books.seriesId, sp.seriesId), notReadBy(), reachable(userId)))
-			.orderBy(books.bookNum)
+			.where(and(stillToReadBy(), reachable(userId)))
+			.orderBy(sql`${bookSeries.bookNum} ASC NULLS LAST`, books.title)
 			.limit(3);
 
 		if (unreadBooks.length > 0) {
+			const progress = sp.totalBooks != null ? `${sp.readCount}/${sp.totalBooks} read` : `${sp.readCount} read`;
 			recommendations.push({
 				type: 'series',
 				title: 'Continue Your Series',
-				subtitle: `${sp.seriesTitle} (${sp.readCount}/${sp.totalBooks} read)`,
+				subtitle: `${sp.seriesTitle} (${progress})`,
 				books: unreadBooks.map((b) => ({
 					id: b.id,
 					title: b.title,
@@ -392,7 +417,7 @@ export async function getRuleBasedRecommendations(userId: number): Promise<RuleB
 		}
 	}
 
-	// 2. More from authors you love - find unread books from authors you've rated highly
+	// 2. More from authors you love: primary authors of the viewer's finished books rated above 3
 	const topAuthors = await db
 		.select({
 			authorId: authors.id,
@@ -401,8 +426,8 @@ export async function getRuleBasedRecommendations(userId: number): Promise<RuleB
 		})
 		.from(books)
 		.innerJoin(vub, viewerJoin(userId))
-		.innerJoin(authors, eq(books.authorId, authors.id))
-		.where(and(eq(vub.statusId, STATUS_READ), gt(vub.rating, 3)))
+		.innerJoin(authors, sql`${authors.id} = ${primaryAuthor('id')}`)
+		.where(and(statusKeyIn(vub.statusId, ['READ']), gt(vub.rating, 3)))
 		.groupBy(authors.id)
 		.orderBy(desc(sql`AVG(${vub.rating})`))
 		.limit(5);
@@ -413,13 +438,12 @@ export async function getRuleBasedRecommendations(userId: number): Promise<RuleB
 				id: books.id,
 				title: books.title,
 				coverImageUrl: books.coverImageUrl,
-				seriesTitle: series.title,
-				bookNum: books.bookNum
+				seriesTitle: primarySeries('s.title'),
+				bookNum: primarySeries('bs.bookNum')
 			})
 			.from(books)
 			.leftJoin(vub, viewerJoin(userId))
-			.leftJoin(series, eq(books.seriesId, series.id))
-			.where(and(eq(books.authorId, author.authorId), notReadBy(), reachable(userId)))
+			.where(and(sql`${primaryAuthor('id')} = ${author.authorId}`, stillToReadBy(), reachable(userId)))
 			.limit(4);
 
 		if (unreadBooks.length > 0) {
@@ -449,7 +473,7 @@ export async function getRuleBasedRecommendations(userId: number): Promise<RuleB
 		.from(books)
 		.innerJoin(vub, viewerJoin(userId))
 		.innerJoin(genres, eq(books.genreId, genres.id))
-		.where(eq(vub.statusId, STATUS_READ))
+		.where(statusKeyIn(vub.statusId, ['READ']))
 		.groupBy(genres.id)
 		.orderBy(desc(sql`COUNT(*)`))
 		.limit(3);
@@ -460,14 +484,12 @@ export async function getRuleBasedRecommendations(userId: number): Promise<RuleB
 				id: books.id,
 				title: books.title,
 				coverImageUrl: books.coverImageUrl,
-				authorName: authors.name,
-				seriesTitle: series.title
+				authorName: primaryAuthor('name'),
+				seriesTitle: primarySeries('s.title')
 			})
 			.from(books)
 			.leftJoin(vub, viewerJoin(userId))
-			.leftJoin(authors, eq(books.authorId, authors.id))
-			.leftJoin(series, eq(books.seriesId, series.id))
-			.where(and(eq(books.genreId, genre.genreId), notReadBy(), reachable(userId)))
+			.where(and(eq(books.genreId, genre.genreId), stillToReadBy(), reachable(userId)))
 			.orderBy(desc(books.providerRating))
 			.limit(4);
 
