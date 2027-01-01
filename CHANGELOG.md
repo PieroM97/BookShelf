@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.49.1] - 2027-01-01
+
+### Added
+- Continuous integration: every push to `main` and every pull request runs the type check, the unit tests and a production build on GitHub Actions (`.github/workflows/tests.yml`).
+
 ## [2.49.0] - 2027-01-01
 
 ### Added
