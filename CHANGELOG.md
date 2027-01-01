@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.66.1] - 2027-01-01
+
+### Changed
+- **Documentation link** - the app's Documentation menu item, the README and the manual's own site address now point to this fork's manual, https://pierom97.github.io/BookShelf/, which is published from `docs/` and matches this version (per-user goals, languages, notifications).
+
 ## [2.66.0] - 2027-01-01
 
 ### Added

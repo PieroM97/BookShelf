@@ -1,8 +1,8 @@
 site_name: BookShelf manual
-site_url: https://iamernie.github.io/BookShelf/
+site_url: https://pierom97.github.io/BookShelf/
 site_description: "Documentation for BookShelf, a self-hosted reading library: install it, sign in, organize your library, read and listen."
-repo_url: https://github.com/iamernie/BookShelf
-repo_name: iamernie/BookShelf
+repo_url: https://github.com/PieroM97/BookShelf
+repo_name: PieroM97/BookShelf
 edit_uri: ""
 use_directory_urls: true
 docs_dir: docs

@@ -11,7 +11,7 @@ and discover patterns in their reading habits. Think of it as your cozy digital 
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e?style=for-the-badge)](LICENSE)
 [![Self-hosted](https://img.shields.io/badge/Self--hosted-Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)](#-quick-start-docker)
-[![Docs](https://img.shields.io/badge/Docs-online-8b5cf6?style=for-the-badge&logo=materialformkdocs&logoColor=white)](https://iamernie.github.io/BookShelf/)
+[![Docs](https://img.shields.io/badge/Docs-online-8b5cf6?style=for-the-badge&logo=materialformkdocs&logoColor=white)](https://pierom97.github.io/BookShelf/)
 
 ![SvelteKit](https://img.shields.io/badge/SvelteKit_2-FF3E00?style=flat-square&logo=svelte&logoColor=white)
 ![Svelte 5](https://img.shields.io/badge/Svelte_5_runes-FF3E00?style=flat-square&logo=svelte&logoColor=white)
@@ -25,7 +25,7 @@ and discover patterns in their reading habits. Think of it as your cozy digital 
 [🚀 Quick Start](#-quick-start-docker) ·
 [🧪 Examples](#-examples) ·
 [⚙️ Configuration](#%EF%B8%8F-configuration) ·
-[📚 Docs](https://iamernie.github.io/BookShelf/) ·
+[📚 Docs](https://pierom97.github.io/BookShelf/) ·
 [🗺️ Roadmap](ROADMAP.md) ·
 [📝 Changelog](CHANGELOG.md)
 
@@ -199,7 +199,7 @@ Every book carries a reading status, shown as a coloured ribbon on its cover:
 
 ## 📚 Documentation
 
-**[View Full Documentation →](https://iamernie.github.io/BookShelf/)**
+**[View Full Documentation →](https://pierom97.github.io/BookShelf/)**
 
 Complete user guides, installation instructions, and API reference available on our documentation site.
 

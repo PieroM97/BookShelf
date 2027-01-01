@@ -14,7 +14,8 @@ export const APP_CONFIG = {
 	},
 	links: {
 		github: 'https://github.com/iamernie/BookShelf',
-		docs: 'https://iamernie.github.io/BookShelf'
+		// This fork's own manual (its docs/ folder, published by the Deploy Documentation workflow)
+		docs: 'https://pierom97.github.io/BookShelf'
 	},
 	// Formatted strings for display
 	get versionString() {
