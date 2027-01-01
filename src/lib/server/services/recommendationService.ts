@@ -4,7 +4,8 @@
  */
 
 import { db } from '#lib/server/db/index.ts';
-import { books, authors, genres, bookAuthors, bookSeries } from '#lib/server/db/schema.ts';
+import { books, authors, genres, bookAuthors, bookSeries, bookTags } from '#lib/server/db/schema.ts';
+import type { StripBook } from '#lib/types/index.ts';
 import { eq, desc, sql, and, gt, type SQL, type AnyColumn } from 'drizzle-orm';
 import { createLogger } from './loggerService';
 import { getStatusByKey } from './statusService';
@@ -251,91 +252,65 @@ export async function getRuleBasedRecommendations(userId: number): Promise<RuleB
 }
 
 /**
- * Get books similar to a specific book
- * Based on shared authors, series, genres, and tags
+ * "You might also like" on the book page: reachable books sharing the genre or tags, ranked by
+ * 3 for the genre plus 2 per shared tag, still-to-read before Read/DNF. Series mates and books by
+ * the same authors are left out: the page lists those in strips of their own (nextReadsService).
  */
-export async function getSimilarBooks(bookId: number, limit: number = 8, userId: number): Promise<{
-	id: number;
-	title: string;
-	coverImageUrl: string | null;
-	authorName: string | null;
-	rating: number | null;
-}[]> {
-	// Get the source book's metadata
-	const sourceBook = await db
-		.select({
-			id: books.id,
-			genreId: books.genreId
-		})
-		.from(books)
-		.where(eq(books.id, bookId))
-		.limit(1);
+export async function getSimilarBooks(bookId: number, limit: number = 8, userId: number): Promise<StripBook[]> {
+	const [source] = await db.select({ genreId: books.genreId }).from(books).where(eq(books.id, bookId)).limit(1);
+	if (!source) return [];
 
-	if (sourceBook.length === 0) {
-		return [];
-	}
-
-	const source = sourceBook[0];
-
-	// Authors and series come from the junction tables only: books.authorId and books.seriesId are
-	// legacy and never written by createBook
-	const bookAuthorIds = await db
-		.select({ authorId: bookAuthors.authorId })
-		.from(bookAuthors)
-		.where(eq(bookAuthors.bookId, bookId));
-	const authorIds = bookAuthorIds.map(ba => ba.authorId).filter((id): id is number => id !== null);
-
-	const bookSeriesIds = await db
-		.select({ seriesId: bookSeries.seriesId })
-		.from(bookSeries)
-		.where(eq(bookSeries.bookId, bookId));
-	const seriesIds = bookSeriesIds.map(bs => bs.seriesId).filter((id): id is number => id !== null);
+	const tagIds = (await db.select({ tagId: bookTags.tagId }).from(bookTags).where(eq(bookTags.bookId, bookId))).map((t) => t.tagId);
+	if (source.genreId === null && tagIds.length === 0) return [];
 
 	const idList = (ids: number[]) => (ids.length > 0 ? sql.join(ids.map((id) => sql`${id}`), sql`, `) : sql`-1`);
-	const sharesSeries = sql`EXISTS (SELECT 1 FROM bookseries xs WHERE xs.bookId = b.id AND xs.seriesId IN (${idList(seriesIds)}))`;
-	const sharesAuthor = sql`EXISTS (SELECT 1 FROM bookauthors xa WHERE xa.bookId = b.id AND xa.authorId IN (${idList(authorIds)}))`;
+	const sameGenre = source.genreId === null ? sql`0` : sql`(b.genreId = ${source.genreId})`;
+	const sharedTags = sql`(SELECT COUNT(*) FROM booktags xt WHERE xt.bookId = b.id AND xt.tagId IN (${idList(tagIds)}))`;
+	// Authors and series come from the junction tables only: books.authorId and books.seriesId are legacy
+	const sharesSeries = sql`EXISTS (SELECT 1 FROM bookseries xs JOIN bookseries ys ON ys.seriesId = xs.seriesId WHERE xs.bookId = b.id AND ys.bookId = ${bookId})`;
+	const sharesAuthor = sql`EXISTS (SELECT 1 FROM bookauthors xa JOIN bookauthors ya ON ya.authorId = xa.authorId WHERE xa.bookId = b.id AND ya.bookId = ${bookId})`;
+	const done = statusKeyIn(sql`vub.statusId`, ['READ', 'DNF']);
 
-	// Build a score-based query for similar books
-	// Priority: Same series > Same author > Same genre
-	const similarBooks = await db.all<{
+	const rows = await db.all<{
 		id: number;
 		title: string;
 		coverImageUrl: string | null;
 		authorName: string | null;
-		rating: number | null;
-		relevanceScore: number;
+		statusId: number | null;
+		statusName: string | null;
+		statusColor: string | null;
+		statusIcon: string | null;
+		isDone: number;
 	}>(sql`
-		SELECT DISTINCT
+		SELECT
 			b.id,
 			b.title,
 			b.coverImageUrl,
 			${primaryAuthor('name', 'b')} as authorName,
-			vub.rating,
-			(
-				CASE WHEN ${sharesSeries} THEN 10 ELSE 0 END +
-				CASE WHEN ${sharesAuthor} THEN 5 ELSE 0 END +
-				CASE WHEN b.genreId = ${source.genreId} AND ${source.genreId} IS NOT NULL THEN 3 ELSE 0 END +
-				CASE WHEN vub.rating >= 4 THEN 2 ELSE 0 END
-			) as relevanceScore
+			st.id as statusId,
+			st.name as statusName,
+			st.color as statusColor,
+			st.icon as statusIcon,
+			CASE WHEN ${done} THEN 1 ELSE 0 END as isDone
 		FROM books b
 		LEFT JOIN user_books vub ON vub.bookId = b.id AND vub.userId = ${userId}
+		LEFT JOIN statuses st ON st.id = vub.statusId
 		WHERE b.id != ${bookId}
 		AND ${reachable(userId, 'b')}
-		AND (
-			${sharesSeries}
-			OR ${sharesAuthor}
-			OR (b.genreId = ${source.genreId} AND ${source.genreId} IS NOT NULL)
-		)
-		ORDER BY relevanceScore DESC, vub.rating DESC NULLS LAST
+		AND (${sameGenre} OR ${sharedTags} > 0)
+		AND NOT ${sharesSeries}
+		AND NOT ${sharesAuthor}
+		ORDER BY isDone ASC, (CASE WHEN ${sameGenre} THEN 3 ELSE 0 END + 2 * ${sharedTags}) DESC, b.title COLLATE NOCASE
 		LIMIT ${limit}
 	`);
 
-	return similarBooks.map(b => ({
-		id: b.id,
-		title: b.title,
-		coverImageUrl: b.coverImageUrl,
-		authorName: b.authorName,
-		rating: b.rating
+	return rows.map((r) => ({
+		id: r.id,
+		title: r.title,
+		coverImageUrl: r.coverImageUrl,
+		authorName: r.authorName,
+		status: r.statusId === null || r.statusName === null ? null : { id: r.statusId, name: r.statusName, color: r.statusColor, icon: r.statusIcon },
+		isDone: r.isDone === 1
 	}));
 }
 

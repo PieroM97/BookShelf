@@ -16,7 +16,6 @@
 		Pencil,
 		Check,
 		Info,
-		Sparkles,
 		Calendar,
 		BookMarked,
 		Globe,
@@ -42,6 +41,8 @@
 	import AbsLinkSection from '#lib/components/audiobook/AbsLinkSection.svelte';
 	import AbsPlayerModal from '#lib/components/book/AbsPlayerModal.svelte';
 	import SeriesNotesDigest from '#lib/components/series/SeriesNotesDigest.svelte';
+	import SeriesStrip from '#lib/components/book/strips/SeriesStrip.svelte';
+	import BookStrip from '#lib/components/book/strips/BookStrip.svelte';
 	import { RefreshCw } from 'lucide-svelte';
 
 	import { browser } from '$app/env';
@@ -80,11 +81,29 @@
 	});
 
 	// Tab state
-	let activeTab = $state<'details' | 'media' | 'similar'>('details');
+	let activeTab = $state<'details' | 'media'>('details');
 
 	// Check if there's an ebook attached
 	const hasEbook = $derived(!!data.book.ebookPath);
 	const mediaCount = $derived((hasEbook ? 1 : 0) + (data.book.absItemId ? 1 : 0));
+
+	// The Details card: only the fields the book has
+	const bookDetails = $derived.by(() => {
+		const b = data.book;
+		const rows: { label: string; value: string; mono?: boolean }[] = [];
+		if (b.pageCount) rows.push({ label: 'Pages', value: String(b.pageCount) });
+		if (b.releaseDate) rows.push({ label: 'Published', value: formatDate(b.releaseDate) });
+		if (b.publisher) rows.push({ label: 'Publisher', value: b.publisher });
+		if (b.edition) rows.push({ label: 'Edition', value: b.edition });
+		if (b.language) rows.push({ label: 'Language', value: b.language });
+		if (b.isbn13 || b.isbn10) rows.push({ label: 'ISBN', value: (b.isbn13 || b.isbn10) as string, mono: true });
+		if (b.asin) rows.push({ label: 'ASIN', value: b.asin, mono: true });
+		if (b.purchasePrice !== null && b.purchasePrice !== undefined) {
+			rows.push({ label: 'Purchase price', value: b.purchasePrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) });
+		}
+		if (b.createdAt) rows.push({ label: 'Added', value: formatDate(b.createdAt) });
+		return rows;
+	});
 
 	// Audiobookshelf manual linking (admins, integration enabled)
 	const canLinkAbs = $derived(!!data.absBaseUrl && data.isAdmin);
@@ -912,51 +931,6 @@
 					</div>
 				{/if}
 
-				<!-- Quick Info Card -->
-				<div class="card p-3 text-xs space-y-1.5">
-					{#if data.book.pageCount}
-						<div class="flex justify-between">
-							<span style="color: var(--text-muted);">Pages</span>
-							<span style="color: var(--text-primary);">{data.book.pageCount}</span>
-						</div>
-					{/if}
-					{#if data.book.releaseDate}
-						<div class="flex justify-between">
-							<span style="color: var(--text-muted);">Published</span>
-							<span style="color: var(--text-primary);">{formatDate(data.book.releaseDate)}</span>
-						</div>
-					{/if}
-					{#if data.book.publisher}
-						<div class="flex justify-between">
-							<span style="color: var(--text-muted);">Publisher</span>
-							<span style="color: var(--text-primary);" class="text-right max-w-[120px] truncate" title={data.book.publisher}>{data.book.publisher}</span>
-						</div>
-					{/if}
-					{#if data.book.isbn13}
-						<div class="flex justify-between">
-							<span style="color: var(--text-muted);">ISBN</span>
-							<span class="font-mono" style="color: var(--text-primary);">{data.book.isbn13}</span>
-						</div>
-					{:else if data.book.isbn10}
-						<div class="flex justify-between">
-							<span style="color: var(--text-muted);">ISBN</span>
-							<span class="font-mono" style="color: var(--text-primary);">{data.book.isbn10}</span>
-						</div>
-					{/if}
-					{#if data.book.asin}
-						<div class="flex justify-between">
-							<span style="color: var(--text-muted);">ASIN</span>
-							<span class="font-mono" style="color: var(--text-primary);">{data.book.asin}</span>
-						</div>
-					{/if}
-					{#if data.book.createdAt}
-						<div class="flex justify-between">
-							<span style="color: var(--text-muted);">Added</span>
-							<span style="color: var(--text-primary);">{formatDate(data.book.createdAt)}</span>
-						</div>
-					{/if}
-				</div>
-
 				<!-- Provider Rating (from external sources like Goodreads) -->
 				{#if data.book.providerRating}
 					<div class="card p-3 mt-3">
@@ -1115,15 +1089,6 @@
 									{mediaCount}
 								</span>
 							{/if}
-						</button>
-						<button
-							type="button"
-							class="tab-btn"
-							class:active={activeTab === 'similar'}
-							onclick={() => activeTab = 'similar'}
-						>
-							<Sparkles class="w-4 h-4" />
-							Similar
 						</button>
 					</div>
 				</div>
@@ -1376,6 +1341,36 @@
 						</div>
 					{/each}
 				{/if}
+				<!-- What to read next: the series (with missing volumes), the author's other books, books like it -->
+				{#each data.nextReads.series as strip (strip.seriesId)}
+					<SeriesStrip {strip} canAdd={data.canAddBooks} />
+				{/each}
+				{#if data.nextReads.author}
+					<BookStrip
+						title="More by {data.nextReads.author.name}"
+						href="/authors/{data.nextReads.author.id}"
+						books={data.nextReads.author.books}
+						showAuthor={false}
+					/>
+				{/if}
+				{#if data.nextReads.similar.length > 0}
+					<BookStrip title="You might also like" books={data.nextReads.similar} />
+				{/if}
+
+				<!-- Details -->
+				{#if bookDetails.length > 0}
+				<section class="card p-4 mb-4">
+					<h2 class="text-sm font-semibold mb-3" style="color: var(--text-primary);">Details</h2>
+					<dl class="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-3 text-xs">
+						{#each bookDetails as detail (detail.label)}
+							<div class="min-w-0">
+								<dt style="color: var(--text-muted);">{detail.label}</dt>
+								<dd class="truncate {detail.mono ? 'font-mono' : ''}" style="color: var(--text-primary);" title={detail.value}>{detail.value}</dd>
+							</div>
+						{/each}
+					</dl>
+				</section>
+				{/if}
 				{:else if activeTab === 'media'}
 				<!-- Media Tab - Ebook -->
 				<div class="space-y-4 sm:space-y-6">
@@ -1485,52 +1480,6 @@
 									onChange={() => invalidateAll()}
 								/>
 							</div>
-						</div>
-					{/if}
-				</div>
-				{:else if activeTab === 'similar'}
-				<!-- Similar Books Tab -->
-				<div class="card p-4">
-					<!-- Similar Books from Library -->
-					<h3 class="font-semibold mb-3" style="color: var(--text-primary);">From Your Library</h3>
-					{#if data.similarBooks && data.similarBooks.length > 0}
-						<div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3">
-							{#each data.similarBooks as book}
-								<a
-									href="/books/{book.id}"
-									class="group rounded-lg overflow-hidden transition-shadow hover:shadow-lg"
-									style="background-color: var(--bg-tertiary);"
-								>
-									<div class="aspect-[2/3] relative overflow-hidden">
-										<!-- Blurred background -->
-										{#if book.coverImageUrl}
-											<img
-												src={book.coverImageUrl}
-												alt=""
-												class="absolute inset-0 w-full h-full object-cover blur-xl scale-110 opacity-60"
-												loading="lazy"
-												aria-hidden="true"
-											/>
-										{/if}
-										<img
-											src={book.coverImageUrl || '/placeholder.png'}
-											alt={book.title}
-											class="relative w-full h-full object-contain group-hover:scale-105 transition-transform drop-shadow-md"
-											loading="lazy"
-										/>
-									</div>
-									<div class="p-1.5">
-										<p class="font-medium text-xs line-clamp-2" style="color: var(--text-primary);">{book.title}</p>
-										{#if book.authorName}
-											<p class="text-[10px] mt-0.5 truncate" style="color: var(--text-muted);">{book.authorName}</p>
-										{/if}
-									</div>
-								</a>
-							{/each}
-						</div>
-					{:else}
-						<div class="text-center py-4">
-							<p class="text-sm" style="color: var(--text-muted);">No similar books in your library</p>
 						</div>
 					{/if}
 				</div>

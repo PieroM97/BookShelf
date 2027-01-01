@@ -99,7 +99,7 @@ and discover patterns in their reading habits. Think of it as your cozy digital 
 <td valign="top">
 
 ### 💡 Discover New Books
-- **Similar Books** recommendations based on shared authors, series, and genres
+- **What to read next** on every book page: the rest of the series (with the volumes you're missing), more by the author, and books sharing the genre or tags
 - Browse by author, series, or genre to find your next read
 
 </td>
@@ -108,7 +108,7 @@ and discover patterns in their reading habits. Think of it as your cozy digital 
 ### 🎨 Modern Interface
 - **Shelf view** - your books standing on shelves, with title, author and a status ribbon
 - **BookCard hover actions** - quick access to read, view details, or open menu
-- **Book detail tabs** - organized view with Details and Similar Books sections
+- **Book detail tabs** - Details (summary, notes, what to read next, book details) and Media
 - **Quick edit overlay** - change rating and status without leaving the page
 - **Dark mode** with system preference detection
 - Responsive design for desktop and mobile

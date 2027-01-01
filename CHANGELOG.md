@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.47.0] - 2027-01-01
+
+### Added
+- Book page: under the summary and notes, strips to help choose what to read next.
+  - **In the series**: every volume in order with your status, this book outlined and the first volume after it that you haven't read (or don't have) marked **Up next**. Volumes you're missing come from the series' saved Audible list: they show faded, open on Audible, and **+** adds one to your library as on the series page. Omnibus editions and volumes you already have aren't repeated.
+  - **More by** the primary author: their other books outside the series, still-to-read first, with a link to the author page.
+  - **You might also like**: books sharing the genre or tags, without series mates or books by the same authors, still-to-read first. It replaces the Similar tab.
+- The book details (pages, published, publisher, ISBN, ASIN, added) move to a **Details** card at the foot of the Details tab, now with language, edition and purchase price.
+
+### Changed
+- Similar books are found by genre and shared tags (3 for the genre, 2 per shared tag) instead of by series and author, which have strips of their own.
+
 ## [2.46.8] - 2027-01-01
 
 ### Fixed

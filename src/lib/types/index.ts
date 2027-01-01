@@ -81,3 +81,36 @@ export interface AudibleSuggestion {
 	releaseDate: string | null;
 	audibleUrl: string;
 }
+
+/** A cover in one of the book page's "what to read next" strips; status is the viewer's own */
+export interface StripBook {
+	id: number;
+	title: string;
+	coverImageUrl: string | null;
+	authorName: string | null;
+	status: { id: number; name: string; color: string | null; icon: string | null } | null;
+	/** Read or DNF for the viewer: listed after the rest and dimmed */
+	isDone: boolean;
+}
+
+/** A volume in the book page's series strip: in the library, or missing from it (saved Audible list) */
+export type SeriesStripItem =
+	| { kind: 'owned'; num: number | null; book: StripBook; isCurrent: boolean }
+	| { kind: 'missing'; num: number | null; suggestion: AudibleSuggestion };
+
+export interface SeriesStrip {
+	seriesId: number;
+	title: string;
+	items: SeriesStripItem[];
+	/** The first volume after this book that is missing or still to read; null when there is none */
+	nextIndex: number | null;
+}
+
+/** The book page's strips for choosing what to read next */
+export interface NextReads {
+	series: SeriesStrip[];
+	/** The primary author's other books, outside the series strips; null when there are none */
+	author: { id: number; name: string; books: StripBook[] } | null;
+	/** Same genre or shared tags, without series mates or books by the same authors */
+	similar: StripBook[];
+}

@@ -186,7 +186,7 @@ Yes. Each person has their own library and their own status, rating, notes and p
 
 ### How are "similar books" determined?
 
-Based on shared authors, series and genres.
+The book page lists the rest of the series and more by the same author in strips of their own. **You might also like** covers the rest of your library: books sharing the genre or tags, ranked by the genre first and then the number of shared tags, with the ones you haven't read first.
 
 ## Listening
 

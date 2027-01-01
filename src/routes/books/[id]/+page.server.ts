@@ -3,7 +3,7 @@ import { error } from '@sveltejs/kit';
 import { canReachBook, canViewBook, canEditBookCatalog, holdsBook, sharedByForViewer, hideOwnerFrom } from '#lib/server/services/libraryShareService.ts';
 import { getBookById } from '#lib/server/services/bookService.ts';
 import { canManagePublicLibrary, hasPermission, isAdmin as isAdminUser, Permission } from '#lib/server/services/permissionService.ts';
-import { getSimilarBooks } from '#lib/server/services/recommendationService.ts';
+import { getNextReads } from '#lib/server/services/nextReadsService.ts';
 import { getAllTags } from '#lib/server/services/tagService.ts';
 import { getAllStatuses } from '#lib/server/services/statusService.ts';
 import { getAllMediaSources, getBookMediaSources } from '#lib/server/services/mediaSourceService.ts';
@@ -34,9 +34,9 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	const isAdmin = isAdminUser(locals.user);
 	const isOwner = found.ownerId !== null && found.ownerId === locals.user.id;
 
-	// Get similar books, tags, statuses, and media sources
-	const [similarBooks, allTags, allStatuses, allMediaSources, bookMediaSources, seriesBookNotes, inLibrary, canAdd, mySeriesNotes] = await Promise.all([
-		getSimilarBooks(id, 8, locals.user.id),
+	// What to read next (series, author, similar), tags, statuses, and media sources
+	const [nextReads, allTags, allStatuses, allMediaSources, bookMediaSources, seriesBookNotes, inLibrary, canAdd, mySeriesNotes] = await Promise.all([
+		getNextReads(book, locals.user.id),
 		getAllTags(),
 		getAllStatuses(),
 		getAllMediaSources(locals.user?.id),
@@ -59,7 +59,9 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 
 	return {
 		book,
-		similarBooks,
+		nextReads,
+		// The + on a missing series volume (POST /api/series/[id]/audible/add checks the same)
+		canAddBooks: hasPermission(locals.user, Permission.ADD_BOOKS),
 		canManagePublicLibrary: canManagePublicLibrary(locals.user),
 		isAdmin,
 		sharedBy,
