@@ -1,6 +1,7 @@
 import { db, readingGoals, books, statuses, genres, formats, bookAuthors, authors, userBooks } from '#lib/server/db/index.ts';
-import { eq, and, gte, lt, sql, or, count, countDistinct, inArray, notInArray } from 'drizzle-orm';
+import { eq, and, sql, or, count, countDistinct, inArray, notInArray } from 'drizzle-orm';
 import { viewerBooks as vub } from './personalState';
+import { completedInYear, completedMonth } from './completedDateSql';
 import type { ReadingGoal, NewReadingGoal } from '#lib/server/db/schema.ts';
 import { currentYearInAppTz, todayInAppTz } from '#lib/server/utils/appTime.ts';
 
@@ -133,8 +134,6 @@ async function calculateBooksProgress(year: number, userId?: number, exclude: nu
 	const readStatusId = await getReadStatusId();
 	if (!readStatusId) return 0;
 
-	const yearStart = `${year}-01-01`;
-	const yearEnd = `${year + 1}-01-01`;
 	const userLibraryCondition = getUserLibraryCondition(userId);
 
 	const result = await db
@@ -143,8 +142,7 @@ async function calculateBooksProgress(year: number, userId?: number, exclude: nu
 		.where(
 			and(
 				eq(vub.statusId, readStatusId),
-				gte(vub.completedDate, yearStart),
-				lt(vub.completedDate, yearEnd),
+				completedInYear(vub.completedDate, year),
 				userLibraryCondition,
 				withoutBooks(exclude)
 			)
@@ -158,8 +156,6 @@ async function calculateGenresProgress(year: number, userId?: number, exclude: n
 	const readStatusId = await getReadStatusId();
 	if (!readStatusId) return 0;
 
-	const yearStart = `${year}-01-01`;
-	const yearEnd = `${year + 1}-01-01`;
 	const userLibraryCondition = getUserLibraryCondition(userId);
 
 	const result = await db
@@ -168,8 +164,7 @@ async function calculateGenresProgress(year: number, userId?: number, exclude: n
 		.where(
 			and(
 				eq(vub.statusId, readStatusId),
-				gte(vub.completedDate, yearStart),
-				lt(vub.completedDate, yearEnd),
+				completedInYear(vub.completedDate, year),
 				sql`genreId IS NOT NULL`,
 				userLibraryCondition,
 				withoutBooks(exclude)
@@ -184,8 +179,6 @@ async function calculateAuthorsProgress(year: number, userId?: number, exclude: 
 	const readStatusId = await getReadStatusId();
 	if (!readStatusId) return 0;
 
-	const yearStart = `${year}-01-01`;
-	const yearEnd = `${year + 1}-01-01`;
 	const userLibraryCondition = getUserLibraryCondition(userId);
 
 	// Count distinct authors from books read this year
@@ -196,8 +189,7 @@ async function calculateAuthorsProgress(year: number, userId?: number, exclude: 
 		.where(
 			and(
 				eq(vub.statusId, readStatusId),
-				gte(vub.completedDate, yearStart),
-				lt(vub.completedDate, yearEnd),
+				completedInYear(vub.completedDate, year),
 				userLibraryCondition,
 				withoutBooks(exclude)
 			)
@@ -211,8 +203,6 @@ async function calculateFormatsProgress(year: number, userId?: number, exclude: 
 	const readStatusId = await getReadStatusId();
 	if (!readStatusId) return 0;
 
-	const yearStart = `${year}-01-01`;
-	const yearEnd = `${year + 1}-01-01`;
 	const userLibraryCondition = getUserLibraryCondition(userId);
 
 	const result = await db
@@ -221,8 +211,7 @@ async function calculateFormatsProgress(year: number, userId?: number, exclude: 
 		.where(
 			and(
 				eq(vub.statusId, readStatusId),
-				gte(vub.completedDate, yearStart),
-				lt(vub.completedDate, yearEnd),
+				completedInYear(vub.completedDate, year),
 				sql`formatId IS NOT NULL`,
 				userLibraryCondition,
 				withoutBooks(exclude)
@@ -237,8 +226,6 @@ async function calculatePagesProgress(year: number, userId?: number, exclude: nu
 	const readStatusId = await getReadStatusId();
 	if (!readStatusId) return 0;
 
-	const yearStart = `${year}-01-01`;
-	const yearEnd = `${year + 1}-01-01`;
 	const userLibraryCondition = getUserLibraryCondition(userId);
 
 	const result = await db
@@ -247,8 +234,7 @@ async function calculatePagesProgress(year: number, userId?: number, exclude: nu
 		.where(
 			and(
 				eq(vub.statusId, readStatusId),
-				gte(vub.completedDate, yearStart),
-				lt(vub.completedDate, yearEnd),
+				completedInYear(vub.completedDate, year),
 				userLibraryCondition,
 				withoutBooks(exclude)
 			)
@@ -267,27 +253,24 @@ async function calculateMonthlyProgress(
 	const readStatusId = await getReadStatusId();
 	if (!readStatusId) return 0;
 
-	const yearStart = `${year}-01-01`;
-	const yearEnd = `${year + 1}-01-01`;
 	const userLibraryCondition = getUserLibraryCondition(userId);
 
 	// Get count per month
 	const monthlyResult = await db
 		.select({
-			month: sql<string>`strftime('%m', ${vub.completedDate})`,
+			month: completedMonth(vub.completedDate),
 			count: sql<number>`count(*)`
 		})
 		.from(books).leftJoin(vub, vubOn(userId))
 		.where(
 			and(
 				eq(vub.statusId, readStatusId),
-				gte(vub.completedDate, yearStart),
-				lt(vub.completedDate, yearEnd),
+				completedInYear(vub.completedDate, year),
 				userLibraryCondition,
 				withoutBooks(exclude)
 			)
 		)
-		.groupBy(sql`strftime('%m', ${vub.completedDate})`);
+		.groupBy(completedMonth(vub.completedDate));
 
 	// Count months meeting target (skip future months)
 	const today = todayInAppTz();
@@ -393,8 +376,6 @@ export async function getActiveGoal(year: number | undefined, userId: number): P
 	}
 
 	// Calculate books read this year
-	const yearStart = `${targetYear}-01-01`;
-	const yearEnd = `${targetYear + 1}-01-01`;
 
 	const booksReadResult = await db
 		.select({ count: sql<number>`count(*)` })
@@ -402,8 +383,7 @@ export async function getActiveGoal(year: number | undefined, userId: number): P
 		.where(
 			and(
 				eq(vub.statusId, readStatusId),
-				gte(vub.completedDate, yearStart),
-				lt(vub.completedDate, yearEnd),
+				completedInYear(vub.completedDate, targetYear),
 				userLibraryCondition
 			)
 		);
@@ -413,19 +393,18 @@ export async function getActiveGoal(year: number | undefined, userId: number): P
 	// Calculate monthly breakdown
 	const monthlyResult = await db
 		.select({
-			month: sql<string>`strftime('%m', ${vub.completedDate})`,
+			month: completedMonth(vub.completedDate),
 			count: sql<number>`count(*)`
 		})
 		.from(books).leftJoin(vub, vubOn(userId))
 		.where(
 			and(
 				eq(vub.statusId, readStatusId),
-				gte(vub.completedDate, yearStart),
-				lt(vub.completedDate, yearEnd),
+				completedInYear(vub.completedDate, targetYear),
 				userLibraryCondition
 			)
 		)
-		.groupBy(sql`strftime('%m', ${vub.completedDate})`);
+		.groupBy(completedMonth(vub.completedDate));
 
 	const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 	const monthlyBreakdown = monthNames.map((name, i) => {

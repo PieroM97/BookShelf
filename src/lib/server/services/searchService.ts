@@ -2,7 +2,7 @@ import { db, books, authors, series, narrators, bookAuthors, bookSeries, statuse
 import { like, eq, sql, asc, desc, and, or, gte, lte, ne, isNull, isNotNull, inArray } from 'drizzle-orm';
 import { personalCols, overlayPersonal, viewerBooks as vub } from './personalState';
 import { reachableBookCond, reachableEntityCond, type Viewer } from './libraryShareService';
-import { releaseDateFromFirstDay } from './releaseDateSql';
+import { partialDateFromFirstDay, releaseDateFromFirstDay } from './releaseDateSql';
 import { distinctIds, groupByBook, byId } from '#lib/server/utils/batch.ts';
 
 export interface AutocompleteResult {
@@ -264,12 +264,12 @@ export async function advancedSearch(filters: AdvancedSearchFilters, viewer: Vie
 		conditions.push(lte(books.pageCount, filters.pagesMax));
 	}
 
-	// Date ranges
+	// Date ranges; a year-only Completed counts from its first day, as Released does
 	if (filters.completedFrom) {
-		conditions.push(gte(vub.completedDate, filters.completedFrom));
+		conditions.push(gte(partialDateFromFirstDay(vub.completedDate), filters.completedFrom));
 	}
 	if (filters.completedTo) {
-		conditions.push(lte(vub.completedDate, filters.completedTo));
+		conditions.push(lte(partialDateFromFirstDay(vub.completedDate), filters.completedTo));
 	}
 	if (filters.releaseFrom) {
 		conditions.push(gte(releaseDateFromFirstDay, filters.releaseFrom));

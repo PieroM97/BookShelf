@@ -221,6 +221,11 @@ export const en = {
 	'releaseDateInput.placeholder': 'YYYY, YYYY-MM or YYYY-MM-DD',
 	'releaseDateInput.invalid': 'Use YYYY, YYYY-MM or YYYY-MM-DD',
 
+	// Completed field: a date, or only the year when the day is not known
+	'completedDateInput.yearOnly': 'Year only',
+	'completedDateInput.yearPlaceholder': 'YYYY',
+	'completedDateInput.invalid': 'Enter a 4-digit year',
+
 	// Toast after applying metadata
 	'metadataApply.applied': 'Applied {applied} of {selected} fields from {provider}',
 	'metadataApply.coverDownloaded': 'cover downloaded',
@@ -446,6 +451,10 @@ export const it: Record<keyof typeof en, string> = {
 
 	'releaseDateInput.placeholder': 'AAAA, AAAA-MM o AAAA-MM-GG',
 	'releaseDateInput.invalid': 'Usa AAAA, AAAA-MM o AAAA-MM-GG',
+
+	'completedDateInput.yearOnly': 'Solo anno',
+	'completedDateInput.yearPlaceholder': 'AAAA',
+	'completedDateInput.invalid': 'Inserisci un anno di 4 cifre',
 
 	'metadataApply.applied': 'Campi applicati da {provider}: {applied} su {selected}',
 	'metadataApply.coverDownloaded': 'copertina scaricata',

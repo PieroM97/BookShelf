@@ -1,8 +1,9 @@
 import { db, books, authors, series, genres, narrators, tags, statuses, bookAuthors, bookTags, userBooks } from '#lib/server/db/index.ts';
-import { eq, sql, desc, asc, and, isNotNull, ne, gte, lt, or, inArray } from 'drizzle-orm';
-import { toLocalDate } from '#lib/utils/date.ts';
+import { eq, sql, desc, asc, and, isNotNull, ne, or, inArray } from 'drizzle-orm';
+import { isYearOnly, toLocalDate } from '#lib/utils/date.ts';
 import { currentYearInAppTz } from '#lib/server/utils/appTime.ts';
 import { viewerBooks as vub } from './personalState';
+import { completedInYear, completedMonth, completedYear } from './completedDateSql';
 import { distinctIds, byId } from '#lib/server/utils/batch.ts';
 import { reachableBookCond, reachableEntityCond, type Viewer } from './libraryShareService';
 
@@ -44,6 +45,8 @@ export interface DashboardStats {
 
 	// Chart data
 	monthlyData: number[];
+	// Books finished this year with only the year known: in booksReadThisYear, in no month
+	monthlyUndated: number;
 	statusData: { name: string; color: string; count: number }[];
 	genreData: { id: number; name: string; color: string; count: number }[];
 	ratingData: number[];
@@ -55,8 +58,6 @@ export interface DashboardStats {
 export async function getDashboardStats(viewer: Viewer): Promise<DashboardStats> {
 	const userId = viewer?.id;
 	const currentYear = currentYearInAppTz();
-	const yearStart = `${currentYear}-01-01`;
-	const yearEnd = `${currentYear + 1}-01-01`;
 
 	// Get READ status ID
 	const readStatus = await db.select().from(statuses).where(eq(statuses.key, STATUS_KEYS.READ)).limit(1);
@@ -90,8 +91,7 @@ export async function getDashboardStats(viewer: Viewer): Promise<DashboardStats>
 			? db.select({ count: sql<number>`COALESCE(SUM(COALESCE(booksContained, 1)), 0)` }).from(books).leftJoin(vub, and(eq(vub.bookId, books.id), eq(vub.userId, userId ?? -1)))
 				.where(and(
 					eq(vub.statusId, readStatusId),
-					gte(vub.completedDate, yearStart),
-					lt(vub.completedDate, yearEnd),
+					completedInYear(vub.completedDate, currentYear),
 					userLibraryCondition
 				))
 			: Promise.resolve([{ count: 0 }])
@@ -204,20 +204,24 @@ export async function getDashboardStats(viewer: Viewer): Promise<DashboardStats>
 
 	// Monthly reading data for current year (in user's library)
 	const monthlyStatsResult = await db.select({
-		month: sql<string>`strftime('%m', ${vub.completedDate})`,
+		month: completedMonth(vub.completedDate),
 		count: sql<number>`count(*)`
 	})
 		.from(books).leftJoin(vub, and(eq(vub.bookId, books.id), eq(vub.userId, userId ?? -1)))
 		.where(and(
 			readStatusId ? eq(vub.statusId, readStatusId) : sql`1=1`,
-			gte(vub.completedDate, yearStart),
-			lt(vub.completedDate, yearEnd),
+			completedInYear(vub.completedDate, currentYear),
 			userLibraryCondition
 		))
-		.groupBy(sql`strftime('%m', ${vub.completedDate})`);
+		.groupBy(completedMonth(vub.completedDate));
 
 	const monthlyData = Array(12).fill(0);
+	let monthlyUndated = 0;
 	for (const stat of monthlyStatsResult) {
+		if (stat.month === null) {
+			monthlyUndated = stat.count;
+			continue;
+		}
 		const monthIndex = parseInt(stat.month) - 1;
 		if (monthIndex >= 0 && monthIndex < 12) {
 			monthlyData[monthIndex] = stat.count;
@@ -320,6 +324,7 @@ export async function getDashboardStats(viewer: Viewer): Promise<DashboardStats>
 		popularTag,
 		latestReadBook,
 		monthlyData,
+		monthlyUndated,
 		statusData,
 		genreData,
 		ratingData,
@@ -328,23 +333,27 @@ export async function getDashboardStats(viewer: Viewer): Promise<DashboardStats>
 	};
 }
 
+export interface TimelineBook {
+	id: number;
+	title: string;
+	coverImageUrl: string | null;
+	rating: number | null;
+	completedDate: string | null;
+	author: string | null;
+	genre: string | null;
+	genreColor: string | null;
+}
+
 export interface ReadingTimelineData {
 	selectedYear: number;
 	yearsWithBooks: number[];
 	timelineData: {
 		name: string;
-		books: {
-			id: number;
-			title: string;
-			coverImageUrl: string | null;
-			rating: number | null;
-			completedDate: string | null;
-			author: string | null;
-			genre: string | null;
-			genreColor: string | null;
-		}[];
+		books: TimelineBook[];
 		count: number;
 	}[];
+	// Finished in the selected year with only the year known: in yearStats, in no month
+	undatedBooks: TimelineBook[];
 	yearStats: {
 		totalBooks: number;
 		totalPages: number;
@@ -370,13 +379,14 @@ export async function getReadingTimeline(year?: number, userId?: number): Promis
 			selectedYear,
 			yearsWithBooks: [selectedYear],
 			timelineData: [],
+			undatedBooks: [],
 			yearStats: { totalBooks: 0, totalPages: 0, avgRating: 'N/A', bestMonth: 'N/A' }
 		};
 	}
 
 	// Get all years with read books (in user's library)
 	const yearsResult = await db.selectDistinct({
-		year: sql<number>`cast(strftime('%Y', ${vub.completedDate}) as integer)`
+		year: completedYear(vub.completedDate)
 	})
 		.from(books).leftJoin(vub, and(eq(vub.bookId, books.id), eq(vub.userId, userId ?? -1)))
 		.where(and(
@@ -385,7 +395,7 @@ export async function getReadingTimeline(year?: number, userId?: number): Promis
 			ne(vub.completedDate, ''),
 			userLibraryCondition
 		))
-		.orderBy(desc(sql`strftime('%Y', ${vub.completedDate})`));
+		.orderBy(desc(completedYear(vub.completedDate)));
 
 	const yearsWithBooks = yearsResult.map(r => r.year).filter(y => y);
 	if (yearsWithBooks.length === 0) {
@@ -393,15 +403,12 @@ export async function getReadingTimeline(year?: number, userId?: number): Promis
 	}
 
 	// Get books for selected year (in user's library)
-	const yearStart = `${selectedYear}-01-01`;
-	const yearEnd = `${selectedYear + 1}-01-01`;
 
 	const booksForYear = (await db.select({ book: books, rating: vub.rating, completedDate: vub.completedDate })
 		.from(books).leftJoin(vub, and(eq(vub.bookId, books.id), eq(vub.userId, userId ?? -1)))
 		.where(and(
 			eq(vub.statusId, readStatusId),
-			gte(vub.completedDate, yearStart),
-			lt(vub.completedDate, yearEnd),
+			completedInYear(vub.completedDate, selectedYear),
 			userLibraryCondition
 		))
 		.orderBy(desc(vub.completedDate))).map((r) => ({ ...r.book, rating: r.rating, completedDate: r.completedDate }));
@@ -448,8 +455,11 @@ export async function getReadingTimeline(year?: number, userId?: number): Promis
 		count: 0
 	}));
 
+	const undatedBooks: typeof booksWithDetails = [];
 	for (const book of booksWithDetails) {
-		if (book.completedDate) {
+		if (isYearOnly(book.completedDate)) {
+			undatedBooks.push(book);
+		} else if (book.completedDate) {
 			const month = toLocalDate(book.completedDate).getMonth();
 			timelineData[month].books.push(book);
 			timelineData[month].count++;
@@ -469,6 +479,7 @@ export async function getReadingTimeline(year?: number, userId?: number): Promis
 		selectedYear,
 		yearsWithBooks,
 		timelineData,
+		undatedBooks,
 		yearStats: {
 			totalBooks,
 			totalPages,

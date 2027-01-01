@@ -12,7 +12,8 @@
 	import BarcodeScannerModal from '#lib/components/book/BarcodeScannerModal.svelte';
 	import { t } from '#lib/i18n/index.ts';
 	import ReleaseDateInput from '#lib/components/book/ReleaseDateInput.svelte';
-	import { isReleaseDate } from '#lib/utils/date.ts';
+	import CompletedDateInput from '#lib/components/book/CompletedDateInput.svelte';
+	import { isReleaseDate, isCompletedDate } from '#lib/utils/date.ts';
 	import { applyMetadataResult, metadataApplyToast, type MetadataResult } from '#lib/utils/bookMetadataApply.ts';
 	import { findByNameKey, nameMatchesSearch } from '#lib/utils/nameNormalization.ts';
 	import { pushLayer } from '#lib/utils/layers.ts';
@@ -106,6 +107,7 @@
 	let releaseDateValid = $derived(!releaseDate.trim() || isReleaseDate(releaseDate.trim()));
 	let startReadingDate = $state('');
 	let completedDate = $state('');
+	let completedDateValid = $derived(!completedDate.trim() || isCompletedDate(completedDate.trim()));
 
 	// Duplicate detection
 	interface DuplicateMatch {
@@ -653,7 +655,7 @@
 	});
 
 	async function handleSubmit() {
-		if (!releaseDateValid) return;
+		if (!releaseDateValid || !completedDateValid) return;
 		console.log('[library/add] handleSubmit called');
 		console.log('[library/add] title:', title);
 		console.log('[library/add] mediaType:', mediaType);
@@ -1696,8 +1698,7 @@
 								<input id="add-started-reading" type="date" bind:value={startReadingDate} class="w-full px-3 py-2 rounded-lg border text-sm" style="background: var(--bg-primary); border-color: var(--border-color); color: var(--text-primary);" />
 							</div>
 							<div>
-								<label for="add-completed" class="block text-xs mb-1" style="color: var(--text-muted);">Completed</label>
-								<input id="add-completed" type="date" bind:value={completedDate} class="w-full px-3 py-2 rounded-lg border text-sm" style="background: var(--bg-primary); border-color: var(--border-color); color: var(--text-primary);" />
+								<CompletedDateInput id="add-completed" bind:value={completedDate} label="Completed" labelClass="text-xs" labelStyle="color: var(--text-muted);" class="w-full px-3 py-2 rounded-lg border text-sm" style="background: var(--bg-primary); border-color: var(--border-color); color: var(--text-primary);" />
 							</div>
 						</div>
 					</div>
@@ -1718,7 +1719,7 @@
 				</button>
 				<button
 					type="submit"
-					disabled={isSubmitting || !releaseDateValid || (!selectedExistingBook && !title.trim()) || (data.isPublic && !uploadedFile) || (selectedExistingBook && !uploadedFile)}
+					disabled={isSubmitting || !releaseDateValid || !completedDateValid || (!selectedExistingBook && !title.trim()) || (data.isPublic && !uploadedFile) || (selectedExistingBook && !uploadedFile)}
 					class="flex-1 px-6 py-2.5 rounded-lg font-medium transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
 					style="background: {selectedExistingBook ? '#10b981' : (data.isPublic ? '#10b981' : 'var(--accent)')}; color: white;"
 				>

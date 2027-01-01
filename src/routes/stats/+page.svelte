@@ -194,6 +194,9 @@
 						</div>
 					{/each}
 				</div>
+				{#if stats.monthlyUndated > 0}
+					<p class="text-xs text-center mt-3" style="color: var(--text-muted);">{tp('stats.withoutMonth', stats.monthlyUndated)}</p>
+				{/if}
 			</div>
 		</div>
 
@@ -389,47 +392,53 @@
 					{t('common.loading')}
 				</div>
 			{:else}
+				{#snippet timelineGroup(name: string, books: typeof timelineData.undatedBooks)}
+					<div class="timeline-month">
+						<div class="flex items-center gap-3 mb-3">
+							<div class="w-24 font-medium" style="color: var(--text-primary);">{name}</div>
+							<div class="flex-1 h-px" style="background-color: var(--border-color);"></div>
+							<div class="text-sm font-medium px-2 py-0.5 rounded" style="background-color: var(--accent); color: white;">
+								{tp('common.books', books.length)}
+							</div>
+						</div>
+						<div class="flex gap-3 overflow-x-auto pb-2">
+							{#each books as book}
+								<a href="/books/{book.id}" class="flex-shrink-0 group">
+									<div class="w-16 h-24 rounded overflow-hidden shadow-sm group-hover:shadow-md transition-shadow" style="background-color: var(--bg-tertiary);">
+										<img
+											src={book.coverImageUrl || '/placeholder.png'}
+											alt={book.title}
+											class="w-full h-full object-cover"
+											onerror={(e) => {
+												(e.target as HTMLImageElement).src = '/placeholder.png';
+											}}
+										/>
+									</div>
+									<div class="mt-1 w-16">
+										<div class="text-xs truncate" style="color: var(--text-primary);" title={book.title}>
+											{book.title}
+										</div>
+										{#if book.rating}
+											<div class="flex items-center gap-0.5">
+												<Star class="w-3 h-3" style="color: #eab308;" />
+												<span class="text-xs" style="color: var(--text-muted);">{book.rating}</span>
+											</div>
+										{/if}
+									</div>
+								</a>
+							{/each}
+						</div>
+					</div>
+				{/snippet}
 				<div class="space-y-4">
 					{#each timelineData.timelineData as month, i}
 						{#if month.count > 0}
-							<div class="timeline-month">
-								<div class="flex items-center gap-3 mb-3">
-									<div class="w-24 font-medium" style="color: var(--text-primary);">{fullMonthNames[i]}</div>
-									<div class="flex-1 h-px" style="background-color: var(--border-color);"></div>
-									<div class="text-sm font-medium px-2 py-0.5 rounded" style="background-color: var(--accent); color: white;">
-										{tp('common.books', month.count)}
-									</div>
-								</div>
-								<div class="flex gap-3 overflow-x-auto pb-2">
-									{#each month.books as book}
-										<a href="/books/{book.id}" class="flex-shrink-0 group">
-											<div class="w-16 h-24 rounded overflow-hidden shadow-sm group-hover:shadow-md transition-shadow" style="background-color: var(--bg-tertiary);">
-												<img
-													src={book.coverImageUrl || '/placeholder.png'}
-													alt={book.title}
-													class="w-full h-full object-cover"
-													onerror={(e) => {
-														(e.target as HTMLImageElement).src = '/placeholder.png';
-													}}
-												/>
-											</div>
-											<div class="mt-1 w-16">
-												<div class="text-xs truncate" style="color: var(--text-primary);" title={book.title}>
-													{book.title}
-												</div>
-												{#if book.rating}
-													<div class="flex items-center gap-0.5">
-														<Star class="w-3 h-3" style="color: #eab308;" />
-														<span class="text-xs" style="color: var(--text-muted);">{book.rating}</span>
-													</div>
-												{/if}
-											</div>
-										</a>
-									{/each}
-								</div>
-							</div>
+							{@render timelineGroup(fullMonthNames[i], month.books)}
 						{/if}
 					{/each}
+					{#if timelineData.undatedBooks.length > 0}
+						{@render timelineGroup(t('stats.noMonth'), timelineData.undatedBooks)}
+					{/if}
 					{#if timelineData.yearStats.totalBooks === 0}
 						<div class="text-center py-8" style="color: var(--text-muted);">
 							{t('stats.noBooksCompleted', { year: selectedYear })}

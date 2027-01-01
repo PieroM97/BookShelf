@@ -21,6 +21,7 @@ import {
 import { eq, sql, desc, asc, and, or, isNull, isNotNull, gte, lt, gt, ne, inArray } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 import { currentYearInAppTz, todayInAppTz } from '#lib/server/utils/appTime.ts';
+import { completedInYear } from './completedDateSql';
 import crypto from 'crypto';
 import { createLogger } from './loggerService';
 
@@ -767,8 +768,6 @@ export async function getUpcomingReleases(ownerId: number, limit: number = DEFAU
  */
 export async function getWidgetStats(ownerId: number): Promise<WidgetStats> {
 	const currentYear = currentYearInAppTz();
-	const yearStart = `${currentYear}-01-01`;
-	const nextYearStart = `${currentYear + 1}-01-01`;
 
 	const [readStatusId, currentStatusId] = await Promise.all([readStatus(), currentStatus()]);
 	const owned = eq(userBooks.userId, ownerId);
@@ -787,8 +786,7 @@ export async function getWidgetStats(ownerId: number): Promise<WidgetStats> {
 			? countWhere(
 				and(
 					eq(userBooks.statusId, readStatusId),
-					gte(userBooks.completedDate, yearStart),
-					lt(userBooks.completedDate, nextYearStart)
+					completedInYear(userBooks.completedDate, currentYear)
 				)
 			)
 			: Promise.resolve(0)
@@ -853,8 +851,7 @@ export async function getWidgetGoal(ownerId: number): Promise<WidgetGoal | null>
 				and(
 					eq(userBooks.userId, ownerId),
 					eq(userBooks.statusId, readStatusId),
-					gte(userBooks.completedDate, `${currentYear}-01-01`),
-					lt(userBooks.completedDate, `${currentYear + 1}-01-01`)
+					completedInYear(userBooks.completedDate, currentYear)
 				)
 			);
 		current = countResult?.count || 0;

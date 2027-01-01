@@ -53,6 +53,30 @@ export function toReleaseInput(value: string | null | undefined): string {
 }
 
 /**
+ * True for a Completed value: a year alone (2019), when the day a book was finished is not
+ * known, or a full calendar date. A year-month is not offered for Completed.
+ */
+export function isCompletedDate(value: string): boolean {
+	if (YEAR_RE.test(value)) return true;
+	return DATE_ONLY_RE.test(value) && isReleaseDate(value);
+}
+
+/** True for a Completed value that holds only the year ("2019") */
+export function isYearOnly(value: string | null | undefined): boolean {
+	return typeof value === 'string' && YEAR_RE.test(value.trim());
+}
+
+/**
+ * Value for a Completed form field: a year stays a year (toInputDate would read
+ * "2019" as an instant and turn it into a day), anything else goes through toInputDate
+ */
+export function toCompletedInput(value: string | null | undefined): string {
+	if (!value) return '';
+	if (isYearOnly(value)) return value.trim();
+	return toInputDate(value);
+}
+
+/**
  * A Released value from a request body: the value to store, null for nothing, false when
  * it is not a year, year-month or calendar date (a legacy timestamp becomes its day)
  */

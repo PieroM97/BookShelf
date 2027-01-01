@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.72.0] - 2027-01-01
+
+### Added
+- **Finished in a year, day unknown** - the completion date (*Completed*) has a **Year only** switch in the book form, the book edit page and *Add Book*: tick it and enter just the year, for a book you remember finishing in 2019 but not on which day. The book page then says *Finished in 2019*. A book saved with only the year opens in year mode and keeps its year when saved again.
+- **Statistics** - such a book counts in its year everywhere (books read this year, goals and challenges, widgets, the list of years in the timeline) but in no month: the monthly chart shows it as *+1 book without a month*, and the reading timeline lists it under *No month*.
+
+### Fixed
+- **Year bounds on the completion date** - advanced search and smart-shelf date rules count a year-only completion from the first day of its year, as they already did for the release date.
+
 ## [2.71.0] - 2027-01-01
 
 ### Added

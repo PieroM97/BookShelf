@@ -3,7 +3,7 @@ import type { MagicShelf, NewMagicShelf, Book } from '#lib/server/db/schema.ts';
 import { eq, and, or, like, gt, lt, gte, lte, isNull, isNotNull, inArray, notInArray, sql, desc, asc, type SQL } from 'drizzle-orm';
 import { todayInAppTz } from '#lib/server/utils/appTime.ts';
 import { personalCols, overlayPersonal, viewerBooks } from './personalState';
-import { releaseDateFromFirstDay } from './releaseDateSql';
+import { partialDateFromFirstDay, releaseDateFromFirstDay } from './releaseDateSql';
 
 // ============================================
 // Filter Rule Types
@@ -239,8 +239,12 @@ function buildCondition(rule: FilterRule): SQL<unknown> | null {
 
 	const column = personalColumn ?? books[columnName];
 	if (!column) return null;
-	// Ranges count a year-only or year-month Released from its first day
-	const ordered = field === 'releaseDate' ? releaseDateFromFirstDay : column;
+	// Ranges count a year-only or year-month Released, and a year-only Completed, from its first day
+	const ordered = field === 'releaseDate'
+		? releaseDateFromFirstDay
+		: field === 'completedDate'
+			? partialDateFromFirstDay(column)
+			: column;
 
 	switch (operator) {
 		case 'equals':

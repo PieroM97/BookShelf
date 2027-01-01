@@ -30,7 +30,7 @@
 		Play
 	} from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
-	import { formatDate } from '#lib/utils/date.ts';
+	import { formatDate, isYearOnly } from '#lib/utils/date.ts';
 	import { t, tp, currentLocale } from '#lib/i18n/index.ts';
 	import { roleLabel, languageLabel } from '#lib/i18n/bookLabels.ts';
 	import { applyMetadataResult, metadataApplyToast, parseSeriesNumber, type MetadataResult } from '#lib/utils/bookMetadataApply.ts';
@@ -1024,7 +1024,9 @@
 						{#if data.book.completedDate}
 							<div class="flex items-center gap-1.5">
 								<Check class="w-4 h-4" style="color: var(--text-muted);" />
-								<span style="color: var(--text-secondary);">{t('bookDetail.finished', { date: formatDate(data.book.completedDate, 'long', currentLocale()) })}</span>
+								<span style="color: var(--text-secondary);">{isYearOnly(data.book.completedDate)
+									? t('bookDetail.finishedYear', { year: data.book.completedDate.trim() })
+									: t('bookDetail.finished', { date: formatDate(data.book.completedDate, 'long', currentLocale()) })}</span>
 							</div>
 						{/if}
 					</div>

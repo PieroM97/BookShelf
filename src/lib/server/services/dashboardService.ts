@@ -8,6 +8,7 @@ import { eq, sql, desc, asc, and, isNotNull, isNull, ne, or, count, inArray, not
 import { currentYearInAppTz } from '#lib/server/utils/appTime.ts';
 import { getBooksCardData } from './bookService';
 import { viewerBooks as vub } from './personalState';
+import { completedMonth } from './completedDateSql';
 import { getGoalForDashboard } from './goalsService';
 import { getDashboardConfig, getEnabledSections, type DashboardConfig, type DashboardSection, type FilterConfig } from './userPreferencesService';
 import { getShelfBooks } from './magicShelfService';
@@ -287,7 +288,7 @@ export async function getMonthlyReadingData(userId?: number, year?: number): Pro
 
 	// Query books table for completed books this year (consistent with readThisYear stat)
 	const result = await db.select({
-		month: sql<string>`strftime('%m', ${vub.completedDate})`,
+		month: completedMonth(vub.completedDate),
 		count: sql<number>`count(*)`
 	})
 		.from(books).leftJoin(vub, vubOn(userId))
@@ -296,12 +297,13 @@ export async function getMonthlyReadingData(userId?: number, year?: number): Pro
 			sql`${vub.completedDate} LIKE ${yearPattern}`,
 			libCond
 		))
-		.groupBy(sql`strftime('%m', ${vub.completedDate})`);
+		.groupBy(completedMonth(vub.completedDate));
 
 	return buildMonthlyData(result);
 }
 
-function buildMonthlyData(result: { month: string; count: number }[]): MonthlyReadingData[] {
+// month is NULL for books finished with only the year known: they belong to no bar
+function buildMonthlyData(result: { month: string | null; count: number }[]): MonthlyReadingData[] {
 	const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
 		'July', 'August', 'September', 'October', 'November', 'December'];
 	const shortNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -313,6 +315,7 @@ function buildMonthlyData(result: { month: string; count: number }[]): MonthlyRe
 	}));
 
 	for (const r of result) {
+		if (r.month === null) continue;
 		const monthIndex = parseInt(r.month) - 1;
 		if (monthIndex >= 0 && monthIndex < 12) {
 			data[monthIndex].count = r.count;

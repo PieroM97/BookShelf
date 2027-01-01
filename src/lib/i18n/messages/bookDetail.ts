@@ -73,6 +73,7 @@ export const en = {
 	// Reading dates
 	'bookDetail.started': 'Started {date}',
 	'bookDetail.finished': 'Finished {date}',
+	'bookDetail.finishedYear': 'Finished in {year}',
 	'bookDetail.lastRead': 'Last read {when}',
 	'bookDetail.justNow': 'Just now',
 	'bookDetail.minutesAgo': '{count}m ago',
@@ -294,6 +295,7 @@ export const it: Record<keyof typeof en, string> = {
 
 	'bookDetail.started': 'Iniziato: {date}',
 	'bookDetail.finished': 'Finito: {date}',
+	'bookDetail.finishedYear': 'Finito nel {year}',
 	'bookDetail.lastRead': 'Ultima lettura: {when}',
 	'bookDetail.justNow': 'proprio ora',
 	'bookDetail.minutesAgo': '{count} min fa',

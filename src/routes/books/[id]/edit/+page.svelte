@@ -28,8 +28,9 @@
 	} from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import { readPastedCover, storePastedCover, isTextEntryTarget, pasteShortcut } from '#lib/utils/coverPaste.ts';
-	import { toInputDate, toReleaseInput, isReleaseDate, formatDate } from '#lib/utils/date.ts';
+	import { toInputDate, toReleaseInput, isReleaseDate, toCompletedInput, isCompletedDate, formatDate } from '#lib/utils/date.ts';
 	import ReleaseDateInput from '#lib/components/book/ReleaseDateInput.svelte';
+	import CompletedDateInput from '#lib/components/book/CompletedDateInput.svelte';
 	import { pushLayer } from '#lib/utils/layers.ts';
 	import { guardNavigation, sortedIds, trackDirty } from '#lib/utils/unsavedChanges.ts';
 	import { saveBookEdits, splitBookBody } from '#lib/utils/bookSave.ts';
@@ -90,7 +91,8 @@
 		}
 	}
 	let startReadingDate = $state(toInputDate(book.startReadingDate));
-	let completedDate = $state(toInputDate(book.completedDate));
+	let completedDate = $state(toCompletedInput(book.completedDate));
+	let completedDateValid = $derived(!completedDate.trim() || isCompletedDate(completedDate.trim()));
 	let isbn10 = $state(book.isbn10 || '');
 	let isbn13 = $state(book.isbn13 || '');
 	let asin = $state(book.asin || '');
@@ -661,7 +663,7 @@
 	});
 
 	async function handleSave() {
-		if (!title.trim() || !releaseDateValid) return;
+		if (!title.trim() || !releaseDateValid || !completedDateValid) return;
 		saving = true;
 		// The baseline adopts what was sent, so anything typed during the PUT stays dirty
 		const payload = buildPayload();
@@ -765,7 +767,7 @@
 					<button
 						type="button"
 						class="btn-accent px-4 py-1.5 text-sm flex items-center gap-2"
-						disabled={saving || !title.trim() || !releaseDateValid}
+						disabled={saving || !title.trim() || !releaseDateValid || !completedDateValid}
 						onclick={handleSave}
 					>
 						{#if saving}
@@ -1523,11 +1525,12 @@
 											/>
 										</div>
 										<div>
-											<label for="completedDate" class="block text-xs mb-1" style="color: var(--text-muted);">{t('bookEdit.completed')}</label>
-											<input
+											<CompletedDateInput
 												id="completedDate"
-												type="date"
 												bind:value={completedDate}
+												label={t('bookEdit.completed')}
+												labelClass="text-xs"
+												labelStyle="color: var(--text-muted);"
 												class="w-full px-2 py-1.5 rounded-md text-sm"
 												style="background-color: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-primary);"
 											/>

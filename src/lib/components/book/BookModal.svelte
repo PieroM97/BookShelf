@@ -8,8 +8,9 @@
 	} from '@lucide/svelte';
 	import type { BookWithRelations } from '#lib/server/services/bookService.ts';
 	import { toasts } from '#lib/stores/toast.ts';
-	import { toInputDate, toReleaseInput, isReleaseDate, isPrerelease, formatReleaseDate, formatDate } from '#lib/utils/date.ts';
+	import { toInputDate, toReleaseInput, isReleaseDate, toCompletedInput, isCompletedDate, isPrerelease, formatReleaseDate, formatDate } from '#lib/utils/date.ts';
 	import ReleaseDateInput from './ReleaseDateInput.svelte';
+	import CompletedDateInput from './CompletedDateInput.svelte';
 	import AbsLinkSection from '#lib/components/audiobook/AbsLinkSection.svelte';
 	import { applyMetadataResult, metadataApplyToast, type MetadataResult } from '#lib/utils/bookMetadataApply.ts';
 	import { findByNameKey, nameMatchesSearch } from '#lib/utils/nameNormalization.ts';
@@ -69,7 +70,8 @@
 	let releaseDate = $state(toReleaseInput(book?.releaseDate));
 	let releaseDateValid = $derived(!releaseDate.trim() || isReleaseDate(releaseDate.trim()));
 	let startReadingDate = $state(toInputDate(book?.startReadingDate));
-	let completedDate = $state(toInputDate(book?.completedDate));
+	let completedDate = $state(toCompletedInput(book?.completedDate));
+	let completedDateValid = $derived(!completedDate.trim() || isCompletedDate(completedDate.trim()));
 	let isbn10 = $state(book?.isbn10 || '');
 	let isbn13 = $state(book?.isbn13 || '');
 	let asin = $state(book?.asin || '');
@@ -649,7 +651,7 @@
 	});
 
 	async function handleSave() {
-		if (!title.trim() || !releaseDateValid) return;
+		if (!title.trim() || !releaseDateValid || !completedDateValid) return;
 		saving = true;
 		// onSave can navigate on its own, after saving alone stops covering it
 		form.markSubmitted();
@@ -1468,8 +1470,13 @@
 										<input id="startReadingDate" type="date" bind:value={startReadingDate} class="bg-[var(--bg-tertiary)] text-[var(--text-primary)] w-full px-3 py-2 border border-[var(--border-color)] rounded-lg" />
 									</div>
 									<div>
-										<label for="completedDate" class="block text-sm font-medium text-[var(--text-secondary)] mb-1">{t('bookEdit.completed')}</label>
-										<input id="completedDate" type="date" bind:value={completedDate} class="bg-[var(--bg-tertiary)] text-[var(--text-primary)] w-full px-3 py-2 border border-[var(--border-color)] rounded-lg" />
+										<CompletedDateInput
+											id="completedDate"
+											bind:value={completedDate}
+											label={t('bookEdit.completed')}
+											labelClass="text-sm font-medium text-[var(--text-secondary)]"
+											class="bg-[var(--bg-tertiary)] text-[var(--text-primary)] w-full px-3 py-2 border border-[var(--border-color)] rounded-lg"
+										/>
 									</div>
 									<div>
 										<label for="releaseDate" class="block text-sm font-medium text-[var(--text-secondary)] mb-1">{t('bookModal.releaseDate')}</label>
@@ -1626,7 +1633,7 @@
 						</button>
 						<button
 							type="submit"
-							disabled={saving || !title.trim() || !releaseDateValid}
+							disabled={saving || !title.trim() || !releaseDateValid || !completedDateValid}
 							class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 flex items-center gap-2"
 						>
 							{#if saving}

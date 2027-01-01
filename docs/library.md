@@ -21,7 +21,7 @@ Click **"+ Add Book"** to add a book with full details:
 - **Basic Info:** Title, authors (with roles), rating, status, Books Contained (for omnibus editions)
 - **Details:** ISBN, ASIN, publisher, page count, language
 - **Classification:** Genre, format, series and number, narrator, tags
-- **Dates:** Release date, start/completion dates
+- **Dates:** Release date, start/completion dates. When you don't remember the day you finished a book, tick **Year only** next to the completion date and enter just the year.
 - **Personal:** Summary, notes, DNF tracking
 - **Cover:** Upload image or provide URL (covers from a URL are downloaded for you)
 
