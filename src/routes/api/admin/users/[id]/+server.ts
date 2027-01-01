@@ -1,13 +1,13 @@
 /**
  * Admin User API (single user)
  * GET /api/admin/users/:id - Get user details
- * PATCH /api/admin/users/:id - Update user
+ * PATCH /api/admin/users/:id - Update user ({ action: 'unlock' | 'verifyEmail' } for those actions)
  * DELETE /api/admin/users/:id - Delete user
  */
 
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { getUserById, updateUser, deleteUser, unlockUser } from '#lib/server/services/userService.ts';
+import { getUserById, updateUser, deleteUser, unlockUser, verifyUserEmail } from '#lib/server/services/userService.ts';
 import { deleteUserSessions } from '#lib/server/services/authService.ts';
 
 export const GET: RequestHandler = async ({ params, locals }) => {
@@ -55,6 +55,15 @@ export const PATCH: RequestHandler = async ({ params, request, locals, cookies }
 			throw error(400, result.error || 'Failed to unlock user');
 		}
 		return json({ success: true, message: 'User unlocked' });
+	}
+
+	// Mark the email verified, for an account no verification email can reach
+	if (body.action === 'verifyEmail') {
+		const result = await verifyUserEmail(id);
+		if (!result.success) {
+			throw error(400, result.error || 'Failed to verify email');
+		}
+		return json({ success: true, message: 'Email marked as verified' });
 	}
 
 	const { username, email, password, role, firstName, lastName } = body;

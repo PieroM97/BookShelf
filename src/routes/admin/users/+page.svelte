@@ -20,7 +20,12 @@
 		X,
 		Check,
 		Loader2,
-		ArrowUpDown
+		ArrowUpDown,
+		MailCheck,
+		MailClock,
+		UserCheck,
+		Clock,
+		Ban
 	} from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import UserAvatar from '#lib/components/ui/UserAvatar.svelte';
@@ -240,6 +245,58 @@
 		}
 	}
 
+	async function verifyEmail(userId: number) {
+		try {
+			const res = await fetch(`/api/admin/users/${userId}`, {
+				method: 'PATCH',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ action: 'verifyEmail' })
+			});
+
+			if (res.ok) {
+				toasts.success(t('adminUsers.emailVerified'));
+				invalidateAll();
+			} else {
+				const result = await res.json();
+				toasts.error(result.message || t('adminUsers.verifyEmailFailed'));
+			}
+		} catch {
+			toasts.error(t('adminUsers.errorOccurred'));
+		}
+	}
+
+	async function approveUser(userId: number) {
+		try {
+			const res = await fetch('/api/admin/pending-approvals', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ userId, action: 'approve' })
+			});
+
+			if (res.ok) {
+				toasts.success(t('adminUsers.approved'));
+				invalidateAll();
+			} else {
+				const result = await res.json();
+				toasts.error(result.message || t('adminUsers.approveFailed'));
+			}
+		} catch {
+			toasts.error(t('adminUsers.errorOccurred'));
+		}
+	}
+
+	/** Everything that keeps the account from signing in; none means it can */
+	function blockers(user: { isLocked: boolean; emailVerified: boolean; approvalStatus: string }) {
+		const list: { label: string; color: string; icon: typeof Lock }[] = [];
+		if (user.isLocked) list.push({ label: t('adminUsers.locked'), color: '#ef4444', icon: Lock });
+		if (user.approvalStatus === 'rejected') list.push({ label: t('adminUsers.rejected'), color: '#ef4444', icon: Ban });
+		if (user.approvalStatus === 'pending') list.push({ label: t('adminUsers.pendingApproval'), color: '#f59e0b', icon: Clock });
+		if (data.requireEmailVerification && !user.emailVerified) {
+			list.push({ label: t('adminUsers.emailUnverified'), color: '#f59e0b', icon: MailClock });
+		}
+		return list;
+	}
+
 	function formatDate(dateStr: string | null): string {
 		if (!dateStr) return '-';
 		return new Date(dateStr).toLocaleDateString(currentLocale());
@@ -357,17 +414,20 @@
 								</span>
 							</td>
 							<td class="table-cell">
-								{#if user.isLocked}
-									<span class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium" style="background-color: rgba(239, 68, 68, 0.1); color: #ef4444;">
-										<Lock class="w-3 h-3" />
-										{t('adminUsers.locked')}
-									</span>
-								{:else}
-									<span class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium" style="background-color: rgba(34, 197, 94, 0.1); color: #22c55e;">
-										<Check class="w-3 h-3" />
-										{t('adminUsers.active')}
-									</span>
-								{/if}
+								<div class="flex flex-wrap gap-1">
+									{#each blockers(user) as blocker (blocker.label)}
+										{@const BlockerIcon = blocker.icon}
+										<span class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium" style="background-color: color-mix(in srgb, {blocker.color} 10%, transparent); color: {blocker.color};">
+											<BlockerIcon class="w-3 h-3" />
+											{blocker.label}
+										</span>
+									{:else}
+										<span class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium" style="background-color: rgba(34, 197, 94, 0.1); color: #22c55e;">
+											<Check class="w-3 h-3" />
+											{t('adminUsers.active')}
+										</span>
+									{/each}
+								</div>
 							</td>
 							<td class="table-cell" style="color: var(--text-muted);">{formatDate(user.createdAt)}</td>
 							<td class="table-cell text-right">
@@ -381,6 +441,30 @@
 											onclick={() => unlockUser(user.id)}
 										>
 											<Unlock class="w-4 h-4" />
+										</button>
+									{/if}
+									{#if data.requireEmailVerification && !user.emailVerified}
+										<button
+											type="button"
+											class="p-1.5 rounded hover:bg-opacity-10"
+											style="color: #22c55e;"
+											title={t('adminUsers.verifyEmail')}
+											aria-label={t('adminUsers.verifyEmail')}
+											onclick={() => verifyEmail(user.id)}
+										>
+											<MailCheck class="w-4 h-4" />
+										</button>
+									{/if}
+									{#if user.approvalStatus !== 'approved'}
+										<button
+											type="button"
+											class="p-1.5 rounded hover:bg-opacity-10"
+											style="color: #22c55e;"
+											title={t('adminUsers.approveUser')}
+											aria-label={t('adminUsers.approveUser')}
+											onclick={() => approveUser(user.id)}
+										>
+											<UserCheck class="w-4 h-4" />
 										</button>
 									{/if}
 									<button

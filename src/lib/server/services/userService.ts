@@ -21,6 +21,14 @@ export interface UserListItem {
 	createdAt: string | null;
 	lastLogin?: string | null;
 	isLocked: boolean;
+	emailVerified: boolean;
+	approvalStatus: ApprovalStatus;
+}
+
+export type ApprovalStatus = 'approved' | 'pending' | 'rejected';
+
+function approvalStatusOf(value: string | null): ApprovalStatus {
+	return value === 'pending' || value === 'rejected' ? value : 'approved';
 }
 
 export interface UserDetail extends UserListItem {
@@ -107,7 +115,9 @@ export async function getUsers(options: {
 			lastName: users.lastName,
 			avatarPath: users.avatarPath,
 			createdAt: users.createdAt,
-			lockoutUntil: users.lockoutUntil
+			lockoutUntil: users.lockoutUntil,
+			emailVerified: users.emailVerified,
+			approvalStatus: users.approvalStatus
 		})
 		.from(users)
 		.where(whereCondition)
@@ -124,7 +134,9 @@ export async function getUsers(options: {
 		lastName: u.lastName,
 		avatarPath: u.avatarPath,
 		createdAt: u.createdAt,
-		isLocked: u.lockoutUntil ? new Date(u.lockoutUntil) > new Date() : false
+		isLocked: u.lockoutUntil ? new Date(u.lockoutUntil) > new Date() : false,
+		emailVerified: u.emailVerified === true,
+		approvalStatus: approvalStatusOf(u.approvalStatus)
 	}));
 
 	return {
@@ -160,7 +172,9 @@ export async function getUserById(id: number): Promise<UserDetail | null> {
 		updatedAt: user.updatedAt,
 		failedLoginAttempts: user.failedLoginAttempts,
 		lockoutUntil: user.lockoutUntil,
-		isLocked: user.lockoutUntil ? new Date(user.lockoutUntil) > new Date() : false
+		isLocked: user.lockoutUntil ? new Date(user.lockoutUntil) > new Date() : false,
+		emailVerified: user.emailVerified === true,
+		approvalStatus: approvalStatusOf(user.approvalStatus)
 	};
 }
 
@@ -358,6 +372,25 @@ export async function unlockUser(id: number): Promise<{ success: boolean; error?
 	await db.update(users).set({
 		lockoutUntil: null,
 		failedLoginAttempts: 0,
+		updatedAt: new Date().toISOString()
+	}).where(eq(users.id, id));
+
+	return { success: true };
+}
+
+/**
+ * Mark a user's email as verified (admin action: when no verification email can reach them)
+ */
+export async function verifyUserEmail(id: number): Promise<{ success: boolean; error?: string }> {
+	const existingUser = await getUserById(id);
+	if (!existingUser) {
+		return { success: false, error: 'User not found' };
+	}
+
+	await db.update(users).set({
+		emailVerified: true,
+		emailVerificationToken: null,
+		emailVerificationExpires: null,
 		updatedAt: new Date().toISOString()
 	}).where(eq(users.id, id));
 

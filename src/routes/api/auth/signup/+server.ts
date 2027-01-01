@@ -159,7 +159,7 @@ export const GET: RequestHandler = async () => {
 		const requireVerification = await getSetting('registration.require_email_verification');
 		const requireInviteCode = await getSetting('registration.require_invite_code');
 		const requireApproval = await getSetting('registration.require_admin_approval');
-		const emailConfigured = isEmailConfigured();
+		const emailConfigured = await isEmailConfigured();
 
 		return json({
 			signupEnabled: allowSignup === 'true',

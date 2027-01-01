@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.69.0] - 2027-01-01
+
+### Added
+- **Account status in Admin → Users** - the *Status* column used to say *Active* for any account that was not locked, even one that could not sign in. It now shows what keeps an account out: *Awaiting approval*, *Rejected*, *Locked* and, while *Require Email Verification* is on, *Email not verified*.
+- **Verify and approve from Admin → Users** - two new buttons on an account's row: *Mark email as verified*, for someone no verification email can reach (no email server set up), and *Approve user*, which was only on the *Invite Codes & Approvals* page.
+
+### Fixed
+- **Signup page** - it always saw the email server as set up or not as an empty value; it now gets a real yes or no.
+
 ## [2.68.2] - 2027-01-01
 
 ### Fixed
