@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.61.0] - 2027-01-01
+
+### Added
+- **Series, author and narrator edit pages in Italian** - the edit pages follow the interface language: headings, stats, form labels and hints, the Wikipedia and Fandom import, the photo upload and download, tags and every message.
+
+### Fixed
+- The button that closes the Wikipedia search results on the author and narrator edit pages now has an accessible name.
+
 ## [2.60.0] - 2027-01-01
 
 ### Added

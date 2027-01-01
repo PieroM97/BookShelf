@@ -100,7 +100,18 @@ export const en = {
 	'seriesDetail.caughtUp': 'All caught up — you own every book Audible lists.',
 	'seriesDetail.unchecked': 'No Audible data yet.',
 	'seriesDetail.noMatch': 'No Audible data for this series.',
-	'seriesDetail.unreachable': 'Couldn\'t reach Audible on the last check.'
+	'seriesDetail.unreachable': 'Couldn\'t reach Audible on the last check.',
+
+	// Series edit page
+	'seriesEdit.heading': 'Edit Series',
+	'seriesEdit.stats': 'Series Stats',
+	'seriesEdit.view': 'View Series',
+	'seriesEdit.titlePlaceholder': 'Series title',
+	'seriesEdit.descriptionPlaceholder': 'Series description...',
+	'seriesEdit.classification': 'Classification',
+	'seriesEdit.numBooksPlaceholder': 'e.g. 12',
+	'seriesEdit.saved': 'Series saved',
+	'seriesEdit.saveFailed': 'Failed to save series'
 } as const;
 
 export const it: Record<keyof typeof en, string> = {
@@ -202,5 +213,16 @@ export const it: Record<keyof typeof en, string> = {
 	'seriesDetail.caughtUp': 'Sei in pari: possiedi tutti i libri elencati da Audible.',
 	'seriesDetail.unchecked': 'Ancora nessun dato da Audible.',
 	'seriesDetail.noMatch': 'Nessun dato di Audible per questa serie.',
-	'seriesDetail.unreachable': 'Audible non era raggiungibile all\'ultimo controllo.'
+	'seriesDetail.unreachable': 'Audible non era raggiungibile all\'ultimo controllo.',
+
+	// Series edit page
+	'seriesEdit.heading': 'Modifica serie',
+	'seriesEdit.stats': 'Statistiche della serie',
+	'seriesEdit.view': 'Vedi la serie',
+	'seriesEdit.titlePlaceholder': 'Titolo della serie',
+	'seriesEdit.descriptionPlaceholder': 'Descrizione della serie...',
+	'seriesEdit.classification': 'Classificazione',
+	'seriesEdit.numBooksPlaceholder': 'es. 12',
+	'seriesEdit.saved': 'Serie salvata',
+	'seriesEdit.saveFailed': 'Impossibile salvare la serie'
 };

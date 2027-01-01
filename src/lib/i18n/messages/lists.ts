@@ -56,7 +56,11 @@ export const en = {
 	'entityShare.shareBooks.one': 'Share {count} book',
 	'entityShare.shareBooks.other': 'Share {count} books',
 	'entityShare.unshareBooks.one': 'Un-share {count} book',
-	'entityShare.unshareBooks.other': 'Un-share {count} books'
+	'entityShare.unshareBooks.other': 'Un-share {count} books',
+
+	// Series, author and narrator edit pages
+	'entityEdit.pageTitle': 'Edit {name}',
+	'entityEdit.avgRating': 'Avg Rating'
 } as const;
 
 export const it: Record<keyof typeof en, string> = {
@@ -116,5 +120,9 @@ export const it: Record<keyof typeof en, string> = {
 	'entityShare.shareBooks.one': 'Condividi {count} libro',
 	'entityShare.shareBooks.other': 'Condividi {count} libri',
 	'entityShare.unshareBooks.one': 'Togli {count} libro',
-	'entityShare.unshareBooks.other': 'Togli {count} libri'
+	'entityShare.unshareBooks.other': 'Togli {count} libri',
+
+	// Series, author and narrator edit pages
+	'entityEdit.pageTitle': 'Modifica {name}',
+	'entityEdit.avgRating': 'Valutazione media'
 };

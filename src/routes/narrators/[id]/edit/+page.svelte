@@ -20,6 +20,8 @@
 	import DynamicIcon from '#lib/components/ui/DynamicIcon.svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import { formatDate, toInputDate } from '#lib/utils/date.ts';
+	import { t, currentLocale } from '#lib/i18n/index.ts';
+	import { formatRating } from '#lib/i18n/numbers.ts';
 
 	interface WikiSearchResult {
 		title: string;
@@ -77,7 +79,7 @@
 
 	async function downloadPhotoFromUrl() {
 		if (!photoUrlInput.trim()) {
-			toasts.error('Please enter a URL');
+			toasts.error(t('personEdit.enterUrl'));
 			return;
 		}
 		downloadingPhoto = true;
@@ -95,13 +97,13 @@
 				const result = await res.json();
 				photoUrl = result.photoPath;
 				photoUrlInput = '';
-				toasts.success('Photo downloaded successfully');
+				toasts.success(t('personEdit.photoDownloaded'));
 			} else {
 				const err = await res.json();
-				toasts.error(err.message || 'Failed to download photo');
+				toasts.error(err.message || t('personEdit.photoDownloadFailed'));
 			}
 		} catch {
-			toasts.error('Failed to download photo');
+			toasts.error(t('personEdit.photoDownloadFailed'));
 		} finally {
 			downloadingPhoto = false;
 		}
@@ -127,13 +129,13 @@
 			if (res.ok) {
 				const result = await res.json();
 				photoUrl = result.photoPath;
-				toasts.success('Photo uploaded successfully');
+				toasts.success(t('personEdit.photoUploaded'));
 			} else {
 				const err = await res.json();
-				toasts.error(err.message || 'Failed to upload photo');
+				toasts.error(err.message || t('personEdit.photoUploadFailed'));
 			}
 		} catch {
-			toasts.error('Failed to upload photo');
+			toasts.error(t('personEdit.photoUploadFailed'));
 		} finally {
 			uploadingPhoto = false;
 			// Reset input
@@ -143,7 +145,7 @@
 
 	function removePhoto() {
 		photoUrl = '';
-		toasts.success('Photo removed');
+		toasts.success(t('personEdit.photoRemoved'));
 	}
 
 	async function toggleTag(tagId: number) {
@@ -166,7 +168,7 @@
 				}
 			} else {
 				const err = await res.json();
-				toasts.error(err.message || 'Failed to toggle tag');
+				toasts.error(err.message || t('entityDetail.tagFailed'));
 			}
 		} finally {
 			togglingTag = null;
@@ -194,11 +196,11 @@
 
 			if (!res.ok) {
 				const err = await res.json();
-				toasts.error(err.message || 'Failed to save narrator');
+				toasts.error(err.message || t('narratorsList.saveFailed'));
 				return;
 			}
 
-			toasts.success('Narrator saved');
+			toasts.success(t('narratorEdit.saved'));
 			await tick();
 			goto(decodeURIComponent(returnTo));
 		} finally {
@@ -208,7 +210,7 @@
 
 	async function searchWikipedia() {
 		if (!name.trim()) {
-			toasts.warning('Enter a narrator name first');
+			toasts.warning(t('narratorEdit.enterNameFirst'));
 			return;
 		}
 
@@ -227,11 +229,11 @@
 				wikiResults = data.results;
 				showWikiSearch = true;
 			} else {
-				wikiError = data.error || 'No results found';
+				wikiError = data.error || t('authorModal.noResults');
 				showWikiSearch = true;
 			}
 		} catch {
-			wikiError = 'Failed to search';
+			wikiError = t('authorModal.searchFailed');
 			showWikiSearch = true;
 		} finally {
 			wikiSearching = false;
@@ -273,10 +275,10 @@
 				if (preview.website) website = preview.website;
 				if (preview.wikipediaUrl) wikipediaUrl = preview.wikipediaUrl;
 
-				toasts.success('Data imported successfully');
+				toasts.success(t('authorModal.imported'));
 				showWikiSearch = false;
 			} else {
-				toasts.error('Failed to import data');
+				toasts.error(t('authorModal.importFailed'));
 			}
 		} finally {
 			importing = false;
@@ -289,7 +291,7 @@
 </script>
 
 <svelte:head>
-	<title>Edit {narrator.name} - BookShelf</title>
+	<title>{t('entityEdit.pageTitle', { name: narrator.name })} - BookShelf</title>
 </svelte:head>
 
 <div class="min-h-full" style="background-color: var(--bg-primary);">
@@ -307,11 +309,11 @@
 					onclick={handleCancel}
 				>
 					<ArrowLeft class="w-4 h-4" />
-					<span class="hidden sm:inline">Back</span>
+					<span class="hidden sm:inline">{t('common.back')}</span>
 				</button>
 
 				<h1 class="font-semibold truncate max-w-[200px] sm:max-w-md" style="color: var(--text-primary);">
-					Edit Narrator
+					{t('narratorEdit.heading')}
 				</h1>
 
 				<div class="flex items-center gap-2">
@@ -321,7 +323,7 @@
 						style="color: var(--text-muted);"
 						onclick={handleCancel}
 					>
-						Cancel
+						{t('common.cancel')}
 					</button>
 					<button
 						type="button"
@@ -332,7 +334,7 @@
 						{#if saving}
 							<Loader2 class="w-4 h-4 animate-spin" />
 						{/if}
-						Save
+						{t('common.save')}
 					</button>
 				</div>
 			</div>
@@ -376,18 +378,18 @@
 						class="rounded-lg p-4"
 						style="background-color: var(--bg-secondary); border: 1px solid var(--border-color);"
 					>
-						<h3 class="text-xs font-medium mb-3" style="color: var(--text-muted);">Stats</h3>
+						<h3 class="text-xs font-medium mb-3" style="color: var(--text-muted);">{t('narratorEdit.stats')}</h3>
 						<div class="space-y-2">
 							<div class="flex items-center justify-between">
-								<span class="text-xs" style="color: var(--text-muted);">Books</span>
+								<span class="text-xs" style="color: var(--text-muted);">{t('listControls.fieldBooks')}</span>
 								<span class="text-sm font-medium" style="color: var(--text-primary);">
 									{narrator.bookCount}
 								</span>
 							</div>
 							<div class="flex items-center justify-between">
-								<span class="text-xs" style="color: var(--text-muted);">Avg Rating</span>
+								<span class="text-xs" style="color: var(--text-muted);">{t('entityEdit.avgRating')}</span>
 								<span class="text-sm font-medium" style="color: var(--text-primary);">
-									{narrator.avgRating ? narrator.avgRating.toFixed(1) : '-'}
+									{narrator.avgRating ? formatRating(narrator.avgRating) : '-'}
 								</span>
 							</div>
 						</div>
@@ -399,7 +401,7 @@
 						class="w-full btn-ghost flex items-center justify-center gap-2 py-2 text-sm rounded-lg"
 					>
 						<Mic class="w-4 h-4" />
-						View Narrator
+						{t('narratorEdit.view')}
 					</a>
 				</div>
 			</div>
@@ -419,7 +421,7 @@
 							style="background-color: var(--bg-secondary); border: 1px solid var(--border-color);"
 						>
 							<div class="flex flex-wrap items-center gap-3 mb-3">
-								<span class="text-xs font-medium" style="color: var(--text-muted);">Import from:</span>
+								<span class="text-xs font-medium" style="color: var(--text-muted);">{t('authorModal.importFrom')}</span>
 								<div class="flex gap-1">
 									<button
 										type="button"
@@ -432,7 +434,7 @@
 											: 'var(--text-secondary)'};"
 										onclick={() => (searchSource = 'all')}
 									>
-										All
+										{t('authorModal.sourceAll')}
 									</button>
 									<button
 										type="button"
@@ -471,7 +473,7 @@
 									{:else}
 										<Search class="w-3.5 h-3.5" />
 									{/if}
-									Search
+									{t('common.search')}
 								</button>
 							</div>
 
@@ -480,12 +482,13 @@
 								<div class="pt-3 border-t" style="border-color: var(--border-color);">
 									<div class="flex justify-between items-center mb-2">
 										<span class="text-xs font-medium" style="color: var(--text-primary);"
-											>Search Results</span
+											>{t('authorModal.searchResults')}</span
 										>
 										<button
 											type="button"
 											class="p-1 rounded hover:opacity-80"
 											onclick={() => (showWikiSearch = false)}
+											aria-label={t('common.close')}
 										>
 											<X class="w-4 h-4" style="color: var(--text-muted);" />
 										</button>
@@ -541,7 +544,7 @@
 														</div>
 														{#if result.preview?.birthDate}
 															<p class="text-xs mt-0.5" style="color: var(--text-muted);">
-																Born: {formatDate(result.preview.birthDate)}
+																{t('authorModal.born', { date: formatDate(result.preview.birthDate, 'long', currentLocale()) })}
 															</p>
 														{/if}
 														{#if result.preview?.bio}
@@ -567,16 +570,16 @@
 											>
 												{#if importing}
 													<Loader2 class="w-4 h-4 animate-spin" />
-													Importing...
+													{t('authorModal.importing')}
 												{:else}
 													<Download class="w-4 h-4" />
-													Import Selected
+													{t('authorModal.importSelected')}
 												{/if}
 											</button>
 										{/if}
 									{:else}
 										<p class="text-sm text-center py-4" style="color: var(--text-muted);">
-											No results found
+											{t('authorModal.noResults')}
 										</p>
 									{/if}
 								</div>
@@ -589,7 +592,7 @@
 							style="background-color: var(--bg-secondary); border: 1px solid var(--border-color);"
 						>
 							<label for="name" class="block text-xs font-medium mb-1.5" style="color: var(--text-muted);">
-								Name <span style="color: var(--accent);">*</span>
+								{t('person.name')} <span style="color: var(--accent);">*</span>
 							</label>
 							<input
 								id="name"
@@ -598,7 +601,7 @@
 								required
 								class="w-full px-3 py-2 rounded-md transition-all focus:ring-2 focus:ring-offset-0"
 								style="background-color: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-primary); --tw-ring-color: var(--accent);"
-								placeholder="Narrator name"
+								placeholder={t('narratorEdit.namePlaceholder')}
 							/>
 						</div>
 
@@ -608,7 +611,7 @@
 							style="background-color: var(--bg-secondary); border: 1px solid var(--border-color);"
 						>
 							<label for="bio" class="block text-xs font-medium mb-1.5" style="color: var(--text-muted);">
-								Biography
+								{t('person.biography')}
 							</label>
 							<textarea
 								id="bio"
@@ -616,7 +619,7 @@
 								rows="4"
 								class="w-full px-3 py-2 rounded-md text-sm resize-y"
 								style="background-color: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-primary);"
-								placeholder="Narrator biography..."
+								placeholder={t('narratorEdit.bioPlaceholder')}
 							></textarea>
 						</div>
 
@@ -627,12 +630,12 @@
 						>
 							<h3 class="text-xs font-medium mb-3 flex items-center gap-2" style="color: var(--text-muted);">
 								<Calendar class="w-3.5 h-3.5" />
-								Life Details
+								{t('personEdit.lifeDetails')}
 							</h3>
 							<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
 								<div>
 									<label for="birthDate" class="block text-xs mb-1" style="color: var(--text-muted);"
-										>Birth Date</label
+										>{t('person.birthDate')}</label
 									>
 									<input
 										id="birthDate"
@@ -644,7 +647,7 @@
 								</div>
 								<div>
 									<label for="deathDate" class="block text-xs mb-1" style="color: var(--text-muted);"
-										>Death Date</label
+										>{t('person.deathDate')}</label
 									>
 									<input
 										id="deathDate"
@@ -656,7 +659,7 @@
 								</div>
 								<div>
 									<label for="birthPlace" class="block text-xs mb-1" style="color: var(--text-muted);"
-										>Birth Place</label
+										>{t('person.birthPlace')}</label
 									>
 									<input
 										id="birthPlace"
@@ -664,7 +667,7 @@
 										bind:value={birthPlace}
 										class="w-full px-2 py-1.5 rounded-md text-sm"
 										style="background-color: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-primary);"
-										placeholder="City, Country"
+										placeholder={t('personEdit.birthPlacePlaceholder')}
 									/>
 								</div>
 							</div>
@@ -677,12 +680,12 @@
 						>
 							<h3 class="text-xs font-medium mb-3 flex items-center gap-2" style="color: var(--text-muted);">
 								<Globe class="w-3.5 h-3.5" />
-								Links
+								{t('personEdit.links')}
 							</h3>
 							<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 								<div>
 									<label for="website" class="block text-xs mb-1" style="color: var(--text-muted);"
-										>Website</label
+										>{t('person.website')}</label
 									>
 									<input
 										id="website"
@@ -695,7 +698,7 @@
 								</div>
 								<div>
 									<label for="wikipediaUrl" class="block text-xs mb-1" style="color: var(--text-muted);"
-										>Wikipedia URL</label
+										>{t('person.wikipediaUrl')}</label
 									>
 									<input
 										id="wikipediaUrl"
@@ -703,7 +706,7 @@
 										bind:value={wikipediaUrl}
 										class="w-full px-2 py-1.5 rounded-md text-sm"
 										style="background-color: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-primary);"
-										placeholder="https://en.wikipedia.org/..."
+										placeholder={t('personEdit.wikipediaPlaceholder')}
 									/>
 								</div>
 							</div>
@@ -716,7 +719,7 @@
 						>
 							<h3 class="text-xs font-medium mb-3 flex items-center gap-2" style="color: var(--text-muted);">
 								<Upload class="w-3.5 h-3.5" />
-								Photo
+								{t('personEdit.photo')}
 							</h3>
 
 							{#if photoUrl}
@@ -733,7 +736,7 @@
 										}}
 									/>
 									<div class="flex-1">
-										<p class="text-xs mb-2" style="color: var(--text-muted);">Current photo</p>
+										<p class="text-xs mb-2" style="color: var(--text-muted);">{t('personEdit.currentPhoto')}</p>
 										<p class="text-xs break-all mb-2" style="color: var(--text-primary);">{photoUrl}</p>
 										<button
 											type="button"
@@ -742,7 +745,7 @@
 											onclick={removePhoto}
 										>
 											<Trash2 class="w-3 h-3" />
-											Remove
+											{t('common.remove')}
 										</button>
 									</div>
 								</div>
@@ -768,11 +771,11 @@
 									>
 										{#if uploadingPhoto}
 											<Loader2 class="w-6 h-6 mx-auto mb-1 animate-spin" style="color: var(--accent);" />
-											<p class="text-xs" style="color: var(--accent);">Uploading...</p>
+											<p class="text-xs" style="color: var(--accent);">{t('personEdit.uploading')}</p>
 										{:else}
 											<Upload class="w-6 h-6 mx-auto mb-1" style="color: var(--text-muted);" />
-											<p class="text-xs" style="color: var(--text-primary);">Click to upload photo</p>
-											<p class="text-xs mt-1" style="color: var(--text-muted);">JPG, PNG, GIF, WebP (max 10MB)</p>
+											<p class="text-xs" style="color: var(--text-primary);">{t('personEdit.clickToUpload')}</p>
+											<p class="text-xs mt-1" style="color: var(--text-muted);">{t('personEdit.photoFormats')}</p>
 										{/if}
 									</button>
 								</div>
@@ -780,7 +783,7 @@
 								<!-- Or divider -->
 								<div class="flex items-center gap-3">
 									<div class="flex-1 border-t" style="border-color: var(--border-color);"></div>
-									<span class="text-xs" style="color: var(--text-muted);">or</span>
+									<span class="text-xs" style="color: var(--text-muted);">{t('personEdit.or')}</span>
 									<div class="flex-1 border-t" style="border-color: var(--border-color);"></div>
 								</div>
 
@@ -793,7 +796,7 @@
 											bind:value={photoUrlInput}
 											class="w-full pl-8 pr-3 py-2 rounded-md text-sm"
 											style="background-color: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-primary);"
-											placeholder="Paste image URL..."
+											placeholder={t('personEdit.pasteUrl')}
 										/>
 									</div>
 									<button
@@ -807,7 +810,7 @@
 										{:else}
 											<Download class="w-4 h-4" />
 										{/if}
-										<span class="text-sm">Download</span>
+										<span class="text-sm">{t('personEdit.download')}</span>
 									</button>
 								</div>
 							</div>
@@ -820,7 +823,7 @@
 						>
 							<h3 class="text-xs font-medium mb-3 flex items-center gap-2" style="color: var(--text-muted);">
 								<Tag class="w-3.5 h-3.5" />
-								Tags
+								{t('entityDetail.tags')}
 							</h3>
 							<div class="flex flex-wrap gap-2">
 								{#each data.allTags as tag (tag.id)}
@@ -842,7 +845,7 @@
 									</button>
 								{/each}
 								{#if data.allTags.length === 0}
-									<span class="text-xs" style="color: var(--text-muted);">No tags available. Create tags in the catalog manager.</span>
+									<span class="text-xs" style="color: var(--text-muted);">{t('personEdit.noTags')}</span>
 								{/if}
 							</div>
 						</div>
