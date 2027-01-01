@@ -712,7 +712,7 @@
 
 		<div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
 			<!-- Left Column: Cover + Quick Info -->
-			<div class="lg:col-span-1">
+			<div class="lg:col-span-1" data-book-page-aside>
 				<!-- Library: public badge, admin-only "shared by", promote / un-promote -->
 				{#if isPublicLibraryBook || data.canPromote}
 					<div class="mb-3 flex flex-col gap-1.5">
@@ -759,6 +759,7 @@
 					{/if}
 					<!-- Main cover image (contained) -->
 					<img
+						data-book-page-cover
 						src={data.book.coverImageUrl || '/placeholder.png'}
 						alt={data.book.title}
 						class="relative w-full h-full object-contain drop-shadow-lg"
@@ -1002,7 +1003,7 @@
 			</div>
 
 			<!-- Right Column: Details -->
-			<div class="lg:col-span-3">
+			<div class="lg:col-span-3" data-book-page-details>
 				<!-- Title -->
 				<h1 class="text-2xl font-bold mb-1" style="color: var(--text-primary);">
 					{data.book.title}

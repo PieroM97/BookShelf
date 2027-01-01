@@ -62,6 +62,7 @@
 
 <button
 	type="button"
+	data-book-card={book.id}
 	class="book-row"
 	class:selected
 	onclick={handleClick}
@@ -84,6 +85,7 @@
 	<div class="col col-title">
 		<div class="cover-thumb">
 			<img
+				data-book-cover
 				src={book.coverImageUrl || book.originalCoverUrl || '/placeholder.png'}
 				alt={book.title}
 				loading="lazy"

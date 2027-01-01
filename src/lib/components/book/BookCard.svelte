@@ -207,6 +207,7 @@
 <svelte:window onclick={handleClickOutside} />
 
 <div
+	data-book-card={book.id}
 	class="card group cursor-pointer hover:shadow-lg transition-all duration-200 max-w-[180px]"
 	style="{selected ? 'ring: 2px solid var(--accent);' : ''}"
 	onclick={handleClick}
@@ -230,6 +231,7 @@
 		{/if}
 		<!-- Main cover image (contained) -->
 		<img
+			data-book-cover
 			src={book.coverImageUrl || book.originalCoverUrl || '/placeholder.png'}
 			alt={book.title}
 			class="relative w-full h-full object-contain group-hover:scale-105 transition-transform duration-300 drop-shadow-lg"

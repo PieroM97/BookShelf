@@ -5,6 +5,7 @@
 	import UpdateBanner from '#lib/components/layout/UpdateBanner.svelte';
 	import Toast from '#lib/components/ui/Toast.svelte';
 	import WhatsNewModal from '#lib/components/WhatsNewModal.svelte';
+	import BookOpenOverlay from '#lib/components/book/BookOpenOverlay.svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import { page } from '$app/state';
 
@@ -81,3 +82,6 @@
 		onClose={() => {}}
 	/>
 {/if}
+
+<!-- Opening a book from its cover: the cover lands on the book page, which opens from it -->
+<BookOpenOverlay />

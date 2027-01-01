@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.44.0] - 2027-01-01
+
+### Added
+- **Opening a book** from its cover (grid, shelf, list, home, author and shelf pages) now feels like taking it off the shelf: the cover comes toward you, lands in its place on the book page, and the details open from its spine like the right-hand page of a book while the rest of the page fades in. On phones the details open from the top edge. There is only ever one cover on screen.
+- No animation on Ctrl/Cmd-click, Back/Forward, in select mode or with the system's "reduce motion" setting; a click or a key skips it.
+
 ## [2.43.1] - 2027-01-01
 
 ### Changed

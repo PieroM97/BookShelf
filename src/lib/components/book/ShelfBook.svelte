@@ -73,7 +73,7 @@
 	}
 </script>
 
-<li class="shelf-book" class:selected>
+<li class="shelf-book" class:selected data-book-card={book.id}>
 	<div class="cover-area">
 		<div class="cover" style="--ar: {ratio}; --v: {heightFactor};">
 			<span class="contact-shadow" aria-hidden="true"></span>
@@ -87,6 +87,7 @@
 			>
 				{#if showImage}
 					<img
+						data-book-cover
 						src={coverUrl}
 						alt=""
 						loading="lazy"
@@ -95,7 +96,7 @@
 						onerror={() => (failedUrl = coverUrl)}
 					/>
 				{:else}
-					<span class="generated" style="--hue: {hue};" aria-hidden="true">
+					<span class="generated" data-book-cover style="--hue: {hue};" aria-hidden="true">
 						<span class="generated-title">{book.title}</span>
 						{#if book.authorName}
 							<span class="generated-author">{book.authorName}</span>
