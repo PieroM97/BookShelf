@@ -2,6 +2,7 @@
 	import { Star, BookOpen, CheckCircle, ChevronRight } from '@lucide/svelte';
 	import DynamicIcon from '#lib/components/ui/DynamicIcon.svelte';
 	import type { SeriesCardData } from '#lib/server/services/seriesService.ts';
+	import { t, tp } from '#lib/i18n/index.ts';
 
 	let {
 		series,
@@ -83,7 +84,7 @@
 					</div>
 					<div class="progress-text">
 						<span class="progress-count">
-							{series.readBooks} / {totalBooks} books
+							{tp('seriesCard.progress', totalBooks, { read: series.readBooks })}
 						</span>
 						<span class="progress-percent">
 							{percent}%
@@ -93,15 +94,15 @@
 			{:else}
 				<div class="card-next info">
 					<BookOpen class="w-3 h-3" />
-					<span>No books in series yet</span>
+					<span>{t('seriesCard.noBooks')}</span>
 				</div>
 			{/if}
 
 			<!-- Next Up -->
 			{#if nextUpTitle}
 				<div class="next-up">
-					<div class="card-next" title="Next: {nextUpTitle}{nextUpNote ? ` (${nextUpNote})` : ''}">
-						<span class="next-title"><span class="label">Next:</span> <span class="next-book">{nextUpTitle}</span></span>
+					<div class="card-next" title={t('seriesCard.nextTooltip', { title: nextUpTitle }) + (nextUpNote ? ` (${nextUpNote})` : '')}>
+						<span class="next-title"><span class="label">{t('seriesCard.next')}</span> <span class="next-book">{nextUpTitle}</span></span>
 					</div>
 					{#if nextUpNote}
 						<div class="next-date" title={nextUpNote}>{nextUpNote}</div>
@@ -111,19 +112,19 @@
 				{#if !storedFinished}
 					<div class="card-next complete">
 						<CheckCircle class="w-3 h-3" />
-						<strong>Complete!</strong>
+						<strong>{t('seriesCard.complete')}</strong>
 					</div>
 				{/if}
 			{:else if series.nextBook}
-				<div class="card-next" title="Next: {series.nextBook.title}">
-					<span class="label">Next:</span>
+				<div class="card-next" title={t('seriesCard.nextTooltip', { title: series.nextBook.title })}>
+					<span class="label">{t('seriesCard.next')}</span>
 					<span class="next-book">{series.nextBook.title}</span>
 					<ChevronRight class="w-3 h-3" />
 				</div>
 			{:else if series.bookCount > 0 && series.readBooks < series.bookCount}
 				<div class="card-next">
-					<span class="label">Next:</span>
-					<span class="next-text">{series.bookCount - series.readBooks} books remaining</span>
+					<span class="label">{t('seriesCard.next')}</span>
+					<span class="next-text">{tp('seriesCard.booksRemaining', series.bookCount - series.readBooks)}</span>
 				</div>
 			{/if}
 		</div>
@@ -146,7 +147,7 @@
 					<span
 						class="genre-badge"
 						style="background-color: {displayGenre.color || '#6c757d'};"
-						title="{displayGenre.name}{displayGenre.isInferred ? ' (inferred)' : ''}"
+						title={displayGenre.isInferred ? t('seriesCard.inferredGenre', { genre: displayGenre.name }) : displayGenre.name}
 					>
 						{#if displayGenre.isInferred}
 							<DynamicIcon icon="fas fa-magic" size={10} />
@@ -162,7 +163,7 @@
 					<span
 						class="status-badge"
 						style="background-color: {series.statusColor || '#6c757d'};"
-						title="Series Status: {series.statusName}"
+						title={t('seriesCard.statusTooltip', { status: series.statusName })}
 					>
 						{#if series.statusIcon}
 							<DynamicIcon icon={series.statusIcon} size={10} />

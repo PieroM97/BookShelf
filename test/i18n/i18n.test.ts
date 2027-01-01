@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { pickLocale, isLocale } from '#lib/i18n/locale.ts';
-import { translate } from '#lib/i18n/translate.ts';
-import { en, it as italian } from '#lib/i18n/messages.ts';
+import { translate, translatePlural } from '#lib/i18n/translate.ts';
+import { en, it as italian, AREAS } from '#lib/i18n/messages.ts';
+import { formatDate, formatReleaseDate } from '#lib/utils/date.ts';
 
 describe('pickLocale', () => {
 	it('prefers a valid cookie', () => {
@@ -46,5 +47,50 @@ describe('translate', () => {
 			const holes = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join();
 			expect(holes(italian[key]), key).toBe(holes(en[key]));
 		}
+	});
+
+	it('picks the singular or plural form', () => {
+		expect(translatePlural('en', 'common.books', 1)).toBe('1 book');
+		expect(translatePlural('en', 'common.books', 0)).toBe('0 books');
+		expect(translatePlural('it', 'common.books', 1)).toBe('1 libro');
+		expect(translatePlural('it', 'common.books', 12)).toBe('12 libri');
+	});
+});
+
+describe('message areas', () => {
+	it('define each key once, under one area', () => {
+		const seen = new Map<string, string>();
+		for (const [area, table] of Object.entries(AREAS)) {
+			for (const key of Object.keys(table.en)) {
+				expect(seen.get(key), `${key} is in ${seen.get(key)} and ${area}`).toBeUndefined();
+				seen.set(key, area);
+			}
+		}
+		expect(seen.size).toBe(Object.keys(en).length);
+	});
+
+	it('list the same keys in English and Italian', () => {
+		for (const [area, table] of Object.entries(AREAS)) {
+			expect(Object.keys(table.it).sort(), area).toEqual(Object.keys(table.en).sort());
+		}
+	});
+
+	it('give both forms of every plural', () => {
+		for (const key of Object.keys(en)) {
+			const base = key.match(/^(.*)\.(one|other)$/)?.[1];
+			if (!base) continue;
+			expect(Object.keys(en), key).toContain(`${base}.one`);
+			expect(Object.keys(en), key).toContain(`${base}.other`);
+		}
+	});
+});
+
+describe('dates in the interface language', () => {
+	it('names the month in the language asked for, English by default', () => {
+		expect(formatDate('2026-03-05')).toBe('March 5, 2026');
+		expect(formatDate('2026-03-05', 'long', 'it')).toBe('5 marzo 2026');
+		expect(formatDate('2026-03', 'long', 'it')).toBe('marzo 2026');
+		expect(formatReleaseDate('2026-11-17')).toBe('Nov 17, 2026');
+		expect(formatReleaseDate('2026-11-17', 'it')).toBe('17 nov 2026');
 	});
 });

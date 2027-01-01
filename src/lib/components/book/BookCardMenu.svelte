@@ -9,6 +9,7 @@
 		BookMarked,
 		ExternalLink
 	} from '@lucide/svelte';
+	import { t } from '#lib/i18n/index.ts';
 
 	let {
 		bookId,
@@ -69,7 +70,7 @@
 		bind:this={buttonRef}
 		class="p-1.5 rounded bg-black/70 text-white hover:bg-black/90 transition-colors"
 		onclick={handleToggle}
-		title="More actions"
+		title={t('bookCardMenu.moreActions')}
 	>
 		<MoreVertical class="w-4 h-4" />
 	</button>
@@ -81,7 +82,7 @@
 		type="button"
 		class="fixed inset-0 z-[9998]"
 		onclick={() => isOpen = false}
-		aria-label="Close menu"
+		aria-label={t('bookCardMenu.closeMenu')}
 	></button>
 
 	<!-- Dropdown Menu (Portal - fixed position to avoid overflow clipping) -->
@@ -97,7 +98,7 @@
 						onclick={handleAction(onViewDetails)}
 					>
 						<Eye class="w-4 h-4" />
-						View Details
+						{t('bookCardMenu.viewDetails')}
 					</button>
 				{/if}
 
@@ -108,7 +109,7 @@
 						onclick={handleAction(onEdit)}
 					>
 						<Edit class="w-4 h-4" />
-						Edit Book
+						{t('bookCardMenu.editBook')}
 					</button>
 				{/if}
 
@@ -119,7 +120,7 @@
 						onclick={handleAction(onQuickEdit)}
 					>
 						<Star class="w-4 h-4" />
-						Quick Edit
+						{t('bookCardMenu.quickEdit')}
 					</button>
 				{/if}
 
@@ -130,7 +131,7 @@
 						onclick={handleAction(onAssignShelf)}
 					>
 						<BookMarked class="w-4 h-4" />
-						Assign Shelf
+						{t('bookCardMenu.assignShelf')}
 					</button>
 				{/if}
 
@@ -142,7 +143,7 @@
 						onclick={handleAction(onDownload)}
 					>
 						<Download class="w-4 h-4" />
-						Download
+						{t('bookCardMenu.download')}
 					</button>
 				{/if}
 
@@ -154,7 +155,7 @@
 						onclick={handleAction(onDelete)}
 					>
 						<Trash2 class="w-4 h-4" />
-						Delete
+						{t('common.delete')}
 					</button>
 				{/if}
 			</div>

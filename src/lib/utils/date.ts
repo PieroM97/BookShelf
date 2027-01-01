@@ -107,9 +107,14 @@ export function toLocalDate(dateStr: string): Date {
  * Format a date string for display to users
  * @param dateStr - Date-only string (YYYY-MM-DD) or full timestamp
  * @param format - Display format: 'long' (December 12, 2023), 'short' (12/12/2023), 'iso' (2023-12-12)
+ * @param locale - Language of month names and order, e.g. currentLocale() from i18n
  * @returns Formatted date string or empty string if invalid
  */
-export function formatDate(dateStr: string | null | undefined, format: DateDisplayFormat = 'long'): string {
+export function formatDate(
+	dateStr: string | null | undefined,
+	format: DateDisplayFormat = 'long',
+	locale: string = 'en-US'
+): string {
 	if (!dateStr) return '';
 
 	// Partial release dates show only what is known: "1862", "March 1862"
@@ -119,7 +124,7 @@ export function formatDate(dateStr: string | null | undefined, format: DateDispl
 		if (format !== 'long') return dateStr;
 		const utc = new Date(Date.UTC(Number(ym[1]), Number(ym[2]) - 1, 1));
 		if (isNaN(utc.getTime())) return '';
-		return new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'long', timeZone: 'UTC' }).format(utc);
+		return new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long', timeZone: 'UTC' }).format(utc);
 	}
 
 	try {
@@ -136,12 +141,12 @@ export function formatDate(dateStr: string | null | undefined, format: DateDispl
 			const [year, month, date] = day.split('-').map(Number);
 			const utc = new Date(Date.UTC(year, month - 1, date));
 			if (isNaN(utc.getTime())) return '';
-			return new Intl.DateTimeFormat('en-US', { ...options, timeZone: 'UTC' }).format(utc);
+			return new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }).format(utc);
 		}
 
 		const date = new Date(dateStr);
 		if (isNaN(date.getTime())) return '';
-		return date.toLocaleDateString('en-US', options);
+		return date.toLocaleDateString(locale, options);
 	} catch {
 		return '';
 	}
@@ -252,15 +257,15 @@ export function formatReleaseTooltip(releaseDate: string | null | undefined): st
 }
 
 /**
- * Release date as shown in the pre-release tooltip, e.g. "Nov 17, 2026"
+ * Release date as shown in the pre-release tooltip, e.g. "Nov 17, 2026" ("17 nov 2026" in 'it')
  */
-export function formatReleaseDate(releaseDate: string | null | undefined): string {
+export function formatReleaseDate(releaseDate: string | null | undefined, locale: string = 'en-US'): string {
 	if (!releaseDate) return '';
 	const match = releaseDate.match(/^(\d{4})-(\d{2})-(\d{2})/);
 	if (!match) return releaseDate;
 	// Build a local date so the day never shifts across timezones
 	const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-	return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+	return date.toLocaleDateString(locale, { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
 /**

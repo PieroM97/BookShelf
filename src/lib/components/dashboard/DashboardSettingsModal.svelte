@@ -3,6 +3,7 @@
 	import { X, GripVertical, Sparkles } from '@lucide/svelte';
 	import { pushLayer } from '#lib/utils/layers.ts';
 	import type { DashboardConfig, DashboardSection, DashboardSectionId } from '#lib/server/services/userPreferencesService.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	interface Props {
 		open: boolean;
@@ -21,14 +22,14 @@
 	let saving = $state(false);
 
 	// Section labels
-	const sectionLabels: Record<DashboardSectionId, string> = {
-		'reading-goal': 'Reading Goal',
-		'continue-reading': 'Currently Reading',
-		'smart-collection': 'Smart Collection',
-		'up-next-series': 'Up Next in Series',
-		'recently-added': 'Recently Added',
-		'recently-completed': 'Recently Completed'
-	};
+	const sectionLabels = $derived<Record<DashboardSectionId, string>>({
+		'reading-goal': t('dashboard.readingGoal'),
+		'continue-reading': t('dashboard.currentlyReading'),
+		'smart-collection': t('dashboard.smartCollection'),
+		'up-next-series': t('dashboard.upNextInSeries'),
+		'recently-added': t('dashboard.recentlyAdded'),
+		'recently-completed': t('dashboard.recentlyCompleted')
+	});
 
 	// Section icons
 	const sectionIcons: Record<DashboardSectionId, string> = {
@@ -165,12 +166,12 @@
 			transition:scale={{ duration: 150, start: 0.95 }}
 			role="dialog"
 			aria-modal="true"
-			aria-label="Dashboard Settings"
+			aria-label={t('dashboard.settingsTitle')}
 			tabindex="-1"
 		>
 			<!-- Header -->
 			<div class="flex items-center justify-between px-6 py-4 border-b" style="border-color: var(--border-color);">
-				<h2 class="text-xl font-semibold" style="color: var(--text-primary);">Dashboard Settings</h2>
+				<h2 class="text-xl font-semibold" style="color: var(--text-primary);">{t('dashboard.settingsTitle')}</h2>
 				<button
 					type="button"
 					class="p-2 rounded-lg transition-colors hover:bg-[var(--bg-tertiary)]"
@@ -184,7 +185,7 @@
 			<!-- Content -->
 			<div class="flex-1 overflow-y-auto p-6">
 				<p class="text-sm mb-4" style="color: var(--text-muted);">
-					Drag sections to reorder. Toggle to show or hide.
+					{t('dashboard.settingsHint')}
 				</p>
 
 				<!-- Section list -->
@@ -225,7 +226,7 @@
 								style="background-color: {section.enabled ? 'var(--accent)' : 'var(--bg-tertiary)'};"
 								onclick={() => toggleSection(section.id)}
 								aria-pressed={section.enabled}
-								aria-label="Toggle {sectionLabels[section.id]}"
+								aria-label={t('dashboard.toggleSection', { section: sectionLabels[section.id] })}
 							>
 								<span
 									class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow-sm transition-transform"
@@ -242,7 +243,7 @@
 							>
 								<div class="flex items-center gap-2 mb-2">
 									<span class="text-sm font-medium" style="color: var(--text-primary);">
-										Show beside Currently Reading
+										{t('dashboard.showBeside')}
 									</span>
 								</div>
 
@@ -256,9 +257,9 @@
 									value={section.companionSection || 'up-next-series'}
 									onchange={(e) => updateCompanionSection(e.currentTarget.value as 'up-next-series' | 'smart-collection' | 'none')}
 								>
-									<option value="up-next-series">Up Next in Series (default)</option>
-									<option value="smart-collection">Smart Collection</option>
-									<option value="none">Nothing (full width)</option>
+									<option value="up-next-series">{t('dashboard.companionUpNextDefault')}</option>
+									<option value="smart-collection">{t('dashboard.smartCollection')}</option>
+									<option value="none">{t('dashboard.companionNone')}</option>
 								</select>
 
 								<!-- Show Magic Shelf selector when smart-collection is selected as companion -->
@@ -276,14 +277,14 @@
 												e.currentTarget.value ? parseInt(e.currentTarget.value) : undefined
 											)}
 										>
-											<option value="">-- Select a shelf --</option>
+											<option value="">{t('dashboard.selectShelf')}</option>
 											{#each magicShelves as shelf}
 												<option value={shelf.id}>{shelf.name}</option>
 											{/each}
 										</select>
 									{:else}
 										<p class="text-sm" style="color: var(--text-muted);">
-											No Magic Shelves found. <a href="/shelves" class="underline" style="color: var(--accent);">Create one</a> first.
+											{t('dashboard.noShelves')} <a href="/shelves" class="underline" style="color: var(--accent);">{t('dashboard.createShelf')}</a> {t('dashboard.createShelfAfter')}
 										</p>
 									{/if}
 								{/if}
@@ -299,7 +300,7 @@
 								<div class="flex items-center gap-2 mb-2">
 									<Sparkles class="w-4 h-4" style="color: var(--accent);" />
 									<span class="text-sm font-medium" style="color: var(--text-primary);">
-										Select Magic Shelf
+										{t('dashboard.selectMagicShelf')}
 									</span>
 								</div>
 
@@ -316,14 +317,14 @@
 											e.currentTarget.value ? parseInt(e.currentTarget.value) : undefined
 										)}
 									>
-										<option value="">-- Select a shelf --</option>
+										<option value="">{t('dashboard.selectShelf')}</option>
 										{#each magicShelves as shelf}
 											<option value={shelf.id}>{shelf.name}</option>
 										{/each}
 									</select>
 								{:else}
 									<p class="text-sm" style="color: var(--text-muted);">
-										No Magic Shelves found. <a href="/shelves" class="underline" style="color: var(--accent);">Create one</a> first.
+										{t('dashboard.noShelves')} <a href="/shelves" class="underline" style="color: var(--accent);">{t('dashboard.createShelf')}</a> {t('dashboard.createShelfAfter')}
 									</p>
 								{/if}
 							</div>
@@ -340,7 +341,7 @@
 					style="color: var(--text-muted);"
 					onclick={onClose}
 				>
-					Cancel
+					{t('common.cancel')}
 				</button>
 				<button
 					type="button"
@@ -348,7 +349,7 @@
 					onclick={handleSave}
 					disabled={saving}
 				>
-					{saving ? 'Saving...' : 'Save Changes'}
+					{saving ? t('common.saving') : t('dashboard.saveChanges')}
 				</button>
 			</div>
 		</div>

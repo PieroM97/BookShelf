@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.52.0] - 2027-01-01
+
+### Added
+- **Dashboard in Italian** - the stats, reading goal and challenges, the book sections, the reading chart, the side widgets and the **Dashboard Settings** dialog follow the interface language. So do book and series cards, with the card menu and quick edit, wherever they appear. Month names and release dates are written in the chosen language.
+
+### Changed
+- Counts on the dashboard and on cards use the singular where it belongs ("1 book", not "1 books").
+- Interface text is split into one file per area in `src/lib/i18n/messages/`; `tp()` picks the singular or plural form.
+
 ## [2.51.1] - 2027-01-01
 
 ### Fixed

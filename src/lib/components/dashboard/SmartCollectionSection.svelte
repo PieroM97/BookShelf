@@ -2,6 +2,7 @@
 	import { Sparkles, ArrowRight } from '@lucide/svelte';
 	import BookCard from '#lib/components/book/BookCard.svelte';
 	import type { SmartCollectionData } from '#lib/server/services/dashboardService.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	interface Props {
 		data: SmartCollectionData;
@@ -17,7 +18,7 @@
 		<div class="flex items-center gap-2">
 			<Sparkles class="w-5 h-5" style="color: var(--accent);" />
 			<h2 class="text-xl font-semibold" style="color: var(--text-primary);">
-				{data.shelfName || 'Smart Collection'}
+				{data.shelfName || t('dashboard.smartCollection')}
 			</h2>
 		</div>
 
@@ -27,7 +28,7 @@
 				class="flex items-center gap-1 text-sm font-medium transition-colors hover:opacity-80"
 				style="color: var(--accent);"
 			>
-				View All
+				{t('common.viewAll')}
 				<ArrowRight class="w-4 h-4" />
 			</a>
 		{/if}
@@ -46,7 +47,7 @@
 		>
 			<Sparkles class="w-12 h-12 mb-3" style="color: var(--text-muted);" />
 			<p class="text-center" style="color: var(--text-muted);">
-				No books match this collection's filters.
+				{t('dashboard.noCollectionMatches')}
 			</p>
 		</div>
 	{/if}

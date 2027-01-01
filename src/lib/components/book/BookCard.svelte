@@ -5,7 +5,8 @@
 	import QuickEditOverlay from './QuickEditOverlay.svelte';
 	import BookCardMenu from './BookCardMenu.svelte';
 	import type { BookCardData } from '#lib/types/index.ts';
-	import { isPrerelease, formatReleaseTooltip } from '#lib/utils/date.ts';
+	import { isPrerelease, formatReleaseDate } from '#lib/utils/date.ts';
+	import { t, currentLocale } from '#lib/i18n/index.ts';
 
 	interface Status {
 		id: number;
@@ -228,9 +229,9 @@
 			<div
 				class="absolute top-0 inset-x-0 h-[18px] flex items-center justify-center text-[10px] font-semibold uppercase tracking-wide cursor-default shadow-sm"
 				style="background-color: #ffc107; color: #212529;"
-				title={formatReleaseTooltip(book.releaseDate)}
+				title={t('bookCard.releases', { date: formatReleaseDate(book.releaseDate, currentLocale()) })}
 			>
-				Pre-release
+				{t('bookCard.preRelease')}
 			</div>
 		{/if}
 
@@ -257,8 +258,8 @@
 							type="button"
 							class="hover-action-btn p-2.5 rounded-full bg-white/90 text-gray-800 hover:bg-white hover:scale-110 transition-all shadow-lg"
 							onclick={handleReadClick}
-							title="Read book"
-							aria-label="Read book"
+							title={t('bookCard.readBook')}
+							aria-label={t('bookCard.readBook')}
 						>
 							<BookOpenCheck class="w-5 h-5" />
 						</button>
@@ -272,8 +273,8 @@
 							rel="noopener noreferrer"
 							class="hover-action-btn p-2.5 rounded-full bg-white/90 text-gray-800 hover:bg-white hover:scale-110 transition-all shadow-lg"
 							onclick={(e) => e.stopPropagation()}
-							title="Listen on Audiobookshelf"
-							aria-label="Listen on Audiobookshelf"
+							title={t('bookCard.listenOnAbs')}
+							aria-label={t('bookCard.listenOnAbs')}
 						>
 							<Headphones class="w-5 h-5" />
 						</a>
@@ -284,7 +285,7 @@
 						type="button"
 						class="hover-action-btn p-2.5 rounded-full bg-white/90 text-gray-800 hover:bg-white hover:scale-110 transition-all shadow-lg"
 						onclick={handleInfoClick}
-						title="View details"
+						title={t('bookCard.viewDetails')}
 					>
 						<Info class="w-5 h-5" />
 					</button>
@@ -310,7 +311,7 @@
 				type="button"
 				class="quick-edit-btn absolute {topBadgeClass} right-1 p-1.5 rounded bg-black/70 text-white opacity-0 group-hover:opacity-100 transition-opacity hover:bg-black/90"
 				onclick={handleQuickEditClick}
-				title="Quick edit"
+				title={t('bookCard.quickEdit')}
 			>
 				<Edit3 class="w-3.5 h-3.5" />
 			</button>
@@ -353,8 +354,8 @@
 						class="format-badge flex items-center p-1 rounded-md text-white shadow-md hover:scale-105 active:scale-95 transition-transform"
 						style="background-color: #3b82f6;"
 						onclick={handleReadClick}
-						title="Read eBook"
-						aria-label="Read eBook"
+						title={t('bookCard.readEbook')}
+						aria-label={t('bookCard.readEbook')}
 					>
 						<BookOpen class="w-3.5 h-3.5" />
 					</button>
@@ -367,8 +368,8 @@
 						class="format-badge flex items-center p-1 rounded-md text-white shadow-md hover:scale-105 active:scale-95 transition-transform"
 						style="background-color: #8b5cf6;"
 						onclick={(e) => e.stopPropagation()}
-						title="Listen on Audiobookshelf"
-						aria-label="Listen on Audiobookshelf"
+						title={t('bookCard.listenOnAbs')}
+						aria-label={t('bookCard.listenOnAbs')}
 					>
 						<Headphones class="w-3.5 h-3.5" />
 					</a>
@@ -386,7 +387,7 @@
 				class="status-bar w-full py-1 text-center text-white font-semibold text-[10px] uppercase tracking-wide flex items-center justify-center gap-1 shadow-sm transition-all {onQuickEdit && statuses.length > 0 ? 'hover:brightness-110 cursor-pointer' : 'cursor-default'}"
 				style="background-color: {book.status.color || '#6c757d'}"
 				onclick={handleStatusBarClick}
-				title={onQuickEdit && statuses.length > 0 ? 'Click to change status' : book.status.name}
+				title={onQuickEdit && statuses.length > 0 ? t('bookCard.changeStatus') : book.status.name}
 			>
 				{#if book.status.icon}
 					<DynamicIcon icon={book.status.icon} size={10} />

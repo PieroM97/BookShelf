@@ -7,7 +7,7 @@ import { page } from '$app/state';
 import { invalidateAll } from '$app/navigation';
 import type { MessageKey } from './messages.ts';
 import { DEFAULT_LOCALE, LOCALE_COOKIE, isLocale, type Locale } from './locale.ts';
-import { translate } from './translate.ts';
+import { translate, translatePlural } from './translate.ts';
 
 export { LOCALES, LOCALE_NAMES, type Locale } from './locale.ts';
 export type { MessageKey } from './messages.ts';
@@ -19,6 +19,15 @@ export function currentLocale(): Locale {
 
 export function t(key: MessageKey, params?: Record<string, string | number>): string {
 	return translate(currentLocale(), key, params);
+}
+
+/** Every key 'x' that has both 'x.one' and 'x.other' */
+type PluralBase<K = MessageKey> = K extends `${infer Base}.one` ? (`${Base}.other` extends MessageKey ? Base : never) : never;
+export type PluralKey = PluralBase;
+
+/** tp('common.books', 3) gives '3 books' / '3 libri': 'x.one' when count is 1, else 'x.other' */
+export function tp(key: PluralKey, count: number, params?: Record<string, string | number>): string {
+	return translatePlural(currentLocale(), key, count, params);
 }
 
 /** Remember the language for a year in this browser and reload the page data in it */

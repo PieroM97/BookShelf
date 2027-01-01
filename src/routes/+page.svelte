@@ -35,9 +35,11 @@
 	import type { DashboardConfig, DashboardSection, DashboardSectionId } from '#lib/server/services/userPreferencesService.ts';
 	import type { UpNextInSeries } from '#lib/server/services/dashboardService.ts';
 	import type { SeriesCardData } from '#lib/server/services/seriesService.ts';
+	import type { ChallengeType } from '#lib/server/services/goalsService.ts';
 	import SeriesCard from '#lib/components/series/SeriesCard.svelte';
 	import { isPrerelease, formatReleaseDate } from '#lib/utils/date.ts';
 	import { toasts } from '#lib/stores/toast.ts';
+	import { t, tp, currentLocale } from '#lib/i18n/index.ts';
 
 	let { data } = $props();
 
@@ -88,7 +90,7 @@
 	}
 
 	async function handleQuickEdit(bookId: number, field: string, value: unknown) {
-		const label = field === 'statusId' ? 'status' : field;
+		const label = field === 'statusId' ? t('dashboard.fieldStatus') : field === 'rating' ? t('dashboard.fieldRating') : field;
 		try {
 			const res = await fetch(`/api/books/${bookId}`, {
 				method: 'PUT',
@@ -96,7 +98,7 @@
 				body: JSON.stringify({ [field]: value })
 			});
 			if (res.ok) {
-				toasts.success(`Updated ${label}`);
+				toasts.success(t('dashboard.fieldUpdated', { field: label }));
 				invalidateAll();
 				return;
 			}
@@ -106,9 +108,9 @@
 			} catch {
 				// non-JSON error body
 			}
-			toasts.error(message || `Failed to update ${label} (HTTP ${res.status})`);
+			toasts.error(message || t('dashboard.fieldUpdateFailedHttp', { field: label, status: res.status }));
 		} catch {
-			toasts.error(`Failed to update ${label}`);
+			toasts.error(t('dashboard.fieldUpdateFailed', { field: label }));
 		}
 	}
 
@@ -122,11 +124,25 @@
 
 	async function refreshRandomPick() {
 		await invalidateAll();
-		toasts.success('New random pick!');
+		toasts.success(t('dashboard.newRandomPick'));
 	}
 
 	// Calculate max for bar chart
 	const maxMonthlyCount = $derived(Math.max(...data.monthlyReading.map(m => m.count), 1));
+
+	// Month names in the interface language (the server sends English ones, in calendar order)
+	const monthNames = $derived(Array.from({ length: 12 }, (_, i) => new Intl.DateTimeFormat(currentLocale(), { month: 'long' }).format(new Date(2000, i, 1))));
+	const shortMonthNames = $derived(Array.from({ length: 12 }, (_, i) => new Intl.DateTimeFormat(currentLocale(), { month: 'short' }).format(new Date(2000, i, 1))));
+
+	// Challenge type names in the interface language (the server sends English ones)
+	const challengeNames = $derived<Record<ChallengeType, string>>({
+		books: t('dashboard.challenge.books'),
+		genres: t('dashboard.challenge.genres'),
+		authors: t('dashboard.challenge.authors'),
+		formats: t('dashboard.challenge.formats'),
+		pages: t('dashboard.challenge.pages'),
+		monthly: t('dashboard.challenge.monthly')
+	});
 
 	// Save dashboard config
 	async function saveDashboardConfig(config: DashboardConfig) {
@@ -138,32 +154,32 @@
 			});
 
 			if (res.ok) {
-				toasts.success('Dashboard settings saved');
+				toasts.success(t('dashboard.settingsSaved'));
 				await invalidateAll();
 			} else {
 				const err = await res.json();
-				toasts.error(err.message || 'Failed to save settings');
+				toasts.error(err.message || t('dashboard.settingsSaveFailed'));
 			}
 		} catch (e) {
-			toasts.error('Failed to save settings');
+			toasts.error(t('dashboard.settingsSaveFailed'));
 		}
 	}
 </script>
 
 <svelte:head>
-	<title>Dashboard | BookShelf</title>
+	<title>{t('dashboard.title')} | BookShelf</title>
 </svelte:head>
 
 <div class="container mx-auto px-4 py-6">
 	<!-- Header -->
 	<div class="flex items-center justify-between mb-6">
-		<h1 class="text-2xl font-bold" style="color: var(--text-primary);">Dashboard</h1>
+		<h1 class="text-2xl font-bold" style="color: var(--text-primary);">{t('dashboard.title')}</h1>
 		<button
 			type="button"
 			class="p-2 rounded-lg transition-colors hover:bg-[var(--bg-tertiary)]"
 			style="color: var(--text-muted);"
 			onclick={() => showSettingsModal = true}
-			title="Customize dashboard"
+			title={t('dashboard.customize')}
 		>
 			<Settings class="w-5 h-5" />
 		</button>
@@ -177,7 +193,7 @@
 			</div>
 			<div class="stat-content-lg">
 				<p class="stat-value-lg">{data.stats.totalBooks}</p>
-				<p class="stat-label-lg">Total Books</p>
+				<p class="stat-label-lg">{t('dashboard.totalBooks')}</p>
 			</div>
 		</div>
 
@@ -187,7 +203,7 @@
 			</div>
 			<div class="stat-content-lg">
 				<p class="stat-value-lg">{data.stats.readThisYear}</p>
-				<p class="stat-label-lg">Read This Year</p>
+				<p class="stat-label-lg">{t('dashboard.readThisYear')}</p>
 			</div>
 		</div>
 
@@ -197,7 +213,7 @@
 			</div>
 			<div class="stat-content-lg">
 				<p class="stat-value-lg">{data.stats.currentlyReading}</p>
-				<p class="stat-label-lg">Currently Reading</p>
+				<p class="stat-label-lg">{t('dashboard.currentlyReading')}</p>
 			</div>
 		</div>
 
@@ -207,7 +223,7 @@
 			</div>
 			<div class="stat-content-lg">
 				<p class="stat-value-lg">{data.stats.toBeRead}</p>
-				<p class="stat-label-lg">To Be Read</p>
+				<p class="stat-label-lg">{t('dashboard.toBeRead')}</p>
 			</div>
 		</div>
 	</div>
@@ -217,44 +233,44 @@
 		<div class="stat-card-sm">
 			<Users class="w-4 h-4" style="color: #ec4899;" />
 			<span class="stat-value-sm">{data.stats.totalAuthors}</span>
-			<span class="stat-label-sm">Authors</span>
+			<span class="stat-label-sm">{t('dashboard.authors')}</span>
 		</div>
 
 		<div class="stat-card-sm">
 			<Library class="w-4 h-4" style="color: #0ea5e9;" />
 			<span class="stat-value-sm">{data.stats.totalSeries}</span>
-			<span class="stat-label-sm">Series</span>
+			<span class="stat-label-sm">{t('dashboard.series')}</span>
 		</div>
 
 		<div class="stat-card-sm">
 			<Star class="w-4 h-4" style="color: #eab308;" />
 			<span class="stat-value-sm">{data.stats.avgRating?.toFixed(1) || '-'}</span>
-			<span class="stat-label-sm">Avg Rating</span>
+			<span class="stat-label-sm">{t('dashboard.avgRating')}</span>
 		</div>
 
 		<div class="stat-card-sm">
 			<BarChart3 class="w-4 h-4" style="color: #6366f1;" />
 			<span class="stat-value-sm">{(data.stats.pagesThisYear / 1000).toFixed(1)}k</span>
-			<span class="stat-label-sm">Pages Read</span>
+			<span class="stat-label-sm">{t('dashboard.pagesRead')}</span>
 		</div>
 
 		<div class="stat-card-sm">
 			<FileText class="w-4 h-4" style="color: #14b8a6;" />
 			<span class="stat-value-sm">{data.stats.avgPagesPerBook}</span>
-			<span class="stat-label-sm">Avg Pages</span>
+			<span class="stat-label-sm">{t('dashboard.avgPages')}</span>
 		</div>
 
 		<div class="stat-card-sm">
 			<Mic2 class="w-4 h-4" style="color: #8b5cf6;" />
 			<span class="stat-value-sm">{data.stats.totalNarrators}</span>
-			<span class="stat-label-sm">Narrators</span>
+			<span class="stat-label-sm">{t('dashboard.narrators')}</span>
 		</div>
 
 		{#if data.stats.dnfCount > 0}
 		<div class="stat-card-sm">
 			<BookX class="w-4 h-4" style="color: #ef4444;" />
 			<span class="stat-value-sm">{data.stats.dnfRate}%</span>
-			<span class="stat-label-sm">DNF Rate</span>
+			<span class="stat-label-sm">{t('dashboard.dnfRate')}</span>
 		</div>
 		{/if}
 	</div>
@@ -269,10 +285,10 @@
 					<div class="flex items-center justify-between mb-3">
 						<h2 class="text-lg font-semibold flex items-center gap-2" style="color: var(--text-primary);">
 							<Target class="w-5 h-5" style="color: var(--accent);" />
-							{data.goalData.year} Reading Goal
+							{t('dashboard.readingGoalYear', { year: data.goalData.year })}
 						</h2>
 						<a href="/stats/goals" class="text-sm flex items-center gap-1 hover:underline" style="color: var(--accent);">
-							View all
+							{t('common.viewAll')}
 							<ChevronRight class="w-4 h-4" />
 						</a>
 					</div>
@@ -285,10 +301,10 @@
 						{#if data.goalData.progress >= 100}
 							<div class="flex items-center gap-1">
 								<Trophy class="w-5 h-5 text-yellow-500" />
-								<span class="text-sm font-medium text-yellow-600">Goal achieved!</span>
+								<span class="text-sm font-medium text-yellow-600">{t('dashboard.goalAchieved')}</span>
 							</div>
 						{:else}
-							<span class="text-sm" style="color: var(--text-muted);">{data.goalData.remaining} to go</span>
+							<span class="text-sm" style="color: var(--text-muted);">{tp('dashboard.toGo', data.goalData.remaining)}</span>
 						{/if}
 					</div>
 
@@ -300,17 +316,17 @@
 							></div>
 						</div>
 						<div class="flex justify-between text-xs mt-1" style="color: var(--text-muted);">
-							<span>{data.goalData.progress}% complete</span>
+							<span>{t('dashboard.percentComplete', { percent: data.goalData.progress })}</span>
 							<div class="flex items-center gap-1">
 								{#if data.goalData.paceStatus === 'ahead'}
 									<ArrowUp class="w-3 h-3" style="color: #22c55e;" />
-									<span style="color: #22c55e;">{data.goalData.paceDiff} ahead</span>
+									<span style="color: #22c55e;">{t('dashboard.ahead', { count: data.goalData.paceDiff })}</span>
 								{:else if data.goalData.paceStatus === 'behind'}
 									<ArrowDown class="w-3 h-3" style="color: #ef4444;" />
-									<span style="color: #ef4444;">{data.goalData.paceDiff} behind</span>
+									<span style="color: #ef4444;">{t('dashboard.behind', { count: data.goalData.paceDiff })}</span>
 								{:else}
 									<Minus class="w-3 h-3" style="color: #eab308;" />
-									<span style="color: #eab308;">On track</span>
+									<span style="color: #eab308;">{t('dashboard.onTrack')}</span>
 								{/if}
 							</div>
 						</div>
@@ -319,13 +335,13 @@
 					<!-- Challenge Summary -->
 					{#if data.goalData.challenges && data.goalData.challenges.length > 1}
 						<div class="pt-3 border-t" style="border-color: var(--border-color);">
-							<p class="text-xs font-medium mb-2" style="color: var(--text-muted);">Active Challenges</p>
+							<p class="text-xs font-medium mb-2" style="color: var(--text-muted);">{t('dashboard.activeChallenges')}</p>
 							<div class="grid grid-cols-2 md:grid-cols-3 gap-2">
 								{#each data.goalData.challenges.filter(c => c.type !== 'books').slice(0, 3) as challenge}
 									<div class="flex items-center gap-2 p-2 rounded" style="background-color: var(--bg-tertiary);">
 										<div class="flex-1 min-w-0">
 											<div class="flex items-center justify-between text-xs mb-0.5">
-												<span class="truncate" style="color: var(--text-primary);">{challenge.typeInfo.name}</span>
+												<span class="truncate" style="color: var(--text-primary);">{challengeNames[challenge.type] ?? challenge.typeInfo.name}</span>
 												<span style="color: {challenge.isComplete ? '#22c55e' : 'var(--text-muted)'};">
 													{challenge.current}/{challenge.target}
 												</span>
@@ -362,10 +378,10 @@
 								<div class="flex items-center justify-between mb-3">
 									<h2 class="text-lg font-semibold flex items-center gap-2" style="color: var(--text-primary);">
 										<BookMarked class="w-5 h-5" style="color: var(--accent);" />
-										Currently Reading
+										{t('dashboard.currentlyReading')}
 									</h2>
 									<a href="/books?status=CURRENT" class="text-sm flex items-center gap-1 hover:underline" style="color: var(--accent);">
-										View all
+										{t('common.viewAll')}
 										<ChevronRight class="w-4 h-4" />
 									</a>
 								</div>
@@ -393,14 +409,14 @@
 									<div class="flex items-center justify-between mb-3">
 										<h2 class="text-lg font-semibold flex items-center gap-2" style="color: var(--text-primary);">
 											<Hash class="w-5 h-5" style="color: var(--accent);" />
-											Up Next in Series
+											{t('dashboard.upNextInSeries')}
 										</h2>
 										<div class="flex items-center gap-3">
 											<a href="/series/next-up" class="text-sm flex items-center gap-1 hover:underline" style="color: var(--accent);">
-												Next on Audible
+												{t('dashboard.nextOnAudible')}
 											</a>
 											<a href="/series" class="text-sm flex items-center gap-1 hover:underline" style="color: var(--accent);">
-												All series
+												{t('dashboard.allSeries')}
 												<ChevronRight class="w-4 h-4" />
 											</a>
 										</div>
@@ -430,7 +446,7 @@
 										</h2>
 										{#if data.companionSmartCollectionData.shelfId}
 											<a href="/shelves/{data.companionSmartCollectionData.shelfId}" class="text-sm flex items-center gap-1 hover:underline" style="color: var(--accent);">
-												View all
+												{t('common.viewAll')}
 												<ChevronRight class="w-4 h-4" />
 											</a>
 										{/if}
@@ -469,14 +485,14 @@
 					<div class="flex items-center justify-between mb-3">
 						<h2 class="text-lg font-semibold flex items-center gap-2" style="color: var(--text-primary);">
 							<Hash class="w-5 h-5" style="color: var(--accent);" />
-							Up Next in Series
+							{t('dashboard.upNextInSeries')}
 						</h2>
 						<div class="flex items-center gap-3">
 							<a href="/series/next-up" class="text-sm flex items-center gap-1 hover:underline" style="color: var(--accent);">
-								Next on Audible
+								{t('dashboard.nextOnAudible')}
 							</a>
 							<a href="/series" class="text-sm flex items-center gap-1 hover:underline" style="color: var(--accent);">
-								All series
+								{t('dashboard.allSeries')}
 								<ChevronRight class="w-4 h-4" />
 							</a>
 						</div>
@@ -486,7 +502,7 @@
 							<SeriesCard
 								series={upNextSeriesCard(item)}
 								nextUpTitle={item.book.title}
-								nextUpNote={isPrerelease(item.book.releaseDate) ? formatReleaseDate(item.book.releaseDate) : ''}
+								nextUpNote={isPrerelease(item.book.releaseDate) ? formatReleaseDate(item.book.releaseDate, currentLocale()) : ''}
 								onclick={() => goto(`/series/${item.seriesId}`)}
 							/>
 						{/each}
@@ -501,10 +517,10 @@
 					<div class="flex items-center justify-between mb-3">
 						<h2 class="text-lg font-semibold flex items-center gap-2" style="color: var(--text-primary);">
 							<Clock class="w-5 h-5" style="color: var(--accent);" />
-							Recently Added
+							{t('dashboard.recentlyAdded')}
 						</h2>
 						<a href="/books?sort=createdAt&order=desc" class="text-sm flex items-center gap-1 hover:underline" style="color: var(--accent);">
-							View all
+							{t('common.viewAll')}
 							<ChevronRight class="w-4 h-4" />
 						</a>
 					</div>
@@ -530,10 +546,10 @@
 					<div class="flex items-center justify-between mb-3">
 						<h2 class="text-lg font-semibold flex items-center gap-2" style="color: var(--text-primary);">
 							<CheckCircle2 class="w-5 h-5" style="color: var(--accent);" />
-							Recently Completed
+							{t('dashboard.recentlyCompleted')}
 						</h2>
 						<a href="/books?status=READ&sort=completedDate&order=desc" class="text-sm flex items-center gap-1 hover:underline" style="color: var(--accent);">
-							View all
+							{t('common.viewAll')}
 							<ChevronRight class="w-4 h-4" />
 						</a>
 					</div>
@@ -561,7 +577,7 @@
 			<section class="card p-4">
 				<h3 class="text-sm font-semibold mb-3 flex items-center gap-2" style="color: var(--text-primary);">
 					<BarChart3 class="w-4 h-4" style="color: var(--accent);" />
-					Books Read This Year
+					{t('dashboard.booksReadThisYear')}
 				</h3>
 				<div class="flex items-end gap-1" style="height: 96px;">
 					{#each data.monthlyReading as month, i}
@@ -571,7 +587,7 @@
 							<div
 								class="w-full rounded-t transition-all hover:opacity-80"
 								style="height: {Math.max(height, 4)}%; min-height: 4px; background-color: {isCurrentMonth ? 'var(--accent)' : 'var(--border-color)'};"
-								title="{month.month}: {month.count} books"
+								title={tp('dashboard.monthBooks', month.count, { month: monthNames[i] ?? month.month })}
 							></div>
 						</div>
 					{/each}
@@ -579,13 +595,13 @@
 				<div class="flex gap-1 mt-1">
 					{#each data.monthlyReading as month, i}
 						<div class="flex-1 text-center">
-							<span class="text-[10px]" style="color: var(--text-muted);">{month.shortMonth}</span>
+							<span class="text-[10px]" style="color: var(--text-muted);">{shortMonthNames[i] ?? month.shortMonth}</span>
 						</div>
 					{/each}
 				</div>
 				<div class="text-center mt-2">
 					<span class="text-xs" style="color: var(--text-muted);">
-						Total: {data.monthlyReading.reduce((sum, m) => sum + m.count, 0)} books
+						{tp('dashboard.totalCount', data.monthlyReading.reduce((sum, m) => sum + m.count, 0))}
 					</span>
 				</div>
 			</section>
@@ -595,7 +611,7 @@
 				<section class="card p-4">
 					<h3 class="text-sm font-semibold mb-3 flex items-center gap-2" style="color: var(--text-primary);">
 						<PieChart class="w-4 h-4" style="color: var(--accent);" />
-						Format Breakdown
+						{t('dashboard.formatBreakdown')}
 					</h3>
 					<div class="space-y-2">
 						{#each data.formatBreakdown as format}
@@ -631,7 +647,7 @@
 				<section class="card p-4">
 					<h3 class="text-sm font-semibold mb-3 flex items-center gap-2" style="color: var(--text-primary);">
 						<Layers class="w-4 h-4" style="color: var(--accent);" />
-						Top Genres
+						{t('dashboard.topGenres')}
 					</h3>
 					<div class="flex flex-wrap gap-1.5">
 						{#each data.genreDistribution as genre}
@@ -652,7 +668,7 @@
 				<section class="card p-4">
 					<h3 class="text-sm font-semibold mb-3 flex items-center gap-2" style="color: var(--text-primary);">
 						<Users class="w-4 h-4" style="color: var(--accent);" />
-						Top Authors
+						{t('dashboard.topAuthors')}
 					</h3>
 					<div class="space-y-2">
 						{#each data.topAuthors as author}
@@ -671,7 +687,7 @@
 								<div class="flex-1 min-w-0">
 									<p class="text-sm truncate" style="color: var(--text-primary);">{author.name}</p>
 									<p class="text-xs" style="color: var(--text-muted);">
-										{author.bookCount} books · {author.readCount} read
+										{tp('dashboard.authorBooks', author.bookCount, { read: author.readCount })}
 									</p>
 								</div>
 							</a>
@@ -685,7 +701,7 @@
 				<section class="card p-4">
 					<h3 class="text-sm font-semibold mb-3 flex items-center gap-2" style="color: var(--text-primary);">
 						<Mic2 class="w-4 h-4" style="color: var(--accent);" />
-						Top Narrators
+						{t('dashboard.topNarrators')}
 					</h3>
 					<div class="space-y-2">
 						{#each data.topNarrators as narrator}
@@ -704,7 +720,7 @@
 								<div class="flex-1 min-w-0">
 									<p class="text-sm truncate" style="color: var(--text-primary);">{narrator.name}</p>
 									<p class="text-xs" style="color: var(--text-muted);">
-										{narrator.audiobookCount} audiobooks · {narrator.listenedCount} listened
+										{tp('dashboard.narratorAudiobooks', narrator.audiobookCount, { listened: narrator.listenedCount })}
 									</p>
 								</div>
 							</a>
@@ -718,7 +734,7 @@
 				<section class="card p-4">
 					<h3 class="text-sm font-semibold mb-3 flex items-center gap-2" style="color: var(--text-primary);">
 						<Trophy class="w-4 h-4" style="color: #eab308;" />
-						Highest Rated
+						{t('dashboard.highestRated')}
 					</h3>
 					<a
 						href="/books/{data.highestRatedBook.id}"
@@ -757,7 +773,7 @@
 					<div class="flex items-center justify-between mb-3">
 						<h3 class="text-sm font-semibold flex items-center gap-2" style="color: var(--text-primary);">
 							<Shuffle class="w-4 h-4" style="color: var(--accent);" />
-							Random TBR Pick
+							{t('dashboard.randomTbrPick')}
 						</h3>
 						<button
 							type="button"
@@ -765,7 +781,7 @@
 							style="background-color: var(--bg-tertiary); color: var(--text-secondary);"
 							onclick={refreshRandomPick}
 						>
-							Shuffle
+							{t('dashboard.shuffle')}
 						</button>
 					</div>
 					<a

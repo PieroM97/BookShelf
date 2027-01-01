@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Star, Check } from '@lucide/svelte';
 	import DynamicIcon from '#lib/components/ui/DynamicIcon.svelte';
+	import { t, tp } from '#lib/i18n/index.ts';
 
 	interface Status {
 		id: number;
@@ -66,7 +67,7 @@
 	onclick={handleOverlayClick}
 	onkeydown={handleKeydown}
 	role="dialog"
-	aria-label="Quick edit book"
+	aria-label={t('quickEdit.dialogLabel')}
 	tabindex="-1"
 >
 	<!-- Star Rating -->
@@ -79,7 +80,7 @@
 				onclick={() => handleRating(star)}
 				onmouseenter={() => hoverRating = star}
 				onmouseleave={() => hoverRating = null}
-				title="Rate {star} star{star > 1 ? 's' : ''}"
+				title={tp('quickEdit.rateStars', star)}
 			>
 				<Star
 					class="w-5 h-5 transition-colors {(hoverRating !== null ? star <= hoverRating : star <= (currentRating || 0)) ? 'fill-yellow-400 text-yellow-400' : 'text-gray-400'}"
@@ -114,5 +115,5 @@
 	</div>
 
 	<!-- Close hint -->
-	<p class="text-gray-400 text-[9px] mt-2">Click outside to close</p>
+	<p class="text-gray-400 text-[9px] mt-2">{t('quickEdit.clickOutside')}</p>
 </div>
