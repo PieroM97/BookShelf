@@ -20,7 +20,7 @@
 		SquareCheck,
 		Headphones,
 		RefreshCw
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 	import EntityShareActions from '#lib/components/bulk/EntityShareActions.svelte';
 	import DynamicIcon from '#lib/components/ui/DynamicIcon.svelte';
 	import BookCard from '#lib/components/book/BookCard.svelte';

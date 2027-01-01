@@ -15,7 +15,7 @@
 		Headphones,
 		BookOpen,
 		X
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 	import EntityShareActions from '#lib/components/bulk/EntityShareActions.svelte';
 	import DynamicIcon from '#lib/components/ui/DynamicIcon.svelte';
 	import { toasts } from '#lib/stores/toast.ts';

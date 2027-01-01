@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import Modal from '#lib/components/ui/Modal.svelte';
 	import { guardedClose, trackDirty } from '#lib/utils/unsavedChanges.ts';
-	import { Folder, BookOpen, Star, Edit2, Trash2, AlertCircle } from 'lucide-svelte';
+	import { Folder, BookOpen, Star, Edit2, Trash2, AlertCircle } from '@lucide/svelte';
 	import type { Genre } from '#lib/server/db/schema.ts';
 
 	// Genre colors (same as tags)

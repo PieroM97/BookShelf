@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { X, Plus, Check, Search } from 'lucide-svelte';
+	import { X, Plus, Check, Search } from '@lucide/svelte';
 	import DynamicIcon from '#lib/components/ui/DynamicIcon.svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 

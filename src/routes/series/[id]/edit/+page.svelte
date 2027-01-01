@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { tick } from 'svelte';
-	import { ArrowLeft, Loader2, Library, Hash, BookOpen, Tag } from 'lucide-svelte';
+	import { ArrowLeft, Loader2, Library, Hash, BookOpen, Tag } from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import DynamicIcon from '#lib/components/ui/DynamicIcon.svelte';
 

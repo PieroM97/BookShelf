@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
-	import { Terminal, AlertCircle, AlertTriangle, Info, Bug, Wifi, Trash2, RefreshCw, Filter, Pause, Play } from 'lucide-svelte';
+	import { Terminal, AlertCircle, AlertTriangle, Info, Bug, Wifi, Trash2, RefreshCw, Filter, Pause, Play } from '@lucide/svelte';
 
 	interface LogEntry {
 		id: string;

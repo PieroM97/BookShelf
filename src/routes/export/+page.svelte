@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Download, FileJson, FileSpreadsheet, BookOpen, Check } from 'lucide-svelte';
+	import { Download, FileJson, FileSpreadsheet, BookOpen, Check } from '@lucide/svelte';
 
 	// Export options
 	let format = $state<'csv' | 'json'>('csv');

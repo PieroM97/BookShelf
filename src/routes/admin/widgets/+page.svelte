@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { Copy, Check, RefreshCw, Eye, EyeOff, Loader2, LayoutGrid } from 'lucide-svelte';
+	import { Copy, Check, RefreshCw, Eye, EyeOff, Loader2, LayoutGrid } from '@lucide/svelte';
 
 	let { data } = $props();
 

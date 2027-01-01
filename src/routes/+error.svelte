@@ -17,7 +17,7 @@
 		Library,
 		BarChart2,
 		Bug
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 
 	// Get error info from page store
 	let status = $derived(page.status);

@@ -13,7 +13,7 @@
 		Star,
 		Grid,
 		List
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 	import BookCard from '#lib/components/book/BookCard.svelte';
 	import BookGrid from '#lib/components/book/BookGrid.svelte';
 

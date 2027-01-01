@@ -1,7 +1,7 @@
 /**
  * Icons that can be stored by name (formats, genres, tags, statuses, media sources, goals).
  *
- * Only the icons listed here end up in the bundle: importing the whole of lucide-svelte to look
+ * Only the icons listed here end up in the bundle: importing the whole of @lucide/svelte to look
  * names up at run time pulled in all ~1,500 icons. Add a name here when a picker offers it.
  *
  * Older data stores Font Awesome classes ("fas fa-book-reader"); those resolve through
@@ -137,7 +137,7 @@ import {
 	Wine,
 	Zap,
 	ZoomIn
-} from 'lucide-svelte';
+} from '@lucide/svelte';
 
 export type IconComponent = typeof BookOpen;
 

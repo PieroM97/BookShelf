@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import { browser } from '$app/env';
 	import { untrack } from 'svelte';
-	import { BookOpen, Plus, Search, ChevronLeft, ChevronRight, SlidersHorizontal, SquareCheck } from 'lucide-svelte';
+	import { BookOpen, Plus, Search, ChevronLeft, ChevronRight, SlidersHorizontal, SquareCheck } from '@lucide/svelte';
 	import BookCard from '#lib/components/book/BookCard.svelte';
 	import BookGrid from '#lib/components/book/BookGrid.svelte';
 	import BookRow from '#lib/components/book/BookRow.svelte';

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { BookOpen, Star, Edit3, Info, BookOpenCheck, MoreVertical, Headphones } from 'lucide-svelte';
+	import { BookOpen, Star, Edit3, Info, BookOpenCheck, MoreVertical, Headphones } from '@lucide/svelte';
 	import DynamicIcon from '#lib/components/ui/DynamicIcon.svelte';
 	import LucideIcon from '#lib/components/ui/LucideIcon.svelte';
 	import QuickEditOverlay from './QuickEditOverlay.svelte';

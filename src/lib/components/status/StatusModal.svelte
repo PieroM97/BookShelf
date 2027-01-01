@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import Modal from '#lib/components/ui/Modal.svelte';
 	import { guardedClose, trackDirty } from '#lib/utils/unsavedChanges.ts';
-	import { BookOpen, Edit2, AlertTriangle, Lock } from 'lucide-svelte';
+	import { BookOpen, Edit2, AlertTriangle, Lock } from '@lucide/svelte';
 
 	let {
 		status,

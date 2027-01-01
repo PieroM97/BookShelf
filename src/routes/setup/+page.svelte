@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { CheckCircle, AlertCircle, Database, User, Settings, ArrowRight, Loader2 } from 'lucide-svelte';
+	import { CheckCircle, AlertCircle, Database, User, Settings, ArrowRight, Loader2 } from '@lucide/svelte';
 
 	let { data } = $props();
 

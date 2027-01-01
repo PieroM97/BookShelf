@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import Modal from '#lib/components/ui/Modal.svelte';
 	import { guardedClose, trackDirty } from '#lib/utils/unsavedChanges.ts';
-	import { Mic, BookOpen, Star, Edit2, Trash2, AlertCircle, ExternalLink } from 'lucide-svelte';
+	import { Mic, BookOpen, Star, Edit2, Trash2, AlertCircle, ExternalLink } from '@lucide/svelte';
 	import { externalLink } from '#lib/utils/externalLink.ts';
 
 	let {

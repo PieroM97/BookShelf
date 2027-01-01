@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
-	import { KeyRound, AlertTriangle, Eye, EyeOff, Copy, RefreshCw, Loader2 } from 'lucide-svelte';
+	import { KeyRound, AlertTriangle, Eye, EyeOff, Copy, RefreshCw, Loader2 } from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import ConfirmDialog from './ConfirmDialog.svelte';
 

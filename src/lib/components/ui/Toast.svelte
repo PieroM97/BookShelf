@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { X, CheckCircle, AlertCircle, AlertTriangle, Info } from 'lucide-svelte';
+	import { X, CheckCircle, AlertCircle, AlertTriangle, Info } from '@lucide/svelte';
 	import type { Toast } from '#lib/stores/toast.ts';
 	import { toasts } from '#lib/stores/toast.ts';
 

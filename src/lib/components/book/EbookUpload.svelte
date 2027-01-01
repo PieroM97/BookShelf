@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Upload, Book, User, FileText, Check, Loader2, AlertCircle, X } from 'lucide-svelte';
+	import { Upload, Book, User, FileText, Check, Loader2, AlertCircle, X } from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import { confirmDiscard, trackDirty } from '#lib/utils/unsavedChanges.ts';
 

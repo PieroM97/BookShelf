@@ -15,7 +15,7 @@
 		ChevronRight,
 		FileText,
 		Calendar
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 	import type { PageData } from './$types';
 	import { formatDate } from '#lib/utils/date.ts';
 

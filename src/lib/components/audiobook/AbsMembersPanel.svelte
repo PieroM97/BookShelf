@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Loader2, KeyRound, Unlink, RefreshCw } from 'lucide-svelte';
+	import { Loader2, KeyRound, Unlink, RefreshCw } from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 
 	interface Connection {

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Star, Check } from 'lucide-svelte';
+	import { Star, Check } from '@lucide/svelte';
 	import DynamicIcon from '#lib/components/ui/DynamicIcon.svelte';
 
 	interface Status {

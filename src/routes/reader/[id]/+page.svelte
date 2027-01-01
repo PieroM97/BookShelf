@@ -11,7 +11,7 @@
 		ChevronRight,
 		X,
 		Loader2
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 	import PdfReader from '#lib/components/reader/PdfReader.svelte';
 	import CbzReader from '#lib/components/reader/CbzReader.svelte';
 

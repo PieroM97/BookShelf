@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ExternalLink, Link2, Plus, EyeOff, RotateCcw, Loader2 } from 'lucide-svelte';
+	import { ExternalLink, Link2, Plus, EyeOff, RotateCcw, Loader2 } from '@lucide/svelte';
 
 	interface Candidate {
 		bookId: number;

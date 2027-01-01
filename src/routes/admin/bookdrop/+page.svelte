@@ -15,7 +15,7 @@
 		Download,
 		Edit,
 		Eye
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 
 	let { data } = $props();
 

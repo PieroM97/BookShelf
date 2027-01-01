@@ -9,7 +9,7 @@
 	import ViewToggle from '#lib/components/ui/ViewToggle.svelte';
 	import PageSizeSelect from '#lib/components/ui/PageSizeSelect.svelte';
 	import SeriesModal from '#lib/components/series/SeriesModal.svelte';
-	import { Search, Plus, ChevronLeft, ChevronRight, Headphones } from 'lucide-svelte';
+	import { Search, Plus, ChevronLeft, ChevronRight, Headphones } from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import type { Series } from '#lib/server/db/schema.ts';
 	import { BROWSE_SURFACES, applySort, nextSort, saveBrowsePrefs, type BrowseView, type SortOrder } from '#lib/utils/browse.ts';

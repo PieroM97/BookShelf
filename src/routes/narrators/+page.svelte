@@ -2,7 +2,7 @@
 	import { goto, invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { untrack } from 'svelte';
-	import { Search, Plus, Mic, ChevronLeft, ChevronRight, X } from 'lucide-svelte';
+	import { Search, Plus, Mic, ChevronLeft, ChevronRight, X } from '@lucide/svelte';
 	import NarratorCard from '#lib/components/narrator/NarratorCard.svelte';
 	import NarratorRow from '#lib/components/narrator/NarratorRow.svelte';
 	import NarratorModal from '#lib/components/narrator/NarratorModal.svelte';

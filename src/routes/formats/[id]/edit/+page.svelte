@@ -11,7 +11,7 @@
 		Trash2,
 		AlertCircle,
 		ArrowRight
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import DynamicIcon from '#lib/components/ui/DynamicIcon.svelte';
 	import IconPicker from '#lib/components/ui/IconPicker.svelte';

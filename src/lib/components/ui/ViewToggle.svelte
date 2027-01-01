@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Grid, List, Library, AlignEndHorizontal } from 'lucide-svelte';
+	import { Grid, List, Library, AlignEndHorizontal } from '@lucide/svelte';
 	import type { BrowseView } from '#lib/utils/browse.ts';
 
 	let {

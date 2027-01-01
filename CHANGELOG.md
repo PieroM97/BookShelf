@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.50.3] - 2027-01-01
+
+### Changed
+- Icons now come from `@lucide/svelte` 1.x, the maintained package for Svelte 5 (the old `lucide-svelte` is deprecated). A few icon drawings are updated upstream. Lucide no longer ships brand logos, so the sidebar's GitHub link shows a generic code icon.
+
 ## [2.50.2] - 2027-01-01
 
 ### Fixed

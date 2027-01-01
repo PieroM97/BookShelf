@@ -4,7 +4,7 @@
 	 * Can be used standalone as a modal or inline as a dropdown
 	 */
 	import LucideIcon from './LucideIcon.svelte';
-	import { X } from 'lucide-svelte';
+	import { X } from '@lucide/svelte';
 	import { pushLayer } from '#lib/utils/layers.ts';
 
 	// Common Lucide icons for selection

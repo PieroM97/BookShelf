@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { X } from 'lucide-svelte';
+	import { X } from '@lucide/svelte';
 	import { fade, scale } from 'svelte/transition';
 	import type { Snippet } from 'svelte';
 	import { pushLayer } from '#lib/utils/layers.ts';

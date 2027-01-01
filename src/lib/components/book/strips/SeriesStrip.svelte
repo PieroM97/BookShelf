@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Plus, Loader2 } from 'lucide-svelte';
+	import { Plus, Loader2 } from '@lucide/svelte';
 	import { invalidateAll } from '$app/navigation';
 	import type { SeriesStrip } from '#lib/types/index.ts';
 	import { toasts } from '#lib/stores/toast.ts';

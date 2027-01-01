@@ -5,7 +5,7 @@
 	import {
 		BookOpen, Star, Calendar, Edit2, Trash2, BookMarked, User, Library, Tag, X,
 		Info, AlignLeft, Fingerprint, Image, CalendarDays, Tablet, Download, Search, Loader2, Database, Plus, Headphones, ExternalLink
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 	import type { BookWithRelations } from '#lib/server/services/bookService.ts';
 	import { toasts } from '#lib/stores/toast.ts';
 	import { toInputDate, toReleaseInput, isReleaseDate, isPrerelease, formatReleaseTooltip } from '#lib/utils/date.ts';

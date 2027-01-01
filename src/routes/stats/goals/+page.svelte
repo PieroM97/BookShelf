@@ -21,7 +21,7 @@
 		FileText,
 		CalendarCheck,
 		Book
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 	import { enhance } from '$app/forms';
 	import type { ChallengeProgress } from '#lib/server/services/goalsService.ts';
 	import IconPicker from '#lib/components/ui/IconPicker.svelte';

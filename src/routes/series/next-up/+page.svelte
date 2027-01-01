@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ArrowLeft, Headphones } from 'lucide-svelte';
+	import { ArrowLeft, Headphones } from '@lucide/svelte';
 	import AudibleSuggestionRow from '#lib/components/series/AudibleSuggestionRow.svelte';
 
 	let { data } = $props();

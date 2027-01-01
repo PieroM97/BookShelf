@@ -39,8 +39,8 @@
 		LayoutDashboard,
 		ShoppingBag,
 		Merge,
-		Github
-	} from 'lucide-svelte';
+		Code
+	} from '@lucide/svelte';
 	import DynamicIcon from '#lib/components/ui/DynamicIcon.svelte';
 	import { APP_CONFIG } from '#lib/config/app.ts';
 	import { sidebarCollapsed } from '#lib/stores/sidebar.ts';
@@ -423,7 +423,8 @@
 						style="color: var(--text-muted);"
 						title="View on GitHub"
 					>
-						<Github class="w-3.5 h-3.5" />
+						<!-- Lucide no longer ships brand logos: a generic code icon stands for the repository -->
+						<Code class="w-3.5 h-3.5" />
 					</a>
 				</div>
 				<p class="text-[10px] text-center" style="color: var(--text-muted);">
@@ -438,7 +439,7 @@
 					style="color: var(--text-muted);"
 					title="View on GitHub"
 				>
-					<Github class="w-4 h-4" />
+					<Code class="w-4 h-4" />
 				</a>
 			{/if}
 		</div>

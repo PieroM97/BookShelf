@@ -28,7 +28,7 @@
 		FileText,
 		ExternalLink,
 		Headphones
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 	import { APP_CONFIG } from '#lib/config/app.ts';
 	import GlobalSearch from '#lib/components/search/GlobalSearch.svelte';
 	import { theme } from '#lib/stores/theme.ts';

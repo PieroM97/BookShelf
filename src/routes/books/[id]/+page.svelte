@@ -28,7 +28,7 @@
 		AlertTriangle,
 		ExternalLink as LinkIcon,
 		Play
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import { formatDate } from '#lib/utils/date.ts';
 	import { applyMetadataResult, metadataApplyToast, parseSeriesNumber, type MetadataResult } from '#lib/utils/bookMetadataApply.ts';
@@ -43,7 +43,7 @@
 	import SeriesNotesDigest from '#lib/components/series/SeriesNotesDigest.svelte';
 	import SeriesStrip from '#lib/components/book/strips/SeriesStrip.svelte';
 	import BookStrip from '#lib/components/book/strips/BookStrip.svelte';
-	import { RefreshCw } from 'lucide-svelte';
+	import { RefreshCw } from '@lucide/svelte';
 
 	import { browser } from '$app/env';
 

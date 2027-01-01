@@ -13,7 +13,7 @@
 		ChevronRight,
 		Camera,
 		Trash2
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import UserAvatar from '#lib/components/ui/UserAvatar.svelte';
 	import { uploadAvatarFile } from '#lib/utils/avatarImage.ts';

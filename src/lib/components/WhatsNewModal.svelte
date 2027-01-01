@@ -16,7 +16,7 @@
 		Trash2,
 		Star,
 		ChevronRight
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 	import type { ChangelogVersion } from '#lib/server/services/changelogService.ts';
 	import { formatDate } from '#lib/utils/date.ts';
 	import { pushLayer } from '#lib/utils/layers.ts';

@@ -6,7 +6,7 @@
 		Library, User, Search, Info, AlignLeft, Image, Fingerprint,
 		Music, Check, AlertCircle, Star, Tag, Database,
 		Calendar, Globe, AlertTriangle, Link, Plus
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import MetadataSearchModal from '#lib/components/book/MetadataSearchModal.svelte';
 	import ReleaseDateInput from '#lib/components/book/ReleaseDateInput.svelte';

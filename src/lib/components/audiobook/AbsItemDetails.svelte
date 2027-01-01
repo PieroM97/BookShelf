@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Loader2, ExternalLink, AlertCircle } from 'lucide-svelte';
+	import { Loader2, ExternalLink, AlertCircle } from '@lucide/svelte';
 
 	interface AbsItem {
 		id: string;

@@ -14,7 +14,7 @@
 		X,
 		ArrowRight,
 		Mic
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 
 	interface AuthorDuplicate {
 		name: string;

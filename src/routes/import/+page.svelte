@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Upload, Search, BookOpen, FileText, Check, X, AlertCircle, ChevronDown, ChevronUp, Headphones, HardDrive, Loader2 } from 'lucide-svelte';
+	import { Upload, Search, BookOpen, FileText, Check, X, AlertCircle, ChevronDown, ChevronUp, Headphones, HardDrive, Loader2 } from '@lucide/svelte';
 
 	interface ParsedBook {
 		rowIndex: number;

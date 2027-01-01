@@ -36,7 +36,7 @@
 		Smartphone,
 		Power,
 		Tag
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import AbsAccountCard from '#lib/components/audiobook/AbsAccountCard.svelte';
 	import { theme as themeStore, type Theme } from '#lib/stores/theme.ts';

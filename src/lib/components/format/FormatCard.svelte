@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { BookOpen } from 'lucide-svelte';
+	import { BookOpen } from '@lucide/svelte';
 	import LucideIcon from '#lib/components/ui/LucideIcon.svelte';
 
 	let {

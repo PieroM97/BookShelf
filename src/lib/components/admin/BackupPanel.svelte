@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import {
 		Archive, Download, Upload, Trash2, RotateCcw, Loader2, AlertTriangle, CheckCircle2, Clock, Save, FolderOpen
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import ConfirmDialog from './ConfirmDialog.svelte';
 

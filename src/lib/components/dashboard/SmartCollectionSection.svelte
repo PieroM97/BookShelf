@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Sparkles, ArrowRight } from 'lucide-svelte';
+	import { Sparkles, ArrowRight } from '@lucide/svelte';
 	import BookCard from '#lib/components/book/BookCard.svelte';
 	import type { SmartCollectionData } from '#lib/server/services/dashboardService.ts';
 

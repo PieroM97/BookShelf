@@ -11,7 +11,7 @@
 		ZoomOut,
 		Loader2,
 		X
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 
 	interface Props {
 		bookId: number;

@@ -19,7 +19,7 @@
 		BookOpen,
 		User,
 		ShoppingBag
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 
 	let { data } = $props();
 

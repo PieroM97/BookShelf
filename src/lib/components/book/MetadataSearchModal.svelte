@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { X, Search, Loader2, Check, ExternalLink, Star, Book, Database } from 'lucide-svelte';
+	import { X, Search, Loader2, Check, ExternalLink, Star, Book, Database } from '@lucide/svelte';
 	import { fade, scale } from 'svelte/transition';
 	import { pushLayer } from '#lib/utils/layers.ts';
 

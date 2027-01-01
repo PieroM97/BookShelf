@@ -8,7 +8,7 @@
 		Trash2,
 		BookMarked,
 		ExternalLink
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 
 	let {
 		bookId,

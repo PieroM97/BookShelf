@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { BookOpen, Headphones } from 'lucide-svelte';
+	import { BookOpen, Headphones } from '@lucide/svelte';
 	import type { BookCardData } from '#lib/types/index.ts';
 	import { isPrerelease, formatReleaseTooltip } from '#lib/utils/date.ts';
 

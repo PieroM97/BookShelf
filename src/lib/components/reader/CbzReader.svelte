@@ -13,7 +13,7 @@
 		X,
 		Columns,
 		Square
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 
 	interface Props {
 		bookId: number;

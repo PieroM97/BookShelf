@@ -3,7 +3,7 @@
 		Settings, FolderOpen, BookOpen, Monitor, Rss, Upload, Save, Check,
 		AlertCircle, Loader2, Database, Eye, EyeOff, FileText,
 		HelpCircle, UserPlus, KeyRound, Users, Shield, Mail, Send, Bell, Hash, Plug, Headphones, RefreshCw, Search, Archive
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 	import AbsLinkModal from '#lib/components/audiobook/AbsLinkModal.svelte';
 	import BackupPanel from '#lib/components/admin/BackupPanel.svelte';
 

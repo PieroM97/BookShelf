@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Star, BookOpen, CheckCircle, ChevronRight } from 'lucide-svelte';
+	import { Star, BookOpen, CheckCircle, ChevronRight } from '@lucide/svelte';
 	import DynamicIcon from '#lib/components/ui/DynamicIcon.svelte';
 	import type { SeriesCardData } from '#lib/server/services/seriesService.ts';
 

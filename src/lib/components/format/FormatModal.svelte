@@ -4,7 +4,7 @@
 	import { guardedClose, trackDirty } from '#lib/utils/unsavedChanges.ts';
 	import IconPicker from '#lib/components/ui/IconPicker.svelte';
 	import LucideIcon from '#lib/components/ui/LucideIcon.svelte';
-	import { BookOpen, Edit2, Trash2, AlertCircle, ArrowRight } from 'lucide-svelte';
+	import { BookOpen, Edit2, Trash2, AlertCircle, ArrowRight } from '@lucide/svelte';
 
 	// Common format-related icons
 	const FORMAT_ICONS = [

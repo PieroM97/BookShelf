@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Star } from 'lucide-svelte';
+	import { Star } from '@lucide/svelte';
 	import type { SeriesCardData } from '#lib/server/services/seriesService.ts';
 
 	let { series }: { series: SeriesCardData } = $props();

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { Search, BookOpen, User, Library, Mic, X, Loader2 } from 'lucide-svelte';
+	import { Search, BookOpen, User, Library, Mic, X, Loader2 } from '@lucide/svelte';
 	import { pushLayer } from '#lib/utils/layers.ts';
 
 	interface AutocompleteResult {

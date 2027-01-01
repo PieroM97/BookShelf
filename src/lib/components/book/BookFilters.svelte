@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { ChevronDown, ChevronRight, X, Filter } from 'lucide-svelte';
+	import { ChevronDown, ChevronRight, X, Filter } from '@lucide/svelte';
 
 	interface FilterOption {
 		id: number;

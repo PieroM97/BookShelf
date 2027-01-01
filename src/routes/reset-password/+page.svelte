@@ -2,7 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
-	import { Lock, Eye, EyeOff, Loader2, AlertCircle, CheckCircle } from 'lucide-svelte';
+	import { Lock, Eye, EyeOff, Loader2, AlertCircle, CheckCircle } from '@lucide/svelte';
 	import BrandLogo from '#lib/components/ui/BrandLogo.svelte';
 
 	let token = $derived(page.url.searchParams.get('token') || '');

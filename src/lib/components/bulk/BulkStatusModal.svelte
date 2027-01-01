@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { X, CheckCircle } from 'lucide-svelte';
+	import { X, CheckCircle } from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 
 	interface StatusItem {

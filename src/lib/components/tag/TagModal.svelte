@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import Modal from '#lib/components/ui/Modal.svelte';
 	import { guardedClose, trackDirty } from '#lib/utils/unsavedChanges.ts';
-	import { Tag, BookOpen, Library, Edit2, Trash2, Lock, AlertTriangle } from 'lucide-svelte';
+	import { Tag, BookOpen, Library, Edit2, Trash2, Lock, AlertTriangle } from '@lucide/svelte';
 	import type { Tag as TagType } from '#lib/server/db/schema.ts';
 
 	interface TagColor {

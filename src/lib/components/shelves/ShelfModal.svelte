@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { X, Library, Eye, BookOpen } from 'lucide-svelte';
+	import { X, Library, Eye, BookOpen } from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import { pushLayer } from '#lib/utils/layers.ts';
 	import { guardedClose, trackDirty } from '#lib/utils/unsavedChanges.ts';

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto, invalidateAll } from '$app/navigation';
-	import { Mail, Lock, Eye, EyeOff, Loader2, AlertCircle, Info } from 'lucide-svelte';
+	import { Mail, Lock, Eye, EyeOff, Loader2, AlertCircle, Info } from '@lucide/svelte';
 	import BrandLogo from '#lib/components/ui/BrandLogo.svelte';
 	import { APP_CONFIG } from '#lib/config/app.ts';
 

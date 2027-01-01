@@ -15,7 +15,7 @@
 		Clock,
 		Target,
 		TrendingUp
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 	import { formatDate } from '#lib/utils/date.ts';
 	import ReadingHeatmap from '#lib/components/stats/ReadingHeatmap.svelte';
 

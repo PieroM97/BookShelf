@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Mic, Headphones, Star } from 'lucide-svelte';
+	import { Mic, Headphones, Star } from '@lucide/svelte';
 	import DynamicIcon from '#lib/components/ui/DynamicIcon.svelte';
 
 	interface TagInfo {

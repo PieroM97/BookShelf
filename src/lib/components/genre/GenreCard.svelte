@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Folder, BookOpen, Star } from 'lucide-svelte';
+	import { Folder, BookOpen, Star } from '@lucide/svelte';
 
 	let {
 		genre,

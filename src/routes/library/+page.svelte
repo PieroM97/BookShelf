@@ -8,7 +8,7 @@
 	import Modal from '#lib/components/ui/Modal.svelte';
 	import EbookUpload from '#lib/components/book/EbookUpload.svelte';
 	import { guardedClose } from '#lib/utils/unsavedChanges.ts';
-	import { Library, BookOpen, Search, Plus, Check, Grid, List, Upload, ChevronLeft, ChevronRight } from 'lucide-svelte';
+	import { Library, BookOpen, Search, Plus, Check, Grid, List, Upload, ChevronLeft, ChevronRight } from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import type { BookCardData } from '#lib/types/index.ts';
 

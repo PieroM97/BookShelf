@@ -26,7 +26,7 @@
 		BookX,
 		FileText,
 		Mic2
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 	import BookCard from '#lib/components/book/BookCard.svelte';
 	import LucideIcon from '#lib/components/ui/LucideIcon.svelte';
 	import DashboardSettingsModal from '#lib/components/dashboard/DashboardSettingsModal.svelte';

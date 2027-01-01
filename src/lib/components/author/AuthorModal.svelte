@@ -19,7 +19,7 @@
 		X,
 		Loader2,
 		Library
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 	import type { Author } from '#lib/server/db/schema.ts';
 	import { toasts } from '#lib/stores/toast.ts';
 	import { formatDate, toInputDate } from '#lib/utils/date.ts';

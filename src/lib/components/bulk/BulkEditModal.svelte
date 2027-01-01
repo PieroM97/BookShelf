@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { X, Edit, Mic, Layers, Tag, BookOpen, Library, Users, CheckCircle, Plus, Minus } from 'lucide-svelte';
+	import { X, Edit, Mic, Layers, Tag, BookOpen, Library, Users, CheckCircle, Plus, Minus } from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 
 	type EditField = 'narrator' | 'format' | 'genre' | 'status' | 'tags' | 'series' | 'author';

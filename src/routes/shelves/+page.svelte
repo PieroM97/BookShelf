@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Plus, Wand2 } from 'lucide-svelte';
+	import { Plus, Wand2 } from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import ShelfCard from '#lib/components/shelves/ShelfCard.svelte';
 	import ShelfModal from '#lib/components/shelves/ShelfModal.svelte';

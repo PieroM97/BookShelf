@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { toLocalDate, toInputDate } from '#lib/utils/date.ts';
-	import { ChevronLeft, ChevronRight, Flame, BookOpen, Clock } from 'lucide-svelte';
+	import { ChevronLeft, ChevronRight, Flame, BookOpen, Clock } from '@lucide/svelte';
 
 	interface DayActivity {
 		date: string;

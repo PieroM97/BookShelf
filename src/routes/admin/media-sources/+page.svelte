@@ -11,7 +11,7 @@
 		Lock,
 		User,
 		GripVertical
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import LucideIcon from '#lib/components/ui/LucideIcon.svelte';
 

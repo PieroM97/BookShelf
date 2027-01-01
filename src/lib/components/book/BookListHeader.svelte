@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ArrowUp, ArrowDown } from 'lucide-svelte';
+	import { ArrowUp, ArrowDown } from '@lucide/svelte';
 
 	type SortField = 'title' | 'author' | 'series' | 'status' | 'format' | 'rating' | 'genre' | 'createdAt' | 'updatedAt' | 'completedDate';
 

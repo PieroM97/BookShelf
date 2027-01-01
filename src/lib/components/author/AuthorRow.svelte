@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Star } from 'lucide-svelte';
+	import { Star } from '@lucide/svelte';
 	import type { AuthorWithStats } from '#lib/server/services/authorService.ts';
 
 	let { author }: { author: AuthorWithStats } = $props();

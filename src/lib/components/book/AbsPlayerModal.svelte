@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { X, Headphones, ExternalLink, Loader2 } from 'lucide-svelte';
+	import { X, Headphones, ExternalLink, Loader2 } from '@lucide/svelte';
 	import { fade, scale } from 'svelte/transition';
 	import { pushLayer } from '#lib/utils/layers.ts';
 

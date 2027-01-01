@@ -18,7 +18,7 @@
 		Upload,
 		Link,
 		Trash2
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 	import DynamicIcon from '#lib/components/ui/DynamicIcon.svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import { formatDate, toInputDate } from '#lib/utils/date.ts';

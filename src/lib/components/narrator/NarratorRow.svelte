@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Mic, Star } from 'lucide-svelte';
+	import { Mic, Star } from '@lucide/svelte';
 	import type { NarratorListItem } from '#lib/server/services/narratorService.ts';
 
 	let { narrator }: { narrator: NarratorListItem } = $props();

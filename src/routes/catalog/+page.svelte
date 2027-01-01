@@ -22,7 +22,7 @@
 		Edit,
 		Eye,
 		Pencil
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import AuthorModal from '#lib/components/author/AuthorModal.svelte';
 	import GenreModal from '#lib/components/genre/GenreModal.svelte';

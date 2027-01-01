@@ -25,7 +25,7 @@
 		Database,
 		Music,
 		Headphones
-	} from 'lucide-svelte';
+	} from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import { readPastedCover, storePastedCover, isTextEntryTarget, pasteShortcut } from '#lib/utils/coverPaste.ts';
 	import { toInputDate, toReleaseInput, isReleaseDate } from '#lib/utils/date.ts';

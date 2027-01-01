@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ArrowLeft, Library, Edit, Settings } from 'lucide-svelte';
+	import { ArrowLeft, Library, Edit, Settings } from '@lucide/svelte';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import BookCard from '#lib/components/book/BookCard.svelte';

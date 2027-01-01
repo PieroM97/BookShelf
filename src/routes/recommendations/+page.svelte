@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { BookOpen, User, Folder } from 'lucide-svelte';
+	import { BookOpen, User, Folder } from '@lucide/svelte';
 
 	let { data } = $props();
 

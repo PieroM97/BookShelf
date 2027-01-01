@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { BookOpen, Library, Lock } from 'lucide-svelte';
+	import { BookOpen, Library, Lock } from '@lucide/svelte';
 	import DynamicIcon from '#lib/components/ui/DynamicIcon.svelte';
 
 	let {
