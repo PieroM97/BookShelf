@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.50.4] - 2027-01-01
+
+### Fixed
+- **Reading goals** - a goal or challenge you add, change or delete shows up at once, not after a reload.
+- **All Reading Goals** - lists only the yearly book goals; challenges no longer appear there as extra "12 books" goals.
+- **Author and narrator pages** - opening another author or narrator from the page (search, a linked name) no longer keeps the previous one's tags.
+- **Advanced search** - the fields follow the address: back, forward or a link with other filters fill them in again.
+- **What's New and the changelog page** - `**bold**` and `code` in entries are rendered, not shown as raw marks.
+- **Type-check warnings** down from 207 to 149: the remaining ones are forms and dialogs that copy their starting values on purpose.
+
 ## [2.50.3] - 2027-01-01
 
 ### Changed

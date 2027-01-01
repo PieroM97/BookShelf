@@ -858,7 +858,7 @@
 									style="background-color: {activeTab === tab.id ? 'var(--accent)' : 'transparent'}; color: {activeTab === tab.id ? 'white' : 'var(--text-muted)'};"
 									onclick={() => activeTab = tab.id}
 								>
-									<svelte:component this={tab.icon} class="w-3.5 h-3.5" />
+									<tab.icon class="w-3.5 h-3.5" />
 									{tab.label}
 								</button>
 							{/each}

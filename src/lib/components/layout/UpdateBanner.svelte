@@ -172,11 +172,6 @@
 		flex-wrap: wrap;
 	}
 
-	.update-icon {
-		width: 1.25rem;
-		height: 1.25rem;
-		flex-shrink: 0;
-	}
 
 	.update-text {
 		display: flex;

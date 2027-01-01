@@ -251,7 +251,7 @@
 							style="background-color: {data.filters.library === tab.value ? 'var(--bg-secondary)' : 'transparent'}; color: {data.filters.library === tab.value ? 'var(--text-primary)' : 'var(--text-muted)'};"
 							onclick={() => setLibraryFilter(tab.value)}
 						>
-							<svelte:component this={tab.icon} class="w-4 h-4" />
+							<tab.icon class="w-4 h-4" />
 							<span class="hidden sm:inline">{tab.label}</span>
 						</button>
 					{/each}

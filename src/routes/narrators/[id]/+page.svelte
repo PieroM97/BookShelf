@@ -35,7 +35,8 @@
 	let togglingTag = $state<number | null>(null);
 
 	// Keep a local copy of narrator tags for immediate UI updates
-	let narratorTags = $state(data.narratorTags);
+	// Follows the page when another narrator opens in it; adding or removing a tag overrides it locally
+	let narratorTags = $derived(data.narratorTags);
 
 	// Local editable copies
 	let editBioValue = $state('');
@@ -580,8 +581,7 @@
 	}
 
 	.btn-secondary,
-	.btn-danger,
-	.btn-primary {
+	.btn-danger {
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
@@ -615,14 +615,7 @@
 		background-color: rgba(239, 68, 68, 0.1);
 	}
 
-	.btn-primary {
-		background-color: var(--accent);
-		color: white;
-	}
 
-	.btn-primary:hover {
-		opacity: 0.9;
-	}
 
 	/* Compact Stats Bar */
 	.stats-bar {
@@ -902,6 +895,7 @@
 		line-height: 1.3;
 		display: -webkit-box;
 		-webkit-line-clamp: 2;
+		line-clamp: 2;
 		-webkit-box-orient: vertical;
 		overflow: hidden;
 	}
@@ -1003,12 +997,5 @@
 		cursor: not-allowed;
 	}
 
-	.tag-toggle .remove-icon {
-		margin-left: 0.125rem;
-		opacity: 0.7;
-	}
 
-	.tag-toggle:hover .remove-icon {
-		opacity: 1;
-	}
 </style>

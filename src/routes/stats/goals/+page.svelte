@@ -29,14 +29,15 @@
 
 	let { data } = $props();
 
-	const currentGoal = data.currentGoal;
-	const allGoals = data.allGoals;
-	const challenges = data.challenges as ChallengeProgress[];
-	const challengeTypes = data.challengeTypes;
-	const goalIcons = data.goalIcons;
-	const currentYear = data.currentYear;
+	// Derived, so a goal added, changed or deleted shows up when use:enhance reloads the data
+	const currentGoal = $derived(data.currentGoal);
+	const allGoals = $derived(data.allGoals);
+	const challenges = $derived(data.challenges as ChallengeProgress[]);
+	const challengeTypes = $derived(data.challengeTypes);
+	const goalIcons = $derived(data.goalIcons);
+	const currentYear = $derived(data.currentYear);
 	// Each user sets their own goals; viewers and guests only look
-	const canEdit = data.canEdit;
+	const canEdit = $derived(data.canEdit);
 
 	// UI state
 	let editingGoal: number | null = $state(null);

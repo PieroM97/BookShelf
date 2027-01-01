@@ -298,14 +298,6 @@
 		object-fit: cover;
 	}
 
-	.cover-placeholder {
-		width: 100%;
-		height: 100%;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		color: var(--text-muted);
-	}
 
 	.ebook-indicator {
 		position: absolute;
@@ -450,10 +442,6 @@
 		color: var(--text-secondary);
 	}
 
-	.star-icon {
-		color: #f59e0b;
-		fill: #f59e0b;
-	}
 
 	/* Genre Column */
 	.col-genre {

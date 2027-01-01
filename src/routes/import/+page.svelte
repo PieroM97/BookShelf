@@ -126,9 +126,9 @@
 	let showNewNarrator = $state<Set<number>>(new Set());
 
 	// File input refs
-	let fileInput: HTMLInputElement;
-	let audibleFileInput: HTMLInputElement;
-	let ebookFileInput: HTMLInputElement;
+	let fileInput: HTMLInputElement | undefined = $state();
+	let audibleFileInput: HTMLInputElement | undefined = $state();
+	let ebookFileInput: HTMLInputElement | undefined = $state();
 
 	// Ebook Import state
 	interface EbookPreview {

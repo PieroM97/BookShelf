@@ -216,14 +216,6 @@
 		border-bottom: 1px solid var(--border-color);
 	}
 
-	.search-icon {
-		position: absolute;
-		left: 1rem;
-		top: 50%;
-		transform: translateY(-50%);
-		color: var(--text-muted);
-		pointer-events: none;
-	}
 
 	.search-input {
 		width: 100%;
@@ -301,7 +293,4 @@
 		text-overflow: ellipsis;
 	}
 
-	.check-icon {
-		flex-shrink: 0;
-	}
 </style>

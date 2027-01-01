@@ -19,30 +19,30 @@
 
 	let { data } = $props();
 
-	// Form state
-	let title = $state(data.filters.title || '');
-	let authorName = $state(data.filters.authorName || '');
-	let seriesTitle = $state(data.filters.seriesTitle || '');
-	let summaryComments = $state(data.filters.summaryComments || '');
-	let statusId = $state(data.filters.statusId?.toString() || '');
-	let genreId = $state(data.filters.genreId?.toString() || '');
-	let formatId = $state(data.filters.formatId?.toString() || '');
-	let seriesId = $state(data.filters.seriesId?.toString() || '');
-	let selectedTagIds = $state<number[]>(data.filters.tagIds || []);
-	let ratingMin = $state(data.filters.ratingMin?.toString() || '');
-	let ratingMax = $state(data.filters.ratingMax?.toString() || '');
-	let pagesMin = $state(data.filters.pagesMin?.toString() || '');
-	let pagesMax = $state(data.filters.pagesMax?.toString() || '');
-	let completedFrom = $state(data.filters.completedFrom || '');
-	let completedTo = $state(data.filters.completedTo || '');
-	let releaseFrom = $state(data.filters.releaseFrom || '');
-	let releaseTo = $state(data.filters.releaseTo || '');
-	let hasNarrator = $state(data.filters.hasNarrator || false);
-	let hasRating = $state(data.filters.hasRating || false);
-	let noRating = $state(data.filters.noRating || false);
-	let hasCover = $state(data.filters.hasCover || false);
-	let noCover = $state(data.filters.noCover || false);
-	let sortBy = $state(data.filters.sortBy || 'title');
+	// Form state: follows the URL (back, forward, a link with other filters); editing a field overrides it until the next search
+	let title = $derived(data.filters.title || '');
+	let authorName = $derived(data.filters.authorName || '');
+	let seriesTitle = $derived(data.filters.seriesTitle || '');
+	let summaryComments = $derived(data.filters.summaryComments || '');
+	let statusId = $derived(data.filters.statusId?.toString() || '');
+	let genreId = $derived(data.filters.genreId?.toString() || '');
+	let formatId = $derived(data.filters.formatId?.toString() || '');
+	let seriesId = $derived(data.filters.seriesId?.toString() || '');
+	let selectedTagIds = $derived<number[]>(data.filters.tagIds || []);
+	let ratingMin = $derived(data.filters.ratingMin?.toString() || '');
+	let ratingMax = $derived(data.filters.ratingMax?.toString() || '');
+	let pagesMin = $derived(data.filters.pagesMin?.toString() || '');
+	let pagesMax = $derived(data.filters.pagesMax?.toString() || '');
+	let completedFrom = $derived(data.filters.completedFrom || '');
+	let completedTo = $derived(data.filters.completedTo || '');
+	let releaseFrom = $derived(data.filters.releaseFrom || '');
+	let releaseTo = $derived(data.filters.releaseTo || '');
+	let hasNarrator = $derived(data.filters.hasNarrator || false);
+	let hasRating = $derived(data.filters.hasRating || false);
+	let noRating = $derived(data.filters.noRating || false);
+	let hasCover = $derived(data.filters.hasCover || false);
+	let noCover = $derived(data.filters.noCover || false);
+	let sortBy = $derived(data.filters.sortBy || 'title');
 
 	// UI state
 	let showAdvanced = $state(false);

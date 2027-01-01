@@ -18,6 +18,7 @@
 	} from '@lucide/svelte';
 	import type { PageData } from './$types';
 	import { formatDate } from '#lib/utils/date.ts';
+	import InlineMarkdown from '#lib/components/ui/InlineMarkdown.svelte';
 
 	let { data }: { data: PageData } = $props();
 
@@ -111,11 +112,11 @@
 											<ChevronRight class="w-4 h-4 mt-0.5 flex-shrink-0" style="color: var(--accent);" />
 											<div>
 												<span class="font-medium" style="color: var(--text-primary);">
-													{item.title}
+													<InlineMarkdown text={item.title} />
 												</span>
 												{#if item.description}
 													<span style="color: var(--text-secondary);">
-														{' '}- {item.description}
+														{' '}- <InlineMarkdown text={item.description} />
 													</span>
 												{/if}
 											</div>
@@ -126,7 +127,7 @@
 												{#each item.subItems as subItem}
 													<li class="text-sm flex items-start gap-2" style="color: var(--text-muted);">
 														<span class="w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0" style="background-color: var(--text-muted);"></span>
-														<span>{subItem}</span>
+														<span><InlineMarkdown text={subItem} /></span>
 													</li>
 												{/each}
 											</ul>

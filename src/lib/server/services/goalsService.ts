@@ -533,8 +533,18 @@ export async function getGoalForDashboard(userId: number): Promise<{
 	};
 }
 
+/** The user's yearly book goals, newest year first (challenges are listed per year by getChallengesForYear) */
 export async function getAllGoals(userId: number): Promise<ReadingGoal[]> {
-	return db.select().from(readingGoals).where(eq(readingGoals.userId, userId)).orderBy(sql`year DESC`);
+	return db
+		.select()
+		.from(readingGoals)
+		.where(
+			and(
+				eq(readingGoals.userId, userId),
+				or(eq(readingGoals.challengeType, 'books'), sql`challengeType IS NULL`)
+			)
+		)
+		.orderBy(sql`year DESC`);
 }
 
 /** One of the user's goals: another user's goal is not found */

@@ -66,6 +66,12 @@ describe('per-user reading goals', () => {
 		await expect(createChallenge({ userId: ana, year, challengeType: 'pages', target: 1 })).rejects.toThrow(/already exists/);
 	});
 
+	it('lists only yearly book goals, not challenges', async () => {
+		const listed = await getAllGoals(ana);
+		expect(listed.length).toBeGreaterThan(0);
+		expect(listed.every((g) => !g.challengeType || g.challengeType === 'books')).toBe(true);
+	});
+
 	it('starts a user with their own 12-book goal for the year', async () => {
 		const goal = await getOrCreateCurrentYearGoal(bo);
 		expect(goal.userId).toBe(bo);

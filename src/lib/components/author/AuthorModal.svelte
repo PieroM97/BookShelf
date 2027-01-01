@@ -596,16 +596,6 @@
 		opacity: 0.6;
 	}
 
-	.author-photo-placeholder {
-		width: 100px;
-		height: 100px;
-		border-radius: 0.75rem;
-		background-color: var(--bg-tertiary);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		color: var(--text-muted);
-	}
 
 	.author-stats {
 		display: flex;

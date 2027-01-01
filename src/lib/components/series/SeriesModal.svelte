@@ -380,16 +380,6 @@
 		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 	}
 
-	.book-cover-placeholder {
-		width: 2.5rem;
-		height: 3.5rem;
-		background-color: var(--bg-tertiary);
-		border-radius: 0.25rem;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		color: var(--text-muted);
-	}
 
 	.book-info {
 		flex: 1;

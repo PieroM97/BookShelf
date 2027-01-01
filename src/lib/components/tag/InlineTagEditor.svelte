@@ -358,14 +358,6 @@
 		border-bottom: 1px solid var(--border-color);
 	}
 
-	.search-icon {
-		position: absolute;
-		left: 0.75rem;
-		top: 50%;
-		transform: translateY(-50%);
-		color: var(--text-muted);
-		pointer-events: none;
-	}
 
 	.search-input {
 		width: 100%;

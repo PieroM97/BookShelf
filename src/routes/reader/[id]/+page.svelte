@@ -61,7 +61,7 @@
 	let fontSize = $state(100);
 	let lineHeight = $state(1.5);
 
-	let readerViewEl: HTMLDivElement;
+	let readerViewEl: HTMLDivElement | undefined = $state();
 	let saveTimeout: ReturnType<typeof setTimeout>;
 
 	// Load settings from localStorage
@@ -133,7 +133,7 @@
 
 			book = ePub(data.ebookUrl);
 
-			rendition = book.renderTo(readerViewEl, {
+			rendition = book.renderTo(readerViewEl!, {
 				width: '100%',
 				height: '100%',
 				spread: 'auto',

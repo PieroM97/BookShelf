@@ -76,7 +76,8 @@
 	let togglingTag = $state<number | null>(null);
 
 	// Keep a local copy of author tags for immediate UI updates
-	let authorTags = $state(data.authorTags);
+	// Follows the page when another author opens in it; adding or removing a tag overrides it locally
+	let authorTags = $derived(data.authorTags);
 
 	// Book IDs for selection
 	let bookIds = $derived(data.books.map(b => b.id));
@@ -1380,12 +1381,5 @@
 		cursor: not-allowed;
 	}
 
-	.tag-toggle .remove-icon {
-		margin-left: 0.125rem;
-		opacity: 0.7;
-	}
 
-	.tag-toggle:hover .remove-icon {
-		opacity: 1;
-	}
 </style>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { fade, scale } from 'svelte/transition';
+	import InlineMarkdown from '#lib/components/ui/InlineMarkdown.svelte';
 	import { onMount } from 'svelte';
 	import {
 		X,
@@ -150,7 +151,7 @@
 								class="w-8 h-8 rounded-lg flex items-center justify-center"
 								style="background-color: color-mix(in srgb, var(--accent) 15%, transparent);"
 							>
-								<svelte:component this={IconComponent} class="w-4 h-4" style="color: var(--accent);" />
+								<IconComponent class="w-4 h-4" style="color: var(--accent);" />
 							</div>
 							<h3 class="text-lg font-semibold" style="color: var(--text-primary);">
 								{section.title}
@@ -164,11 +165,11 @@
 										<ChevronRight class="w-4 h-4 mt-0.5 flex-shrink-0" style="color: var(--accent);" />
 										<div>
 											<span class="font-medium" style="color: var(--text-primary);">
-												{item.title}
+												<InlineMarkdown text={item.title} />
 											</span>
 											{#if item.description}
 												<span style="color: var(--text-secondary);">
-													{' '}- {item.description}
+													{' '}- <InlineMarkdown text={item.description} />
 												</span>
 											{/if}
 										</div>
@@ -179,7 +180,7 @@
 											{#each item.subItems as subItem}
 												<li class="text-sm flex items-start gap-2" style="color: var(--text-muted);">
 													<span class="w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0" style="background-color: var(--text-muted);"></span>
-													<span>{subItem}</span>
+													<span><InlineMarkdown text={subItem} /></span>
 												</li>
 											{/each}
 										</ul>
