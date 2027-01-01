@@ -530,10 +530,11 @@ export async function getSettingsByCategory(category: string): Promise<Record<st
 		}
 	}
 
-	// Override with stored values
+	// Override with stored values. Only known settings: rows left by removed features (such as the
+	// old OpenAI key under recommendations.ai.*) are never served
 	const stored = await db.select().from(settings).all();
 	for (const setting of stored) {
-		if (setting.category === category && setting.value !== null) {
+		if (setting.key in result && setting.value !== null) {
 			result[setting.key] = setting.value;
 		}
 	}

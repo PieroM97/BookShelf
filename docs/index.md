@@ -48,7 +48,7 @@ Admin, librarian, member, viewer and guest roles. Local accounts or OpenID Conne
 
 ### Metadata & Recommendations
 
-Pull details from Google Books, Open Library, Audible, Hardcover and ComicVine. Similar books, optional AI suggestions, and per-user widgets for your blog.
+Pull details from Google Books, Open Library, Audible, Hardcover and ComicVine. Similar books and per-user widgets for your blog.
 
 [Widgets →](notifications.md#widgets)
 
