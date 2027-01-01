@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.46.2] - 2027-01-01
+
+### Fixed
+- Tags: with no tags in the library yet, *Add Tag* on a book said "All tags applied". It now says "No tags yet" and links to the Tags page, where tags are created.
+
 ## [2.46.1] - 2027-01-01
 
 ### Security

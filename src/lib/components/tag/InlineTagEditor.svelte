@@ -199,7 +199,9 @@
 					<div class="dropdown-list">
 						{#if availableTags.length === 0}
 							<p class="empty-message">
-								{#if searchQuery}
+								{#if allTags.length === 0}
+									No tags yet. <a href="/tags" class="empty-link">Create one on the Tags page</a>
+								{:else if searchQuery}
 									No tags match "{searchQuery}"
 								{:else if appliedTags.length === allTags.length}
 									All tags applied
@@ -395,6 +397,11 @@
 		text-align: center;
 		font-size: 0.75rem;
 		color: var(--text-muted);
+	}
+
+	.empty-link {
+		color: var(--accent);
+		text-decoration: underline;
 	}
 
 	.dropdown-item {
