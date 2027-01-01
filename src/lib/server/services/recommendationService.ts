@@ -527,8 +527,6 @@ export async function getSimilarBooks(bookId: number, limit: number = 8, userId:
 	const sourceBook = await db
 		.select({
 			id: books.id,
-			authorId: books.authorId,
-			seriesId: books.seriesId,
 			genreId: books.genreId
 		})
 		.from(books)
@@ -541,27 +539,23 @@ export async function getSimilarBooks(bookId: number, limit: number = 8, userId:
 
 	const source = sourceBook[0];
 
-	// Get all authors for this book (from junction table)
+	// Authors and series come from the junction tables only: books.authorId and books.seriesId are
+	// legacy and never written by createBook
 	const bookAuthorIds = await db
 		.select({ authorId: bookAuthors.authorId })
 		.from(bookAuthors)
 		.where(eq(bookAuthors.bookId, bookId));
-
 	const authorIds = bookAuthorIds.map(ba => ba.authorId).filter((id): id is number => id !== null);
-	if (source.authorId && !authorIds.includes(source.authorId)) {
-		authorIds.push(source.authorId);
-	}
 
-	// Get all series for this book (from junction table)
 	const bookSeriesIds = await db
 		.select({ seriesId: bookSeries.seriesId })
 		.from(bookSeries)
 		.where(eq(bookSeries.bookId, bookId));
-
 	const seriesIds = bookSeriesIds.map(bs => bs.seriesId).filter((id): id is number => id !== null);
-	if (source.seriesId && !seriesIds.includes(source.seriesId)) {
-		seriesIds.push(source.seriesId);
-	}
+
+	const idList = (ids: number[]) => (ids.length > 0 ? sql.join(ids.map((id) => sql`${id}`), sql`, `) : sql`-1`);
+	const sharesSeries = sql`EXISTS (SELECT 1 FROM bookseries xs WHERE xs.bookId = b.id AND xs.seriesId IN (${idList(seriesIds)}))`;
+	const sharesAuthor = sql`EXISTS (SELECT 1 FROM bookauthors xa WHERE xa.bookId = b.id AND xa.authorId IN (${idList(authorIds)}))`;
 
 	// Build a score-based query for similar books
 	// Priority: Same series > Same author > Same genre
@@ -577,22 +571,21 @@ export async function getSimilarBooks(bookId: number, limit: number = 8, userId:
 			b.id,
 			b.title,
 			b.coverImageUrl,
-			a.name as authorName,
+			${primaryAuthor('name', 'b')} as authorName,
 			vub.rating,
 			(
-				CASE WHEN b.seriesId IN (${seriesIds.length > 0 ? sql.join(seriesIds.map(id => sql`${id}`), sql`, `) : sql`-1`}) THEN 10 ELSE 0 END +
-				CASE WHEN b.authorId IN (${authorIds.length > 0 ? sql.join(authorIds.map(id => sql`${id}`), sql`, `) : sql`-1`}) THEN 5 ELSE 0 END +
+				CASE WHEN ${sharesSeries} THEN 10 ELSE 0 END +
+				CASE WHEN ${sharesAuthor} THEN 5 ELSE 0 END +
 				CASE WHEN b.genreId = ${source.genreId} AND ${source.genreId} IS NOT NULL THEN 3 ELSE 0 END +
 				CASE WHEN vub.rating >= 4 THEN 2 ELSE 0 END
 			) as relevanceScore
 		FROM books b
-		LEFT JOIN authors a ON b.authorId = a.id
 		LEFT JOIN user_books vub ON vub.bookId = b.id AND vub.userId = ${userId}
 		WHERE b.id != ${bookId}
 		AND ${reachable(userId, 'b')}
 		AND (
-			b.seriesId IN (${seriesIds.length > 0 ? sql.join(seriesIds.map(id => sql`${id}`), sql`, `) : sql`-1`})
-			OR b.authorId IN (${authorIds.length > 0 ? sql.join(authorIds.map(id => sql`${id}`), sql`, `) : sql`-1`})
+			${sharesSeries}
+			OR ${sharesAuthor}
 			OR (b.genreId = ${source.genreId} AND ${source.genreId} IS NOT NULL)
 		)
 		ORDER BY relevanceScore DESC, vub.rating DESC NULLS LAST
