@@ -1,4 +1,4 @@
-import { db, books, bookAuthors, bookSeries, bookTags, authors, series, statuses, genres, formats, narrators, tags, userBooks, userBookTags, metadataSuggestions, readingSessions, bookdropQueue, absSyncAttention } from '#lib/server/db/index.ts';
+import { db, books, bookAuthors, bookSeries, bookTags, authors, series, statuses, genres, formats, narrators, tags, userBooks, userBookTags, metadataSuggestions, readingSessions, bookdropQueue, absSyncAttention, hardcoverSimilar } from '#lib/server/db/index.ts';
 import { eq, like, sql, desc, asc, and, or, inArray, isNull, ne, type SQL } from 'drizzle-orm';
 import type { Book, NewBook } from '#lib/server/db/schema.ts';
 import { applyAbsTagParity } from './absService';
@@ -502,6 +502,11 @@ export async function updateBook(id: number, data: Partial<CreateBookData>, pers
 	const { catalog: bookData, personal } = splitPersonal(allData);
 
 	const result = db.transaction((tx) => {
+		// Hardcover suggestions were found from the title, ISBNs and authors: changing one asks again
+		if ('title' in bookData || 'isbn10' in bookData || 'isbn13' in bookData || bookAuthorsList !== undefined) {
+			tx.delete(hardcoverSimilar).where(eq(hardcoverSimilar.bookId, id)).run();
+		}
+
 		// A changed Audiobookshelf link must be free, and starts out not stale
 		if (bookData.absItemId !== undefined) {
 			const current = tx.select({ absItemId: books.absItemId }).from(books).where(eq(books.id, id)).limit(1).get();

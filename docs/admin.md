@@ -8,7 +8,7 @@ This page covers the admin settings, the other admin pages and data cleanup.
 |---|---|
 | **General** | Library name, default status, **Enable Public Library**, books per page, default sort and view |
 | **Storage** | Cover and ebook paths and file naming, **Auto-Organize Files**, **Verify & Add Hashes** for KOReader |
-| **Metadata** | On/off for **Google Books** (optional API key), **Open Library**, **Audible** (with region), **Hardcover** and **Comic Vine** (API keys required) |
+| **Metadata** | On/off for **Google Books** (optional API key), **Open Library**, **Audible** (with region), **Hardcover** and **Comic Vine** (API keys required). The Hardcover key also feeds the book page's **Not in your library yet** suggestions: if Hardcover's key form lets you pick scopes, choose only `read:catalog` (a key with every scope can delete the Hardcover account); either way, never share the key |
 | **OPDS** | **Enable OPDS**, items per page |
 | **Import** | **Auto-detect Series**, **Download Covers** |
 | **Users** | **Allow Public Signup**, **Require Email Verification**, **Require Admin Approval**, **Require Invite Code**, default role |

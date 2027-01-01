@@ -90,6 +90,7 @@ and discover patterns in their reading habits. Think of it as your cozy digital 
 
 ### 🔎 Fetch Metadata Automatically
 - Pull book details from **6 providers**: Google Books, Open Library, Goodreads, Hardcover, Amazon, ComicVine
+- **Similar books from Hardcover** on each book page, for the ones you don't have yet - one click adds them to your Wishlist
 - Grab author bios from **Wikipedia** and Speculative Fiction Fandom
 - Cover images, descriptions, page counts, ISBNs - all fetched for you
 - **Metadata search modal** with provider tabs and field selection

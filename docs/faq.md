@@ -189,6 +189,8 @@ Yes. Each person has their own library and their own status, rating, notes and p
 
 The book page lists the rest of the series and more by the same author in strips of their own. **You might also like** covers the rest of your library: books sharing the genre or tags, ranked by the genre first and then the number of shared tags, with the ones you haven't read first.
 
+**Not in your library yet · from Hardcover** suggests up to 8 books you don't have, when an admin has switched on Hardcover with an API key (Admin → Settings → Metadata). BookShelf finds the book on Hardcover (by ISBN, else by title and author, translations included) and picks books whose genres and moods, as Hardcover readers tagged them, are closest to it, a little ahead when more people read them. Books you can already open, other books in the same series or by the same authors, and further volumes of another series (you get its first volume) are left out. Tap a cover to open it on Hardcover, or **+** to add it to your library with the status Next (or Wishlist, if your library has it). The list is saved for 30 days per book; changing a book's title, ISBN or authors looks again.
+
 ## Listening
 
 ### Can I track audiobooks?

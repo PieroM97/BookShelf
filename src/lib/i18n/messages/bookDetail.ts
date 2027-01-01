@@ -206,6 +206,7 @@ export const en = {
 	'strips.addToLibrary': 'Add to your library',
 	'strips.addTitleToLibrary': 'Add {title} to your library',
 	'strips.notInLibrary': 'Not in your library',
+	'strips.hardcoverTitle': 'Not in your library yet · from Hardcover',
 
 	// Series notes digest
 	'seriesNotes.heading': 'Notes from the books in this series',
@@ -416,6 +417,7 @@ export const it: Record<keyof typeof en, string> = {
 	'strips.addToLibrary': 'Aggiungi alla tua libreria',
 	'strips.addTitleToLibrary': 'Aggiungi {title} alla tua libreria',
 	'strips.notInLibrary': 'Non in libreria',
+	'strips.hardcoverTitle': 'Non ancora nella tua libreria · da Hardcover',
 
 	'seriesNotes.heading': 'Note dai libri di questa serie',
 	'seriesNotes.bookLabel': 'Libro #{num} — {title}',

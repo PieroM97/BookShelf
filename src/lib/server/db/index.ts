@@ -898,6 +898,7 @@ function runMigrations() {
 		'Creating widget instances table',
 		'Creating Audiobookshelf sync tables',
 		'Creating Audible series suggestion tables',
+		'Creating Hardcover similar books table',
 		'Creating per-user entity notes tables',
 		'Finalizing'
 	];
@@ -2641,6 +2642,20 @@ function runMigrations() {
 	}
 
 	completeStep('Creating Audible series suggestion tables');
+
+	// ========== Similar books from Hardcover (book page) ==========
+	// Same as drizzle/0016_hardcover_similar.sql
+	updateStatus('Creating Hardcover similar books table...');
+	safeCreateTable('hardcover_similar', `
+		CREATE TABLE hardcover_similar (
+			bookId INTEGER PRIMARY KEY NOT NULL REFERENCES books(id) ON DELETE CASCADE,
+			hardcoverBookId INTEGER,
+			outcome TEXT NOT NULL,
+			suggestions TEXT,
+			fetchedAt TEXT NOT NULL
+		)
+	`);
+	completeStep('Creating Hardcover similar books table');
 
 	// ========== Automatic author photos and first publication (2.46.0) ==========
 	// Same columns as drizzle/0013_wiki_enrichment.sql

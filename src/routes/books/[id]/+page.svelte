@@ -48,6 +48,7 @@
 	import SeriesNotesDigest from '#lib/components/series/SeriesNotesDigest.svelte';
 	import SeriesStrip from '#lib/components/book/strips/SeriesStrip.svelte';
 	import BookStrip from '#lib/components/book/strips/BookStrip.svelte';
+	import HardcoverStrip from '#lib/components/book/strips/HardcoverStrip.svelte';
 	import { RefreshCw } from '@lucide/svelte';
 
 	import { browser } from '$app/env';
@@ -1344,6 +1345,8 @@
 				{#if data.nextReads.similar.length > 0}
 					<BookStrip title={t('bookDetail.youMightAlsoLike')} books={data.nextReads.similar} />
 				{/if}
+				<!-- Books like this one from Hardcover that the viewer doesn't have: loads after the page, hidden when empty -->
+				<HardcoverStrip bookId={data.book.id} canAdd={data.canAddBooks} />
 
 				<!-- Details -->
 				{#if bookDetails.length > 0}

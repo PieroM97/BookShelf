@@ -95,6 +95,17 @@ export interface StripBook {
 	isDone: boolean;
 }
 
+/** A book from Hardcover like the one on the page, that the viewer cannot reach yet ("Not in your library yet") */
+export interface HardcoverSuggestion {
+	hardcoverId: number;
+	title: string;
+	authors: string[];
+	coverUrl: string | null;
+	year: number | null;
+	/** https://hardcover.app/books/<slug> */
+	url: string;
+}
+
 /** A volume in the book page's series strip: in the library, or missing from it (saved Audible list) */
 export type SeriesStripItem =
 	| { kind: 'owned'; num: number | null; book: StripBook; isCurrent: boolean }

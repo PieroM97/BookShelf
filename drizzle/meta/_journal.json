@@ -113,6 +113,13 @@
       "when": 1798817588238,
       "tag": "0015_per_user_reading_goals",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1798839150260,
+      "tag": "0016_hardcover_similar",
+      "breakpoints": true
     }
   ]
 }

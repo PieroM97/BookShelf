@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.75.0] - 2027-01-01
+
+### Added
+- **Similar books from outside your library** - a book's page gets a *Not in your library yet · from Hardcover* strip: up to 8 books with the same genres and mood, taken from Hardcover's catalog, that nobody can already reach in your libraries. A series shows once, as its first volume, and books in your language show that edition. The **+** button adds a book to your library, with its cover, summary, ISBNs and series, and puts it on your Wishlist. It needs Hardcover on, with its key, in *Admin → Settings → Metadata*; each list is kept for 30 days.
+
 ## [2.74.0] - 2027-01-01
 
 ### Added

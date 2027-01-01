@@ -978,6 +978,17 @@ export const audibleSeriesBooks = sqliteTable(
 	]
 );
 
+// "Not in your library yet" on the book page: one row per book, the ranked Hardcover suggestions
+// shared by every viewer (filtered per viewer at read time). ok and not_found stay fresh 30 days,
+// failed is retried after a day and keeps the last good list.
+export const hardcoverSimilar = sqliteTable('hardcover_similar', {
+	bookId: integer('bookId').primaryKey().references(() => books.id, { onDelete: 'cascade' }),
+	hardcoverBookId: integer('hardcoverBookId'), // null when Hardcover has no confident match
+	outcome: text('outcome').notNull(), // ok | not_found | failed
+	suggestions: text('suggestions'), // JSON SavedSuggestion[]
+	fetchedAt: text('fetchedAt').notNull()
+});
+
 // One row per refresh run; the partial unique index on status='running' is the cross-request lock
 export const audibleRefreshRuns = sqliteTable(
 	'audible_refresh_runs',

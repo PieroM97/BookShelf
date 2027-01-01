@@ -7,6 +7,7 @@ import { getViewerSeriesStatuses } from './statusService';
 import { viewerBooks as vub } from './personalState';
 import { reachableBookCond, reachableEntityCond, canReachEntity, type Viewer } from './libraryShareService';
 import { duplicateNameKey } from '#lib/server/utils/nameNormalization.ts';
+import { hcTitleKey } from './hardcoverSimilarClient';
 
 /**
  * Series lists, cards and detail pages are reach-scoped (2.31.0): a series shows when one of its
@@ -591,6 +592,20 @@ export async function createSeries(data: SeriesWrite): Promise<SeriesRow> {
 		})
 		.returning(seriesColumns);
 	return newSeries;
+}
+
+/**
+ * The series with this title (case, accents and punctuation ignored; lowest id among several), else
+ * a new one. Used when a book from outside the library (a Hardcover suggestion) joins a series.
+ */
+export async function findOrCreateSeriesByTitle(title: string): Promise<number> {
+	const key = hcTitleKey(title);
+	if (key) {
+		const rows = await db.select({ id: series.id, title: series.title }).from(series).orderBy(asc(series.id));
+		const found = rows.find((r) => hcTitleKey(r.title) === key);
+		if (found) return found.id;
+	}
+	return (await createSeries({ title: title.trim() })).id;
 }
 
 export async function updateSeries(id: number, data: Partial<SeriesWrite>): Promise<SeriesRow | null> {
