@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.50.2] - 2027-01-01
+
+### Fixed
+- `npm test` on a fresh clone failed until `npm run check` or `npm run dev` had run once: installing now runs `svelte-kit sync` (the `prepare` script), which writes the generated config the tests need.
+
 ## [2.50.1] - 2027-01-01
 
 ### Security

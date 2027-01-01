@@ -1,6 +1,6 @@
 {
   "name": "bookshelf",
-  "version": "2.50.1",
+  "version": "2.50.2",
   "description": "Personal book library management application",
   "private": true,
   "type": "module",
@@ -11,6 +11,7 @@
     "dev": "vite dev",
     "build": "vite build",
     "preview": "vite preview",
+    "prepare": "svelte-kit sync || echo ''",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
     "db:generate": "drizzle-kit generate",
