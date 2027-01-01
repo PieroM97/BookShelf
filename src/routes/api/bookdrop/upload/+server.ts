@@ -1,7 +1,8 @@
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { addToQueue } from '#lib/server/services/bookdropService.ts';
-import { writeFile, mkdir } from 'fs/promises';
+import { mkdir } from 'fs/promises';
+import { writeUpload } from '#lib/server/services/ebookService.ts';
 import path from 'path';
 import { randomBytes } from 'crypto';
 import { createLogger } from '#lib/server/services/loggerService.ts';
@@ -50,14 +51,13 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		try {
 			log.info(`Processing upload: ${file.name} (${file.size} bytes)`);
 
-			// Save to temp location
-			const buffer = Buffer.from(await file.arrayBuffer());
+			// Save to temp location, streamed (no second in-memory copy of the file)
 			const hash = randomBytes(8).toString('hex');
 			const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
 			const tempPath = path.join(tempDir, `${hash}_${safeName}`);
 
 			log.debug(`Writing to temp path: ${tempPath}`);
-			await writeFile(tempPath, buffer);
+			await writeUpload(file, tempPath);
 			log.debug(`File written successfully, adding to queue...`);
 
 			// Add to queue

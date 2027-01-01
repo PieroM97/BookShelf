@@ -13,6 +13,7 @@ import { eq, sql, desc, asc, and, inArray, isNull } from 'drizzle-orm';
 import { personalCols, overlayPersonal } from '#lib/server/services/personalState.ts';
 import { isSafeCoverUrl } from '#lib/server/utils/safePath.ts';
 import { limitParam } from '#lib/server/utils/queryParams.ts';
+import { distinctIds, groupByBook, byId } from '#lib/server/utils/batch.ts';
 
 // Helper to validate token and check API enabled
 async function validateRequest(token: string | null): Promise<{ valid: boolean; error?: string; status?: number }> {
@@ -123,10 +124,17 @@ export const GET: RequestHandler = async ({ url }) => {
 			.orderBy(desc(books.updatedAt)).limit(limit).offset(offset);
 		const booksList = await overlayPersonal(pageRows.map((r) => r.book), apiUserId);
 
-		// Fetch all relations in parallel for each book
-		const booksWithDetails = await Promise.all(booksList.map(async (book) => {
-			const [bookAuthorsData, bookSeriesData, bookTagsData, statusData, genreData, formatData, narratorData] = await Promise.all([
+		// Relations for the whole page: one query per relation with inArray, grouped in JS
+		const ids = booksList.map((b) => b.id);
+		const statusIds = distinctIds(booksList, (b) => b.statusId);
+		const genreIds = distinctIds(booksList, (b) => b.genreId);
+		const formatIds = distinctIds(booksList, (b) => b.formatId);
+		const narratorIds = distinctIds(booksList, (b) => b.narratorId);
+		const [authorRows, seriesRows, tagRows, statusRows, genreRows, formatRows, narratorRows] = ids.length === 0
+			? [[], [], [], [], [], [], []]
+			: await Promise.all([
 				db.select({
+					bookId: bookAuthors.bookId,
 					id: authors.id,
 					name: authors.name,
 					photoUrl: authors.photoUrl,
@@ -134,28 +142,49 @@ export const GET: RequestHandler = async ({ url }) => {
 					isPrimary: bookAuthors.isPrimary
 				}).from(bookAuthors)
 					.innerJoin(authors, eq(bookAuthors.authorId, authors.id))
-					.where(eq(bookAuthors.bookId, book.id)),
+					.where(inArray(bookAuthors.bookId, ids))
+					.orderBy(asc(bookAuthors.id)),
 				db.select({
+					bookId: bookSeries.bookId,
 					id: series.id,
 					title: series.title,
 					bookNum: bookSeries.bookNum,
 					bookNumEnd: bookSeries.bookNumEnd
 				}).from(bookSeries)
 					.innerJoin(series, eq(bookSeries.seriesId, series.id))
-					.where(eq(bookSeries.bookId, book.id)),
+					.where(inArray(bookSeries.bookId, ids))
+					.orderBy(asc(bookSeries.id)),
 				db.select({
+					bookId: bookTags.bookId,
 					id: tags.id,
 					name: tags.name,
 					color: tags.color,
 					icon: tags.icon
 				}).from(bookTags)
 					.innerJoin(tags, eq(bookTags.tagId, tags.id))
-					.where(eq(bookTags.bookId, book.id)),
-				book.statusId ? db.select().from(statuses).where(eq(statuses.id, book.statusId)).limit(1) : Promise.resolve([]),
-				book.genreId ? db.select().from(genres).where(eq(genres.id, book.genreId)).limit(1) : Promise.resolve([]),
-				book.formatId ? db.select().from(formats).where(eq(formats.id, book.formatId)).limit(1) : Promise.resolve([]),
-				book.narratorId ? db.select().from(narrators).where(eq(narrators.id, book.narratorId)).limit(1) : Promise.resolve([])
+					.where(inArray(bookTags.bookId, ids))
+					.orderBy(asc(bookTags.id)),
+				statusIds.length ? db.select().from(statuses).where(inArray(statuses.id, statusIds)) : [],
+				genreIds.length ? db.select().from(genres).where(inArray(genres.id, genreIds)) : [],
+				formatIds.length ? db.select().from(formats).where(inArray(formats.id, formatIds)) : [],
+				narratorIds.length ? db.select().from(narrators).where(inArray(narrators.id, narratorIds)) : []
 			]);
+		const authorsBy = groupByBook(authorRows);
+		const seriesBy = groupByBook(seriesRows);
+		const tagsBy = groupByBook(tagRows);
+		const statusBy = byId(statusRows);
+		const genreBy = byId(genreRows);
+		const formatBy = byId(formatRows);
+		const narratorBy = byId(narratorRows);
+
+		const booksWithDetails = booksList.map((book) => {
+			const bookAuthorsData = authorsBy.get(book.id) ?? [];
+			const bookSeriesData = seriesBy.get(book.id) ?? [];
+			const bookTagsData = tagsBy.get(book.id) ?? [];
+			const status = book.statusId ? statusBy.get(book.statusId) : undefined;
+			const genre = book.genreId ? genreBy.get(book.genreId) : undefined;
+			const format = book.formatId ? formatBy.get(book.formatId) : undefined;
+			const narrator = book.narratorId ? narratorBy.get(book.narratorId) : undefined;
 
 			return {
 				id: book.id,
@@ -197,32 +226,32 @@ export const GET: RequestHandler = async ({ url }) => {
 					bookNumEnd: s.bookNumEnd
 				})),
 				tags: bookTagsData,
-				status: statusData[0] ? {
-					id: statusData[0].id,
-					name: statusData[0].name,
-					color: statusData[0].color,
-					icon: statusData[0].icon
+				status: status ? {
+					id: status.id,
+					name: status.name,
+					color: status.color,
+					icon: status.icon
 				} : null,
-				genre: genreData[0] ? {
-					id: genreData[0].id,
-					name: genreData[0].name,
-					color: genreData[0].color
+				genre: genre ? {
+					id: genre.id,
+					name: genre.name,
+					color: genre.color
 				} : null,
-				format: formatData[0] ? {
-					id: formatData[0].id,
-					name: formatData[0].name,
-					color: formatData[0].color,
-					icon: formatData[0].icon
+				format: format ? {
+					id: format.id,
+					name: format.name,
+					color: format.color,
+					icon: format.icon
 				} : null,
-				narrator: narratorData[0] ? {
-					id: narratorData[0].id,
-					name: narratorData[0].name,
-					photoUrl: narratorData[0].photoUrl
+				narrator: narrator ? {
+					id: narrator.id,
+					name: narrator.name,
+					photoUrl: narrator.photoUrl
 				} : null,
 				createdAt: book.createdAt,
 				updatedAt: book.updatedAt
 			};
-		}));
+		});
 
 		return json({
 			books: booksWithDetails,

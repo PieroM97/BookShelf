@@ -1,7 +1,7 @@
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { db, bookTags } from '#lib/server/db/index.ts';
-import { eq, and, inArray, sql } from 'drizzle-orm';
+import { and, inArray } from 'drizzle-orm';
 import { canEditBookCatalog, partitionBooks } from '#lib/server/services/libraryShareService.ts';
 
 export const POST: RequestHandler = async ({ request, locals }) => {
@@ -30,42 +30,25 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	const note = skipped.length > 0 ? `; ${skipped.length} skipped (no permission or not found)` : '';
 
 	const now = new Date().toISOString();
-	let updated = 0;
 
-	if (action === 'add') {
-		// Add tags to books
-		for (const bookId of allowed) {
-			for (const tagId of tagIds) {
-				// Check if already exists
-				const existing = await db
-					.select()
-					.from(bookTags)
-					.where(and(eq(bookTags.bookId, bookId), eq(bookTags.tagId, tagId)))
-					.limit(1);
-
-				if (!existing[0]) {
-					await db.insert(bookTags).values({
-						bookId,
-						tagId,
-						createdAt: now,
-						updatedAt: now
-					});
-					updated++;
+	// All books and tags in one transaction: a failure part-way changes nothing
+	if (allowed.length > 0) {
+		db.transaction((tx) => {
+			if (action === 'add') {
+				const current = tx.select({ bookId: bookTags.bookId, tagId: bookTags.tagId }).from(bookTags)
+					.where(and(inArray(bookTags.bookId, allowed), inArray(bookTags.tagId, tagIds))).all();
+				const have = new Set(current.map((r) => `${r.bookId}:${r.tagId}`));
+				const rows = [];
+				for (const bookId of allowed) {
+					for (const tagId of new Set<number>(tagIds)) {
+						if (!have.has(`${bookId}:${tagId}`)) rows.push({ bookId, tagId, createdAt: now, updatedAt: now });
+					}
 				}
+				if (rows.length > 0) tx.insert(bookTags).values(rows).run();
+			} else {
+				tx.delete(bookTags).where(and(inArray(bookTags.bookId, allowed), inArray(bookTags.tagId, tagIds))).run();
 			}
-		}
-	} else {
-		// Remove tags from books
-		for (const bookId of allowed) {
-			for (const tagId of tagIds) {
-				const result = await db
-					.delete(bookTags)
-					.where(and(eq(bookTags.bookId, bookId), eq(bookTags.tagId, tagId)));
-				if (result.changes > 0) {
-					updated++;
-				}
-			}
-		}
+		});
 	}
 
 	return json({

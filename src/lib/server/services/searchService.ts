@@ -3,6 +3,7 @@ import { like, eq, sql, asc, desc, and, or, gte, lte, ne, isNull, isNotNull, inA
 import { personalCols, overlayPersonal, viewerBooks as vub } from './personalState';
 import { reachableBookCond, reachableEntityCond, type Viewer } from './libraryShareService';
 import { releaseDateFromFirstDay } from './releaseDateSql';
+import { distinctIds, groupByBook, byId } from '#lib/server/utils/batch.ts';
 
 export interface AutocompleteResult {
 	books: {
@@ -406,73 +407,59 @@ export async function advancedSearch(filters: AdvancedSearchFilters, viewer: Vie
 		.limit(limit)
 		.offset(offset)).map((r) => r.book), userId);
 
-	// Fetch relations for each book
-	const items = await Promise.all(
-		booksList.map(async (book) => {
-			const [authorData, seriesData, tagData, statusData, genreData, formatData, narratorData] = await Promise.all([
-				db.select({
-					id: authors.id,
-					name: authors.name
-				})
-					.from(bookAuthors)
-					.innerJoin(authors, eq(bookAuthors.authorId, authors.id))
-					.where(eq(bookAuthors.bookId, book.id))
-					.orderBy(asc(bookAuthors.displayOrder)),
+	// Relations for the whole page: one query per relation with inArray, grouped in JS
+	const ids = booksList.map((b) => b.id);
+	const statusIds = distinctIds(booksList, (b) => b.statusId);
+	const genreIds = distinctIds(booksList, (b) => b.genreId);
+	const formatIds = distinctIds(booksList, (b) => b.formatId);
+	const narratorIds = distinctIds(booksList, (b) => b.narratorId);
+	const [authorRows, seriesRows, tagRows, statusRows, genreRows, formatRows, narratorRows] = ids.length === 0
+		? [[], [], [], [], [], [], []]
+		: await Promise.all([
+			db.select({ bookId: bookAuthors.bookId, id: authors.id, name: authors.name })
+				.from(bookAuthors)
+				.innerJoin(authors, eq(bookAuthors.authorId, authors.id))
+				.where(inArray(bookAuthors.bookId, ids))
+				.orderBy(asc(bookAuthors.displayOrder), asc(bookAuthors.id)),
+			db.select({ bookId: bookSeries.bookId, id: series.id, title: series.title, bookNum: bookSeries.bookNum })
+				.from(bookSeries)
+				.innerJoin(series, eq(bookSeries.seriesId, series.id))
+				.where(inArray(bookSeries.bookId, ids))
+				.orderBy(asc(bookSeries.displayOrder), asc(bookSeries.id)),
+			db.select({ bookId: bookTags.bookId, id: tags.id, name: tags.name, color: tags.color })
+				.from(bookTags)
+				.innerJoin(tags, eq(bookTags.tagId, tags.id))
+				.where(inArray(bookTags.bookId, ids))
+				.orderBy(asc(bookTags.id)),
+			statusIds.length ? db.select({ id: statuses.id, name: statuses.name, color: statuses.color, icon: statuses.icon }).from(statuses).where(inArray(statuses.id, statusIds)) : [],
+			genreIds.length ? db.select({ id: genres.id, name: genres.name }).from(genres).where(inArray(genres.id, genreIds)) : [],
+			formatIds.length ? db.select({ id: formats.id, name: formats.name }).from(formats).where(inArray(formats.id, formatIds)) : [],
+			narratorIds.length ? db.select({ id: narrators.id, name: narrators.name }).from(narrators).where(inArray(narrators.id, narratorIds)) : []
+		]);
+	const authorsBy = groupByBook(authorRows);
+	const seriesBy = groupByBook(seriesRows);
+	const tagsBy = groupByBook(tagRows);
+	const statusBy = byId(statusRows);
+	const genreBy = byId(genreRows);
+	const formatBy = byId(formatRows);
+	const narratorBy = byId(narratorRows);
 
-				db.select({
-					id: series.id,
-					title: series.title,
-					bookNum: bookSeries.bookNum
-				})
-					.from(bookSeries)
-					.innerJoin(series, eq(bookSeries.seriesId, series.id))
-					.where(eq(bookSeries.bookId, book.id))
-					.orderBy(asc(bookSeries.displayOrder)),
-
-				db.select({
-					id: tags.id,
-					name: tags.name,
-					color: tags.color
-				})
-					.from(bookTags)
-					.innerJoin(tags, eq(bookTags.tagId, tags.id))
-					.where(eq(bookTags.bookId, book.id)),
-
-				book.statusId
-					? db.select().from(statuses).where(eq(statuses.id, book.statusId)).limit(1)
-					: Promise.resolve([]),
-
-				book.genreId
-					? db.select().from(genres).where(eq(genres.id, book.genreId)).limit(1)
-					: Promise.resolve([]),
-
-				book.formatId
-					? db.select().from(formats).where(eq(formats.id, book.formatId)).limit(1)
-					: Promise.resolve([]),
-
-				book.narratorId
-					? db.select().from(narrators).where(eq(narrators.id, book.narratorId)).limit(1)
-					: Promise.resolve([])
-			]);
-
-			return {
-				id: book.id,
-				title: book.title,
-				coverImageUrl: book.coverImageUrl,
-				rating: book.rating,
-				pageCount: book.pageCount,
-				completedDate: book.completedDate,
-				releaseDate: book.releaseDate,
-				authors: authorData,
-				series: seriesData,
-				tags: tagData,
-				status: statusData[0] ? { id: statusData[0].id, name: statusData[0].name, color: statusData[0].color, icon: statusData[0].icon } : null,
-				genre: genreData[0] ? { id: genreData[0].id, name: genreData[0].name } : null,
-				format: formatData[0] ? { id: formatData[0].id, name: formatData[0].name } : null,
-				narrator: narratorData[0] ? { id: narratorData[0].id, name: narratorData[0].name } : null
-			};
-		})
-	);
+	const items = booksList.map((book) => ({
+		id: book.id,
+		title: book.title,
+		coverImageUrl: book.coverImageUrl,
+		rating: book.rating,
+		pageCount: book.pageCount,
+		completedDate: book.completedDate,
+		releaseDate: book.releaseDate,
+		authors: authorsBy.get(book.id) ?? [],
+		series: seriesBy.get(book.id) ?? [],
+		tags: tagsBy.get(book.id) ?? [],
+		status: (book.statusId && statusBy.get(book.statusId)) || null,
+		genre: (book.genreId && genreBy.get(book.genreId)) || null,
+		format: (book.formatId && formatBy.get(book.formatId)) || null,
+		narrator: (book.narratorId && narratorBy.get(book.narratorId)) || null
+	}));
 
 	return { items, total, page, limit, totalPages };
 }

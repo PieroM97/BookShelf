@@ -275,77 +275,79 @@ export async function applyStatusChange(
 
 	const today = todayInAppTz();
 	const explicit = opts.dates ?? {};
-	let fallbackOwnerId: number | null | undefined;
+	// A book with no acting user and no owner falls back on the first admin; looked up before the
+	// transaction, which must not await
+	const fallbackOwnerId = opts.userId == null && bookRows.some((b) => b.ownerId == null) ? await getDefaultOwnerId() : null;
 	const completions: { userId: number; id: number; title: string; completedDate: string | null }[] = [];
 
-	for (const book of bookRows) {
-		let userId = opts.userId ?? book.ownerId ?? null;
-		if (userId === null) {
-			if (fallbackOwnerId === undefined) fallbackOwnerId = await getDefaultOwnerId();
-			userId = fallbackOwnerId;
-		}
-		if (userId === null) {
-			// No acting user and no admin to fall back on: nobody's record to move
-			result.unchanged.push(book.id);
-			continue;
-		}
+	// Every book's row in one transaction: a failure part-way moves none of them
+	db.transaction((tx) => {
+		for (const book of bookRows) {
+			const userId = opts.userId ?? book.ownerId ?? fallbackOwnerId;
+			if (userId === null) {
+				// No acting user and no admin to fall back on: nobody's record to move
+				result.unchanged.push(book.id);
+				continue;
+			}
 
-		const [row] = await db
-			.select({ id: userBooks.id, statusId: userBooks.statusId, startReadingDate: userBooks.startReadingDate, completedDate: userBooks.completedDate })
-			.from(userBooks)
-			.where(and(eq(userBooks.userId, userId), eq(userBooks.bookId, book.id)))
-			.limit(1);
+			const row = tx
+				.select({ id: userBooks.id, statusId: userBooks.statusId, startReadingDate: userBooks.startReadingDate, completedDate: userBooks.completedDate })
+				.from(userBooks)
+				.where(and(eq(userBooks.userId, userId), eq(userBooks.bookId, book.id)))
+				.limit(1)
+				.get();
 
-		if ((row?.statusId ?? null) === statusId) {
-			result.unchanged.push(book.id);
-			continue;
+			if ((row?.statusId ?? null) === statusId) {
+				result.unchanged.push(book.id);
+				continue;
+			}
+
+			let startReadingDate = row?.startReadingDate ?? null;
+			if (explicit.startReadingDate !== undefined) {
+				startReadingDate = explicit.startReadingDate;
+			} else if (notStarted) {
+				startReadingDate = null;
+			} else if (isCurrent && isEmptyDate(startReadingDate)) {
+				startReadingDate = opts.stampDates?.startReadingDate ?? today;
+			} else if (isRead && isEmptyDate(startReadingDate) && opts.stampDates?.startReadingDate) {
+				startReadingDate = opts.stampDates.startReadingDate;
+			}
+
+			let completedDate = row?.completedDate ?? null;
+			if (explicit.completedDate !== undefined) {
+				completedDate = explicit.completedDate;
+			} else if (!isRead) {
+				// Only a Done book has a finish date
+				completedDate = null;
+			} else if (isEmptyDate(completedDate)) {
+				completedDate = opts.stampDates?.completedDate ?? today;
+			}
+
+			const now = new Date().toISOString();
+			if (row) {
+				tx.update(userBooks)
+					.set({ statusId, startReadingDate, completedDate, updatedAt: now })
+					.where(eq(userBooks.id, row.id))
+					.run();
+				result.userBooksUpdated++;
+			} else {
+				tx.insert(userBooks).values({
+					userId,
+					bookId: book.id,
+					statusId,
+					startReadingDate,
+					completedDate,
+					addedAt: now,
+					createdAt: now,
+					updatedAt: now
+				}).run();
+				result.userBooksCreated++;
+			}
+			result.changed.push(book.id);
+
+			if (isRead) completions.push({ userId, id: book.id, title: book.title, completedDate });
 		}
-
-		let startReadingDate = row?.startReadingDate ?? null;
-		if (explicit.startReadingDate !== undefined) {
-			startReadingDate = explicit.startReadingDate;
-		} else if (notStarted) {
-			startReadingDate = null;
-		} else if (isCurrent && isEmptyDate(startReadingDate)) {
-			startReadingDate = opts.stampDates?.startReadingDate ?? today;
-		} else if (isRead && isEmptyDate(startReadingDate) && opts.stampDates?.startReadingDate) {
-			startReadingDate = opts.stampDates.startReadingDate;
-		}
-
-		let completedDate = row?.completedDate ?? null;
-		if (explicit.completedDate !== undefined) {
-			completedDate = explicit.completedDate;
-		} else if (!isRead) {
-			// Only a Done book has a finish date
-			completedDate = null;
-		} else if (isEmptyDate(completedDate)) {
-			completedDate = opts.stampDates?.completedDate ?? today;
-		}
-
-		const now = new Date().toISOString();
-		if (row) {
-			await db
-				.update(userBooks)
-				.set({ statusId, startReadingDate, completedDate, updatedAt: now })
-				.where(eq(userBooks.id, row.id));
-			result.userBooksUpdated++;
-		} else {
-			await db.insert(userBooks).values({
-				userId,
-				bookId: book.id,
-				statusId,
-				startReadingDate,
-				completedDate,
-				addedAt: now,
-				createdAt: now,
-				updatedAt: now
-			});
-			result.userBooksCreated++;
-		}
-		result.changed.push(book.id);
-
-		if (isRead) completions.push({ userId, id: book.id, title: book.title, completedDate });
-	}
+	});
 
 	if (result.changed.length > 0) await recomputeSeriesStatusesForBooks(result.changed);
 

@@ -186,68 +186,6 @@ export const PUT: RequestHandler = async ({ request, locals }) => {
 		}
 
 		try {
-			// Handle author - use existing ID if provided, otherwise create new
-			let authorId: number | null = null;
-			if (bookData.authorId) {
-				authorId = bookData.authorId;
-			} else if (bookData.author && bookData.author.trim()) {
-				// Check if author exists
-				const existingAuthor = await db.select()
-					.from(authors)
-					.where(eq(authors.name, bookData.author.trim()))
-					.get();
-
-				if (existingAuthor) {
-					authorId = existingAuthor.id;
-				} else {
-					// Create new author
-					const newAuthor = await db.insert(authors)
-						.values({ name: bookData.author.trim() })
-						.returning();
-					authorId = newAuthor[0].id;
-				}
-			}
-
-			// Handle series
-			let seriesId: number | null = null;
-			if (bookData.seriesId) {
-				seriesId = bookData.seriesId;
-			} else if (bookData.seriesName && bookData.seriesName.trim()) {
-				const existingSeries = await db.select()
-					.from(series)
-					.where(eq(series.title, bookData.seriesName.trim()))
-					.get();
-
-				if (existingSeries) {
-					seriesId = existingSeries.id;
-				} else {
-					const newSeries = await db.insert(series)
-						.values({ title: bookData.seriesName.trim() })
-						.returning();
-					seriesId = newSeries[0].id;
-				}
-			}
-
-			// Handle narrator
-			let narratorId: number | null = null;
-			if (bookData.narratorId) {
-				narratorId = bookData.narratorId;
-			} else if (bookData.narratorName && bookData.narratorName.trim()) {
-				const existingNarrator = await db.select()
-					.from(narrators)
-					.where(eq(narrators.name, bookData.narratorName.trim()))
-					.get();
-
-				if (existingNarrator) {
-					narratorId = existingNarrator.id;
-				} else {
-					const newNarrator = await db.insert(narrators)
-						.values({ name: bookData.narratorName.trim() })
-						.returning();
-					narratorId = newNarrator[0].id;
-				}
-			}
-
 			// Parse dates
 			const completedDate = bookData.listenDate || null;
 			const startReadingDate = calculateStartDate(completedDate);
@@ -265,61 +203,98 @@ export const PUT: RequestHandler = async ({ request, locals }) => {
 				coverImageUrl = null; // Will use originalCoverUrl as fallback
 			}
 
-			const now = new Date().toISOString();
+			const userId = locals.user.id;
 
-			// Create the book
-			const newBook = await db.insert(books).values({
-				title: bookData.title,
-				narratorId,
-				genreId: bookData.genreId || null,
-				formatId,
-				coverImageUrl,
-				originalCoverUrl,
-				asin: bookData.asin || null,
-				ownerId: locals.user.id,
-				createdAt: now,
-				updatedAt: now
-			}).returning();
+			// One transaction per book: its new author, series and narrator, the book, the user's
+			// row and the links land together or not at all (synchronous, as better-sqlite3 requires)
+			db.transaction((tx) => {
+				// Handle author - use existing ID if provided, otherwise create new
+				let authorId: number | null = null;
+				if (bookData.authorId) {
+					authorId = bookData.authorId;
+				} else if (bookData.author && bookData.author.trim()) {
+					const existingAuthor = tx.select().from(authors).where(eq(authors.name, bookData.author.trim())).get();
+					authorId = existingAuthor
+						? existingAuthor.id
+						: tx.insert(authors).values({ name: bookData.author.trim() }).returning().get().id;
+				}
 
-			const bookId = newBook[0].id;
+				// Handle series
+				let seriesId: number | null = null;
+				if (bookData.seriesId) {
+					seriesId = bookData.seriesId;
+				} else if (bookData.seriesName && bookData.seriesName.trim()) {
+					const existingSeries = tx.select().from(series).where(eq(series.title, bookData.seriesName.trim())).get();
+					seriesId = existingSeries
+						? existingSeries.id
+						: tx.insert(series).values({ title: bookData.seriesName.trim() }).returning().get().id;
+				}
 
-			// Add book to user's personal library (user_books table), which holds their reading state
-			await db.insert(userBooks).values({
-				userId: locals.user.id,
-				bookId,
-				statusId: bookData.statusId || null,
-				startReadingDate,
-				completedDate,
-				addedAt: now,
-				createdAt: now,
-				updatedAt: now
+				// Handle narrator
+				let narratorId: number | null = null;
+				if (bookData.narratorId) {
+					narratorId = bookData.narratorId;
+				} else if (bookData.narratorName && bookData.narratorName.trim()) {
+					const existingNarrator = tx.select().from(narrators).where(eq(narrators.name, bookData.narratorName.trim())).get();
+					narratorId = existingNarrator
+						? existingNarrator.id
+						: tx.insert(narrators).values({ name: bookData.narratorName.trim() }).returning().get().id;
+				}
+
+				const now = new Date().toISOString();
+
+				// Create the book
+				const bookId = tx.insert(books).values({
+					title: bookData.title,
+					narratorId,
+					genreId: bookData.genreId || null,
+					formatId,
+					coverImageUrl,
+					originalCoverUrl,
+					asin: bookData.asin || null,
+					ownerId: userId,
+					createdAt: now,
+					updatedAt: now
+				}).returning().get().id;
+
+				// Add book to user's personal library (user_books table), which holds their reading state
+				tx.insert(userBooks).values({
+					userId,
+					bookId,
+					statusId: bookData.statusId || null,
+					startReadingDate,
+					completedDate,
+					addedAt: now,
+					createdAt: now,
+					updatedAt: now
+				}).run();
+
+				// Add author to junction table
+				if (authorId) {
+					tx.insert(bookAuthors).values({
+						bookId,
+						authorId,
+						role: 'Author',
+						isPrimary: true,
+						displayOrder: 0,
+						createdAt: now,
+						updatedAt: now
+					}).run();
+				}
+
+				// Add series to junction table
+				if (seriesId) {
+					tx.insert(bookSeries).values({
+						bookId,
+						seriesId,
+						bookNum: bookData.bookNum || null,
+						isPrimary: true,
+						displayOrder: 0,
+						createdAt: now,
+						updatedAt: now
+					}).run();
+				}
 			});
-
-			// Add author to junction table
-			if (authorId) {
-				await db.insert(bookAuthors).values({
-					bookId,
-					authorId,
-					role: 'Author',
-					isPrimary: true,
-					displayOrder: 0,
-					createdAt: now,
-					updatedAt: now
-				});
-			}
-
-			// Add series to junction table
-			if (seriesId) {
-				await db.insert(bookSeries).values({
-					bookId,
-					seriesId,
-					bookNum: bookData.bookNum || null,
-					isPrimary: true,
-					displayOrder: 0,
-					createdAt: now,
-					updatedAt: now
-				});
-			}
 
 			results.imported++;
 		} catch (bookError) {

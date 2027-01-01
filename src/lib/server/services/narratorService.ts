@@ -117,26 +117,28 @@ export async function getNarrators(options: GetNarratorsOptions = {}): Promise<{
 		.limit(limit)
 		.offset(offset);
 
-	// Get stats for each narrator
-	const items = await Promise.all(
-		narratorsList.map(async (narrator) => {
-			// Book stats (narratorId on books)
-			const bookStatsResult = await db
-				.select({
-					count: sql<number>`count(*)`,
-					avgRating: sql<number>`avg(CASE WHEN ${vub.rating} > 0 THEN ${vub.rating} ELSE NULL END)`
-				})
-				.from(books)
-				.leftJoin(vub, and(eq(vub.bookId, books.id), eq(vub.userId, userId ?? -1)))
-				.where(and(eq(books.narratorId, narrator.id), userLibraryCondition));
-
-			return {
-				...narrator,
-				bookCount: bookStatsResult[0]?.count ?? 0,
-				avgRating: bookStatsResult[0]?.avgRating ? parseFloat(bookStatsResult[0].avgRating.toFixed(1)) : null
-			};
+	// Book stats (narratorId on books) for the whole page in one grouped query
+	const pageNarratorIds = narratorsList.map((n) => n.id);
+	const statsRows = pageNarratorIds.length === 0 ? [] : await db
+		.select({
+			narratorId: books.narratorId,
+			count: sql<number>`count(*)`,
+			avgRating: sql<number>`avg(CASE WHEN ${vub.rating} > 0 THEN ${vub.rating} ELSE NULL END)`
 		})
-	);
+		.from(books)
+		.leftJoin(vub, and(eq(vub.bookId, books.id), eq(vub.userId, userId ?? -1)))
+		.where(and(inArray(books.narratorId, pageNarratorIds), userLibraryCondition))
+		.groupBy(books.narratorId);
+	const statsBy = new Map(statsRows.map((r) => [r.narratorId, r]));
+
+	const items = narratorsList.map((narrator) => {
+		const stats = statsBy.get(narrator.id);
+		return {
+			...narrator,
+			bookCount: stats?.count ?? 0,
+			avgRating: stats?.avgRating ? parseFloat(stats.avgRating.toFixed(1)) : null
+		};
+	});
 
 	// Get tags and cover books if including stats
 	if (includeStats && items.length > 0) {

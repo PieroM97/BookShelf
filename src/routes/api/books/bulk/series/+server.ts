@@ -36,35 +36,25 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	let updated = 0;
 
 	if (action === 'add') {
-		// Add books to series
-		for (const bookId of allowed) {
-			// Check if already exists
-			const existing = await db
-				.select()
-				.from(bookSeries)
-				.where(and(eq(bookSeries.bookId, bookId), eq(bookSeries.seriesId, seriesId)))
-				.limit(1);
-
-			if (!existing[0]) {
-				// Check if this is the first series for this book
-				const existingSeries = await db
-					.select()
-					.from(bookSeries)
-					.where(eq(bookSeries.bookId, bookId))
-					.limit(1);
-
-				await db.insert(bookSeries).values({
-					bookId,
-					seriesId,
-					bookNum: bookNum || null,
-					isPrimary: existingSeries.length === 0, // First series is primary
-					displayOrder: existingSeries.length,
-					createdAt: now,
-					updatedAt: now
-				});
-				updated++;
-			}
-		}
+		// Add books to series, all in one transaction; the first series of a book is its primary
+		updated = db.transaction((tx) => {
+			const current = allowed.length > 0
+				? tx.select({ bookId: bookSeries.bookId, seriesId: bookSeries.seriesId }).from(bookSeries).where(inArray(bookSeries.bookId, allowed)).all()
+				: [];
+			const inAny = new Set(current.map((r) => r.bookId));
+			const inThis = new Set(current.filter((r) => r.seriesId === seriesId).map((r) => r.bookId));
+			const rows = allowed.filter((bookId) => !inThis.has(bookId)).map((bookId) => ({
+				bookId,
+				seriesId,
+				bookNum: bookNum || null,
+				isPrimary: !inAny.has(bookId), // First series is primary
+				displayOrder: inAny.has(bookId) ? 1 : 0,
+				createdAt: now,
+				updatedAt: now
+			}));
+			if (rows.length > 0) tx.insert(bookSeries).values(rows).run();
+			return rows.length;
+		});
 		await recomputeSeriesStatuses([seriesId]);
 
 		return json({
@@ -74,14 +64,14 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 			message: `Added ${updated} book(s) to series${note}`
 		});
 	} else if (action === 'remove') {
-		// Remove books from specific series
-		for (const bookId of allowed) {
-			const result = await db
-				.delete(bookSeries)
-				.where(and(eq(bookSeries.bookId, bookId), eq(bookSeries.seriesId, seriesId)));
-			if (result.changes > 0) {
-				updated++;
-			}
+		// Remove books from this series, in one statement; updated counts the books that were in it
+		if (allowed.length > 0) {
+			const match = and(inArray(bookSeries.bookId, allowed), eq(bookSeries.seriesId, seriesId));
+			updated = db.transaction((tx) => {
+				const had = tx.select({ bookId: bookSeries.bookId }).from(bookSeries).where(match).all();
+				tx.delete(bookSeries).where(match).run();
+				return new Set(had.map((r) => r.bookId)).size;
+			});
 		}
 
 		await recomputeSeriesStatuses([seriesId]);
@@ -93,18 +83,15 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 			message: `Removed ${updated} book(s) from series${note}`
 		});
 	} else {
-		// Clear all series from books
+		// Clear all series from books, in one statement; updated counts the books that were in any
 		const cleared = allowed.length > 0
-			? await db.select({ seriesId: bookSeries.seriesId }).from(bookSeries).where(inArray(bookSeries.bookId, allowed))
+			? db.transaction((tx) => {
+				const had = tx.select({ bookId: bookSeries.bookId, seriesId: bookSeries.seriesId }).from(bookSeries).where(inArray(bookSeries.bookId, allowed)).all();
+				tx.delete(bookSeries).where(inArray(bookSeries.bookId, allowed)).run();
+				return had;
+			})
 			: [];
-		for (const bookId of allowed) {
-			const result = await db
-				.delete(bookSeries)
-				.where(eq(bookSeries.bookId, bookId));
-			if (result.changes > 0) {
-				updated++;
-			}
-		}
+		updated = new Set(cleared.map((r) => r.bookId)).size;
 		await recomputeSeriesStatuses(cleared.map((r) => r.seriesId));
 
 		return json({

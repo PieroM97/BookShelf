@@ -7,6 +7,7 @@
  */
 
 import { db } from '#lib/server/db/index.ts';
+import type { Executor } from '#lib/server/db/tx.ts';
 import { bookEbookHashes, books, koreaderProgress } from '#lib/server/db/schema.ts';
 import { and, eq, inArray } from 'drizzle-orm';
 import { holdsBook } from './libraryShareService';
@@ -28,10 +29,16 @@ export async function rememberEbookHash(
 	hash: string,
 	source: EbookHashSource
 ): Promise<boolean> {
-	const result = await db
+	return rememberEbookHashSync(db, bookId, hash, source);
+}
+
+/** rememberEbookHash for use inside a transaction (synchronous, on the handle given) */
+export function rememberEbookHashSync(ex: Executor, bookId: number, hash: string, source: EbookHashSource): boolean {
+	const result = ex
 		.insert(bookEbookHashes)
 		.values({ bookId, hash, source, createdAt: new Date().toISOString() })
-		.onConflictDoNothing();
+		.onConflictDoNothing()
+		.run();
 
 	return result.changes > 0;
 }

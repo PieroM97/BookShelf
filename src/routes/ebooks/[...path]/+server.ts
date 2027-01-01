@@ -1,10 +1,11 @@
 import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { existsSync, readFileSync, statSync } from 'fs';
+import { existsSync, statSync, createReadStream } from 'fs';
 import { join, extname, resolve, normalize, relative } from 'path';
 import { db, books } from '#lib/server/db/index.ts';
 import { inArray } from 'drizzle-orm';
 import { canReadEbook } from '#lib/server/services/libraryShareService.ts';
+import { fileResponseStream } from '#lib/server/services/ebookService.ts';
 
 // MIME types for ebook files
 const MIME_TYPES: Record<string, string> = {
@@ -82,10 +83,8 @@ export const GET: RequestHandler = async ({ params, locals }) => {
 	const ext = extname(filePath).toLowerCase();
 	const mimeType = MIME_TYPES[ext] || 'application/octet-stream';
 
-	// Read and return the file
-	const fileBuffer = readFileSync(filePath);
-
-	return new Response(fileBuffer, {
+	// Stream the file (with backpressure) rather than reading it into memory
+	return new Response(fileResponseStream(createReadStream(filePath)), {
 		headers: {
 			'Content-Type': mimeType,
 			'Content-Length': stats.size.toString(),

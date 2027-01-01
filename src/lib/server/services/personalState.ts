@@ -8,6 +8,7 @@ import { db, books, userBooks, statuses } from '#lib/server/db/index.ts';
 import { alias } from 'drizzle-orm/sqlite-core';
 import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import type { Book } from '#lib/server/db/schema.ts';
+import type { Executor } from '#lib/server/db/tx.ts';
 import { holdsBook } from './libraryShareService';
 
 /** The viewer's user_books row, aliased so it never collides with other user_books joins */
@@ -190,27 +191,33 @@ export function splitPersonal<T extends Record<string, unknown>>(data: T): {
 	return { catalog: catalog as never, personal: personal as PersonalWrite, statusId };
 }
 
-const STATUS_EXISTS = (statusId: number | null | undefined) =>
-	statusId == null ? Promise.resolve(true) : db.select({ id: statuses.id }).from(statuses).where(eq(statuses.id, statusId)).limit(1).then((r) => r.length > 0);
+const statusExists = (ex: Executor, statusId: number | null | undefined) =>
+	statusId == null || !!ex.select({ id: statuses.id }).from(statuses).where(eq(statuses.id, statusId)).limit(1).get();
 
 /**
  * Write personal fields to the user's own row for a book, creating the row when missing (which
  * also puts the book in their library). Undefined fields are left alone. Returns the row id.
  */
 export async function writePersonal(userId: number, bookId: number, data: PersonalWrite & { statusId?: number | null }): Promise<number> {
+	return writePersonalSync(db, userId, bookId, data);
+}
+
+/** writePersonal for use inside a transaction (synchronous, on the handle given) */
+export function writePersonalSync(ex: Executor, userId: number, bookId: number, data: PersonalWrite & { statusId?: number | null }): number {
 	const now = new Date().toISOString();
 	const set: Record<string, unknown> = {};
 	for (const [key, value] of Object.entries(data)) if (value !== undefined) set[key] = value;
-	if ('statusId' in set && !(await STATUS_EXISTS(set.statusId as number | null))) set.statusId = null;
-	const [existing] = await db.select({ id: userBooks.id }).from(userBooks)
-		.where(and(eq(userBooks.userId, userId), eq(userBooks.bookId, bookId))).limit(1);
+	if ('statusId' in set && !statusExists(ex, set.statusId as number | null)) set.statusId = null;
+	const existing = ex.select({ id: userBooks.id }).from(userBooks)
+		.where(and(eq(userBooks.userId, userId), eq(userBooks.bookId, bookId))).limit(1).get();
 	if (existing) {
-		if (Object.keys(set).length > 0) await db.update(userBooks).set({ ...set, updatedAt: now }).where(eq(userBooks.id, existing.id));
+		if (Object.keys(set).length > 0) ex.update(userBooks).set({ ...set, updatedAt: now }).where(eq(userBooks.id, existing.id)).run();
 		return existing.id;
 	}
-	const [created] = await db.insert(userBooks)
+	const created = ex.insert(userBooks)
 		.values({ userId, bookId, ...set, addedAt: now, createdAt: now, updatedAt: now })
-		.returning({ id: userBooks.id });
+		.returning({ id: userBooks.id })
+		.get();
 	return created.id;
 }
 

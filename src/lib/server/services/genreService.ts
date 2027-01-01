@@ -1,5 +1,5 @@
 import { db, genres, books } from '#lib/server/db/index.ts';
-import { eq, like, asc, desc, sql, and } from 'drizzle-orm';
+import { eq, like, asc, desc, sql, and, inArray } from 'drizzle-orm';
 import { viewerBooks as vub } from './personalState';
 import { reachableBookCond, type Viewer } from './libraryShareService';
 import type { Genre } from '#lib/server/db/schema.ts';
@@ -67,25 +67,28 @@ export async function getGenres(options: GetGenresOptions = {}): Promise<{
 		.limit(limit)
 		.offset(offset);
 
-	// Get book counts and avg ratings for each genre (filtered by user's library)
-	const items = await Promise.all(
-		genresList.map(async (genre) => {
-			const statsResult = await db
-				.select({
-					count: sql<number>`count(*)`,
-					avgRating: sql<number>`avg(CASE WHEN ${vub.rating} > 0 THEN ${vub.rating} ELSE NULL END)`
-				})
-				.from(books)
-				.leftJoin(vub, and(eq(vub.bookId, books.id), eq(vub.userId, userId ?? -1)))
-				.where(and(eq(books.genreId, genre.id), userLibraryCondition));
-
-			return {
-				...genre,
-				bookCount: statsResult[0]?.count ?? 0,
-				avgRating: statsResult[0]?.avgRating ? parseFloat(statsResult[0].avgRating.toFixed(1)) : null
-			};
+	// Book counts and avg ratings for the whole page in one grouped query (filtered by user's library)
+	const genreIds = genresList.map((g) => g.id);
+	const statsRows = genreIds.length === 0 ? [] : await db
+		.select({
+			genreId: books.genreId,
+			count: sql<number>`count(*)`,
+			avgRating: sql<number>`avg(CASE WHEN ${vub.rating} > 0 THEN ${vub.rating} ELSE NULL END)`
 		})
-	);
+		.from(books)
+		.leftJoin(vub, and(eq(vub.bookId, books.id), eq(vub.userId, userId ?? -1)))
+		.where(and(inArray(books.genreId, genreIds), userLibraryCondition))
+		.groupBy(books.genreId);
+	const statsBy = new Map(statsRows.map((r) => [r.genreId, r]));
+
+	const items = genresList.map((genre) => {
+		const stats = statsBy.get(genre.id);
+		return {
+			...genre,
+			bookCount: stats?.count ?? 0,
+			avgRating: stats?.avgRating ? parseFloat(stats.avgRating.toFixed(1)) : null
+		};
+	});
 
 	// If sorting by bookCount, we need to sort after fetching counts
 	if (sort === 'bookCount') {

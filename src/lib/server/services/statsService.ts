@@ -1,8 +1,9 @@
 import { db, books, authors, series, genres, narrators, tags, statuses, bookAuthors, bookTags, userBooks } from '#lib/server/db/index.ts';
-import { eq, sql, desc, asc, and, isNotNull, ne, gte, lt, or } from 'drizzle-orm';
+import { eq, sql, desc, asc, and, isNotNull, ne, gte, lt, or, inArray } from 'drizzle-orm';
 import { toLocalDate } from '#lib/utils/date.ts';
 import { currentYearInAppTz } from '#lib/server/utils/appTime.ts';
 import { viewerBooks as vub } from './personalState';
+import { distinctIds, byId } from '#lib/server/utils/batch.ts';
 import { reachableBookCond, reachableEntityCond, type Viewer } from './libraryShareService';
 
 // Status key constants (match V1 system statuses)
@@ -405,34 +406,37 @@ export async function getReadingTimeline(year?: number, userId?: number): Promis
 		))
 		.orderBy(desc(vub.completedDate))).map((r) => ({ ...r.book, rating: r.rating, completedDate: r.completedDate }));
 
-	// Get authors and genres for each book
-	const booksWithDetails = await Promise.all(
-		booksForYear.map(async (book) => {
-			const [authorResult, genreResult] = await Promise.all([
-				db.select({ name: authors.name })
-					.from(bookAuthors)
-					.innerJoin(authors, eq(bookAuthors.authorId, authors.id))
-					.where(eq(bookAuthors.bookId, book.id))
-					.orderBy(desc(bookAuthors.isPrimary), asc(bookAuthors.displayOrder))
-					.limit(1),
-				book.genreId
-					? db.select().from(genres).where(eq(genres.id, book.genreId)).limit(1)
-					: Promise.resolve([])
-			]);
+	// Primary author and genre for every book of the year in two queries, not two per book
+	const yearBookIds = booksForYear.map((b) => b.id);
+	const yearGenreIds = distinctIds(booksForYear, (b) => b.genreId);
+	const [authorRows, genreRows] = await Promise.all([
+		yearBookIds.length > 0
+			? db.select({ bookId: bookAuthors.bookId, name: authors.name })
+				.from(bookAuthors)
+				.innerJoin(authors, eq(bookAuthors.authorId, authors.id))
+				.where(inArray(bookAuthors.bookId, yearBookIds))
+				.orderBy(desc(bookAuthors.isPrimary), asc(bookAuthors.displayOrder), asc(bookAuthors.id))
+			: [],
+		yearGenreIds.length > 0 ? db.select().from(genres).where(inArray(genres.id, yearGenreIds)) : []
+	]);
+	const firstAuthor = new Map<number, string>();
+	for (const row of authorRows) if (!firstAuthor.has(row.bookId)) firstAuthor.set(row.bookId, row.name);
+	const genreById = byId(genreRows);
 
-			return {
-				id: book.id,
-				title: book.title,
-				coverImageUrl: book.coverImageUrl,
-				rating: book.rating,
-				completedDate: book.completedDate,
-				pageCount: book.pageCount,
-				author: authorResult[0]?.name || null,
-				genre: genreResult[0]?.name || null,
-				genreColor: genreResult[0]?.color || null
-			};
-		})
-	);
+	const booksWithDetails = booksForYear.map((book) => {
+		const genre = book.genreId ? genreById.get(book.genreId) : undefined;
+		return {
+			id: book.id,
+			title: book.title,
+			coverImageUrl: book.coverImageUrl,
+			rating: book.rating,
+			completedDate: book.completedDate,
+			pageCount: book.pageCount,
+			author: firstAuthor.get(book.id) || null,
+			genre: genre?.name || null,
+			genreColor: genre?.color || null
+		};
+	});
 
 	// Group by month
 	const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',

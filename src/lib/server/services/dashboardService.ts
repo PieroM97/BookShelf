@@ -554,7 +554,6 @@ export async function getUpNextInSeries(userId?: number, limit = 6): Promise<UpN
 	// Up Next is "my next book", so it stays on the viewer's own library (user_books) and never
 	// offers a book they don't hold. Since 2.31.0 the /series cards count every book the viewer can
 	// reach (seriesService.getAllSeries), so these counts can be lower than the card's: by design.
-	const seriesPageLibCond = libCond;
 
 	// Series set to DNF or Parked are skipped; a series with no status still counts
 	const excluded = await getExcludedSeriesStatusIds();
@@ -571,20 +570,30 @@ export async function getUpNextInSeries(userId?: number, limit = 6): Promise<UpN
 		.where(and(eq(vub.statusId, readStatusId), libCond, statusCond))
 		.limit(50); // Check up to 50 series
 
-	const results: UpNextInSeries[] = [];
+	// Every candidate series' books in one query (not one per series), grouped in JS in bookNum order
+	const seriesIds = seriesWithProgress.map((s) => s.seriesId);
+	const allSeriesBooks = seriesIds.length === 0 ? [] : await db.select({
+		seriesId: bookSeries.seriesId,
+		bookId: books.id,
+		bookNum: bookSeries.bookNum,
+		title: books.title,
+		statusId: vub.statusId
+	})
+		.from(bookSeries)
+		.innerJoin(books, eq(bookSeries.bookId, books.id)).leftJoin(vub, vubOn(userId))
+		.where(and(inArray(bookSeries.seriesId, seriesIds), libCond))
+		.orderBy(asc(bookSeries.bookNum), asc(bookSeries.id));
+	const booksBySeries = new Map<number, typeof allSeriesBooks>();
+	for (const row of allSeriesBooks) {
+		const list = booksBySeries.get(row.seriesId);
+		if (list) list.push(row);
+		else booksBySeries.set(row.seriesId, [row]);
+	}
 
+	// The next unread book of each series, in the order the series were found
+	const candidates = [];
 	for (const s of seriesWithProgress) {
-		// Get all books in this series
-		const seriesBooks = await db.select({
-			bookId: books.id,
-			bookNum: bookSeries.bookNum,
-			title: books.title,
-			statusId: vub.statusId
-		})
-			.from(bookSeries)
-			.innerJoin(books, eq(bookSeries.bookId, books.id)).leftJoin(vub, vubOn(userId))
-			.where(and(eq(bookSeries.seriesId, s.seriesId), libCond))
-			.orderBy(asc(bookSeries.bookNum));
+		const seriesBooks = booksBySeries.get(s.seriesId) ?? [];
 
 		const readBooks = seriesBooks.filter(b => b.statusId === readStatusId);
 		const unreadBooks = seriesBooks.filter(b => b.statusId !== readStatusId && b.statusId !== currentStatusId);
@@ -601,32 +610,35 @@ export async function getUpNextInSeries(userId?: number, limit = 6): Promise<UpN
 			.filter(b => (b.bookNum || 0) < (nextBook.bookNum || 999))
 			.sort((a, b) => (b.bookNum || 0) - (a.bookNum || 0))[0];
 
-		// Get full book data
-		const bookData = await getBooksCardData([nextBook.bookId], userId ?? null);
-		if (bookData.length === 0) continue;
+		candidates.push({ s, seriesBooks, readBooks, nextBook, previousBook });
+	}
 
-		// Read / total over the viewer's own library (see seriesPageLibCond)
-		const seriesPageBooks = await db.select({ statusId: vub.statusId })
-			.from(bookSeries)
-			.innerJoin(books, eq(bookSeries.bookId, books.id)).leftJoin(vub, vubOn(userId))
-			.where(and(eq(bookSeries.seriesId, s.seriesId), seriesPageLibCond));
-
-		results.push({
-			book: bookData[0],
-			seriesId: s.seriesId,
-			seriesTitle: s.seriesTitle,
-			bookNum: nextBook.bookNum,
-			previousBookTitle: previousBook?.title || null,
-			seriesProgress: {
-				read: readBooks.length,
-				total: seriesBooks.length,
-				percentage: Math.round((readBooks.length / seriesBooks.length) * 100)
-			},
-			seriesReadCount: seriesPageBooks.filter(b => b.statusId === readStatusId).length,
-			seriesBookCount: seriesPageBooks.length
-		});
-
-		if (results.length >= limit) break;
+	// Card data for the picks in one call; a pick without card data gives way to the next candidate
+	const results: UpNextInSeries[] = [];
+	let next = 0;
+	while (results.length < limit && next < candidates.length) {
+		const batch = candidates.slice(next, next + (limit - results.length));
+		next += batch.length;
+		const cards = new Map((await getBooksCardData(batch.map((c) => c.nextBook.bookId), userId ?? null)).map((b) => [b.id, b]));
+		for (const { s, seriesBooks, readBooks, nextBook, previousBook } of batch) {
+			const card = cards.get(nextBook.bookId);
+			if (!card) continue;
+			results.push({
+				book: card,
+				seriesId: s.seriesId,
+				seriesTitle: s.seriesTitle,
+				bookNum: nextBook.bookNum,
+				previousBookTitle: previousBook?.title || null,
+				seriesProgress: {
+					read: readBooks.length,
+					total: seriesBooks.length,
+					percentage: Math.round((readBooks.length / seriesBooks.length) * 100)
+				},
+				// Read / total over the viewer's own library: the same rows as seriesProgress
+				seriesReadCount: readBooks.length,
+				seriesBookCount: seriesBooks.length
+			});
+		}
 	}
 
 	return results;

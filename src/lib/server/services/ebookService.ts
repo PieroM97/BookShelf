@@ -4,11 +4,13 @@
  * Handles ebook file uploads, metadata extraction, and file management.
  */
 
-import { writeFile, unlink, mkdir, readFile } from 'fs/promises';
-import { existsSync, createReadStream } from 'fs';
+import { unlink, mkdir, open } from 'fs/promises';
+import { existsSync, createReadStream, createWriteStream } from 'fs';
 import { join, extname, basename } from 'path';
 import { randomBytes, createHash } from 'crypto';
-import type { Readable } from 'stream';
+import { Readable } from 'stream';
+import { pipeline } from 'stream/promises';
+import type { ReadableStream as NodeWebReadableStream } from 'stream/web';
 
 // Configuration
 const EBOOKS_DIR = 'static/ebooks';
@@ -74,6 +76,19 @@ function validateEbook(filename: string, size: number): { valid: boolean; error?
 	return { valid: true };
 }
 
+const KOREADER_BLOCK = 1024;
+
+// KOReader loops i from -1 to 10
+// i=-1: lshift(1024, -2) = lshift(1024, 30) = 0 (32-bit signed overflow)
+// i=0:  lshift(1024, 0) = 1024
+// i=1:  lshift(1024, 2) = 4096, etc.
+const KOREADER_OFFSETS: number[] = Array.from({ length: 12 }, (_, k) => {
+	const shift = 2 * (k - 1);
+	// Simulate LuaJIT's bit.lshift behavior with 32-bit signed overflow
+	const maskedShift = ((shift % 32) + 32) % 32; // Mask to 0-31 range
+	return (1024 << maskedShift) | 0; // Force 32-bit signed result
+});
+
 /**
  * Compute KOReader-compatible partial MD5 hash
  *
@@ -90,27 +105,13 @@ function validateEbook(filename: string, size: number): { valid: boolean; error?
  */
 export function computeKoreaderMd5(buffer: Buffer): string {
 	const md5 = createHash('md5');
-	const blockSize = 1024;
-	const base = 1024;
-
-	// KOReader loops i from -1 to 10
-	// i=-1: lshift(1024, -2) = lshift(1024, 30) = 0 (32-bit signed overflow)
-	// i=0:  lshift(1024, 0) = 1024
-	// i=1:  lshift(1024, 2) = 4096, etc.
-	for (let i = -1; i <= 10; i++) {
-		// Simulate LuaJIT's bit.lshift behavior with 32-bit signed overflow
-		const shift = 2 * i;
-		const maskedShift = ((shift % 32) + 32) % 32; // Mask to 0-31 range
-		const offset = (base << maskedShift) | 0; // Force 32-bit signed result
-
+	for (const offset of KOREADER_OFFSETS) {
 		if (offset >= buffer.length) {
 			continue; // KOReader continues the loop, doesn't break
 		}
 
 		// Read up to blockSize bytes from the offset
-		const end = Math.min(offset + blockSize, buffer.length);
-		const chunk = buffer.subarray(offset, end);
-
+		const chunk = buffer.subarray(offset, Math.min(offset + KOREADER_BLOCK, buffer.length));
 		if (chunk.length > 0) {
 			md5.update(chunk);
 		}
@@ -120,19 +121,40 @@ export function computeKoreaderMd5(buffer: Buffer): string {
 }
 
 /**
+ * The same partial MD5 read straight from a file: only the sampled blocks (12 KiB at most) are
+ * read, never the whole file
+ */
+export async function koreaderMd5OfFile(filepath: string): Promise<string> {
+	const handle = await open(filepath, 'r');
+	try {
+		const { size } = await handle.stat();
+		const md5 = createHash('md5');
+		const block = Buffer.alloc(KOREADER_BLOCK);
+		for (const offset of KOREADER_OFFSETS) {
+			if (offset >= size) continue;
+			const { bytesRead } = await handle.read(block, 0, Math.min(KOREADER_BLOCK, size - offset), offset);
+			if (bytesRead > 0) md5.update(block.subarray(0, bytesRead));
+		}
+		return md5.digest('hex');
+	} finally {
+		await handle.close();
+	}
+}
+
+/**
  * Compute KOReader-compatible partial MD5 hash of a file by path
  */
 export async function computeFileKoreaderMd5(filepath: string): Promise<string | null> {
 	try {
-		const buffer = await readFile(filepath);
-		return computeKoreaderMd5(buffer);
+		return await koreaderMd5OfFile(filepath);
 	} catch {
 		return null;
 	}
 }
 
 /**
- * Save an ebook file
+ * Save an ebook file. The upload is streamed to disk and hashed from there, not copied into
+ * another buffer first.
  */
 export async function saveEbook(
 	file: File,
@@ -151,12 +173,10 @@ export async function saveEbook(
 	const format = extname(file.name).toLowerCase().replace('.', '');
 
 	try {
-		const buffer = Buffer.from(await file.arrayBuffer());
+		await writeUpload(file, filepath);
 
 		// Compute KOReader-compatible partial MD5 hash for sync
-		const md5 = computeKoreaderMd5(buffer);
-
-		await writeFile(filepath, buffer);
+		const md5 = await koreaderMd5OfFile(filepath);
 
 		return {
 			success: true,
@@ -166,8 +186,25 @@ export async function saveEbook(
 		};
 	} catch (err) {
 		console.error('Error saving ebook:', err);
+		await unlink(filepath).catch(() => {});
 		return { success: false, error: 'Failed to save ebook file' };
 	}
+}
+
+/**
+ * Write an uploaded file to disk by streaming it, never holding a second full copy in memory.
+ * 'wx' by default: an existing file is never overwritten.
+ */
+export async function writeUpload(file: Blob, filepath: string, flags = 'wx'): Promise<void> {
+	await pipeline(Readable.fromWeb(file.stream() as NodeWebReadableStream), createWriteStream(filepath, { flags }));
+}
+
+/**
+ * A file as a web stream for a Response body, with backpressure: chunks are read only as fast
+ * as the client takes them
+ */
+export function fileResponseStream(stream: Readable): ReadableStream<Uint8Array> {
+	return Readable.toWeb(stream) as ReadableStream<Uint8Array>;
 }
 
 /**

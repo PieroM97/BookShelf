@@ -1,4 +1,3 @@
-import { readFile } from 'fs/promises';
 import { createReadStream } from 'fs';
 import path from 'path';
 import { pipeline } from 'stream/promises';
@@ -7,7 +6,7 @@ import { randomBytes } from 'crypto';
 import { mkdir, writeFile, copyFile, unlink } from 'fs/promises';
 import { constants as fsConstants } from 'fs';
 import { getStoragePaths, resolvePathPattern, type PathPatternContext } from './settingsService';
-import { computeKoreaderMd5 } from './ebookService';
+import { koreaderMd5OfFile } from './ebookService';
 import { createLogger } from './loggerService';
 import { resolveInside } from '#lib/server/utils/safePath.ts';
 import type AdmZip from 'adm-zip';
@@ -532,9 +531,8 @@ export async function saveEbookFile(
 
 	const resolvedPath = resolvePathPattern(ebookPathPattern, patternContext);
 
-	// Read file to compute KOReader-compatible partial MD5 hash for sync
-	const fileBuffer = await readFile(tempPath);
-	const md5 = computeKoreaderMd5(fileBuffer);
+	// KOReader-compatible partial MD5 hash for sync: reads the sampled blocks only
+	const md5 = await koreaderMd5OfFile(tempPath);
 
 	// Copy file to destination, never over another book's file
 	const storedPath = await writeUnderPattern(ebooksPath, resolvedPath, ebookPathPattern, ext, (fullPath) =>

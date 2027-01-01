@@ -12,7 +12,7 @@ import { validateToken } from '#lib/server/services/koboService.ts';
 import { db } from '#lib/server/db/index.ts';
 import { books, users } from '#lib/server/db/schema.ts';
 import { eq } from 'drizzle-orm';
-import { getEbookStream, getContentType, ebookExists, getEbookPath } from '#lib/server/services/ebookService.ts';
+import { getEbookStream, fileResponseStream, getContentType, ebookExists, getEbookPath } from '#lib/server/services/ebookService.ts';
 import { hasPermission, Permission } from '#lib/server/services/permissionService.ts';
 import { holdsBook } from '#lib/server/services/libraryShareService.ts';
 import { statSync } from 'fs';
@@ -126,23 +126,8 @@ export const GET: RequestHandler = async ({ params, request }) => {
 		size: stats.size
 	});
 
-	// Convert Node stream to web stream
-	const webStream = new ReadableStream({
-		start(controller) {
-			stream.on('data', (chunk) => {
-				controller.enqueue(chunk);
-			});
-			stream.on('end', () => {
-				controller.close();
-			});
-			stream.on('error', (err) => {
-				controller.error(err);
-			});
-		},
-		cancel() {
-			stream.destroy();
-		}
-	});
+	// Node stream to web stream, with backpressure: read as fast as the client takes it
+	const webStream = fileResponseStream(stream);
 
 	return new Response(webStream, {
 		headers: {

@@ -8,9 +8,10 @@ import type { RequestHandler } from './$types';
 import { validateWidgetToken, isApiEnabled } from '#lib/server/services/widgetService.ts';
 import { updateSeries, deleteSeries } from '#lib/server/services/seriesService.ts';
 import { db, series, books, bookSeries, authors, bookAuthors, statuses } from '#lib/server/db/index.ts';
-import { eq, asc } from 'drizzle-orm';
+import { eq, asc, inArray } from 'drizzle-orm';
 import { overlayPersonal } from '#lib/server/services/personalState.ts';
 import { getDefaultOwnerId } from '#lib/server/services/statusService.ts';
+import { distinctIds, groupByBook, byId } from '#lib/server/utils/batch.ts';
 
 // Helper to validate token and check API enabled
 async function validateRequest(token: string | null): Promise<{ valid: boolean; error?: string; status?: number }> {
@@ -55,21 +56,30 @@ export const GET: RequestHandler = async ({ params, url }) => {
 
 		// Get book details
 		const apiUserId = await getDefaultOwnerId();
-		const bookDetails = await Promise.all(seriesBooks.map(async (sb) => {
-			const [row] = await db.select().from(books).where(eq(books.id, sb.bookId)).limit(1);
-			if (!row) return null;
-			// Status, rating and completed date are the API user's own (the first admin)
-			const [book] = await overlayPersonal([row], apiUserId);
+		// The books, their authors and statuses in one query each (not per book)
+		const bookIds = [...new Set(seriesBooks.map((sb) => sb.bookId))];
+		// Status, rating and completed date are the API user's own (the first admin)
+		const bookRows = bookIds.length === 0 ? [] : await overlayPersonal(await db.select().from(books).where(inArray(books.id, bookIds)), apiUserId);
+		const statusIds = distinctIds(bookRows, (b) => b.statusId);
+		const [authorRows, statusRows] = bookIds.length === 0 ? [[], []] : await Promise.all([
+			db.select({
+				bookId: bookAuthors.bookId,
+				id: authors.id,
+				name: authors.name
+			}).from(bookAuthors)
+				.innerJoin(authors, eq(bookAuthors.authorId, authors.id))
+				.where(inArray(bookAuthors.bookId, bookIds))
+				.orderBy(asc(bookAuthors.id)),
+			statusIds.length ? db.select().from(statuses).where(inArray(statuses.id, statusIds)) : []
+		]);
+		const bookById = byId(bookRows);
+		const authorsBy = groupByBook(authorRows);
+		const statusById = byId(statusRows);
 
-			const [bookAuthorsData, statusData] = await Promise.all([
-				db.select({
-					id: authors.id,
-					name: authors.name
-				}).from(bookAuthors)
-					.innerJoin(authors, eq(bookAuthors.authorId, authors.id))
-					.where(eq(bookAuthors.bookId, book.id)),
-				book.statusId ? db.select().from(statuses).where(eq(statuses.id, book.statusId)).limit(1) : Promise.resolve([])
-			]);
+		const bookDetails = seriesBooks.map((sb) => {
+			const book = bookById.get(sb.bookId);
+			if (!book) return null;
+			const status = book.statusId ? statusById.get(book.statusId) : undefined;
 
 			return {
 				id: book.id,
@@ -80,14 +90,14 @@ export const GET: RequestHandler = async ({ params, url }) => {
 				completedDate: book.completedDate,
 				bookNum: sb.bookNum,
 				bookNumEnd: sb.bookNumEnd,
-				authors: bookAuthorsData,
-				status: statusData[0] ? {
-					id: statusData[0].id,
-					name: statusData[0].name,
-					color: statusData[0].color
+				authors: authorsBy.get(book.id) ?? [],
+				status: status ? {
+					id: status.id,
+					name: status.name,
+					color: status.color
 				} : null
 			};
-		}));
+		});
 
 		return json({
 			series: {

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.48.3] - 2027-01-01
+
+### Fixed
+- Adding, editing or deleting a book is all-or-nothing: a failure part-way no longer leaves a book without its authors, series, tags or library entry, or a book half-deleted with its files gone. Each book of a BookDrop, ebook or Audible import is written the same way, and so are bulk author, series, tag and status changes.
+- A cover saved for an import that then fails is removed again.
+
+### Changed
+- Faster lists: books, search, the API book, author and series endpoints, the series, tags, genres and narrators pages, the reading timeline and the dashboard's Up Next load their authors, series, tags and counts in a few batched queries instead of several per row.
+- Ebook downloads (web, Kobo, OPDS) are streamed as fast as the client reads them instead of being read whole into memory or buffered ahead; uploads are streamed to disk; KOReader hashes read only the sampled blocks and BookDrop hashes stream the file.
+
 ## [2.48.2] - 2027-01-01
 
 ### Fixed

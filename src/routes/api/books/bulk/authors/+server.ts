@@ -35,35 +35,25 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	let updated = 0;
 
 	if (action === 'add') {
-		// Add author to books
-		for (const bookId of allowed) {
-			// Check if already exists
-			const existing = await db
-				.select()
-				.from(bookAuthors)
-				.where(and(eq(bookAuthors.bookId, bookId), eq(bookAuthors.authorId, authorId)))
-				.limit(1);
-
-			if (!existing[0]) {
-				// Check if this is the first author for this book
-				const existingAuthors = await db
-					.select()
-					.from(bookAuthors)
-					.where(eq(bookAuthors.bookId, bookId))
-					.limit(1);
-
-				await db.insert(bookAuthors).values({
-					bookId,
-					authorId,
-					role: role || 'Author',
-					isPrimary: existingAuthors.length === 0, // First author is primary
-					displayOrder: existingAuthors.length,
-					createdAt: now,
-					updatedAt: now
-				});
-				updated++;
-			}
-		}
+		// Add author to books, all in one transaction; the first author of a book is its primary
+		updated = db.transaction((tx) => {
+			const current = allowed.length > 0
+				? tx.select({ bookId: bookAuthors.bookId, authorId: bookAuthors.authorId }).from(bookAuthors).where(inArray(bookAuthors.bookId, allowed)).all()
+				: [];
+			const hasAuthors = new Set(current.map((r) => r.bookId));
+			const hasThis = new Set(current.filter((r) => r.authorId === authorId).map((r) => r.bookId));
+			const rows = allowed.filter((bookId) => !hasThis.has(bookId)).map((bookId) => ({
+				bookId,
+				authorId,
+				role: role || 'Author',
+				isPrimary: !hasAuthors.has(bookId), // First author is primary
+				displayOrder: hasAuthors.has(bookId) ? 1 : 0,
+				createdAt: now,
+				updatedAt: now
+			}));
+			if (rows.length > 0) tx.insert(bookAuthors).values(rows).run();
+			return rows.length;
+		});
 
 		return json({
 			success: true,
@@ -72,14 +62,14 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 			message: `Added author to ${updated} book(s)${note}`
 		});
 	} else if (action === 'remove') {
-		// Remove author from books
-		for (const bookId of allowed) {
-			const result = await db
-				.delete(bookAuthors)
-				.where(and(eq(bookAuthors.bookId, bookId), eq(bookAuthors.authorId, authorId)));
-			if (result.changes > 0) {
-				updated++;
-			}
+		// Remove author from books, in one statement; updated counts the books that had it
+		if (allowed.length > 0) {
+			const match = and(inArray(bookAuthors.bookId, allowed), eq(bookAuthors.authorId, authorId));
+			updated = db.transaction((tx) => {
+				const had = tx.select({ bookId: bookAuthors.bookId }).from(bookAuthors).where(match).all();
+				tx.delete(bookAuthors).where(match).run();
+				return new Set(had.map((r) => r.bookId)).size;
+			});
 		}
 
 		return json({
@@ -89,14 +79,13 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 			message: `Removed author from ${updated} book(s)${note}`
 		});
 	} else {
-		// Clear all authors from books
-		for (const bookId of allowed) {
-			const result = await db
-				.delete(bookAuthors)
-				.where(eq(bookAuthors.bookId, bookId));
-			if (result.changes > 0) {
-				updated++;
-			}
+		// Clear all authors from books, in one statement; updated counts the books that had any
+		if (allowed.length > 0) {
+			updated = db.transaction((tx) => {
+				const had = tx.select({ bookId: bookAuthors.bookId }).from(bookAuthors).where(inArray(bookAuthors.bookId, allowed)).all();
+				tx.delete(bookAuthors).where(inArray(bookAuthors.bookId, allowed)).run();
+				return new Set(had.map((r) => r.bookId)).size;
+			});
 		}
 
 		return json({

@@ -211,101 +211,106 @@ export async function getAllSeries(options: GetSeriesOptions = {}): Promise<{
 
 	// Enrich each series with additional data
 	const viewerItems = await withViewerSeriesStatus(basicItems, userId);
-	const items: SeriesCardData[] = await Promise.all(
-		viewerItems.map(async (s) => {
-			// Get books in this series with their details (the books the viewer can see)
-			const seriesBooks = await db
-				.select({
-					id: books.id,
-					title: books.title,
-					coverImageUrl: books.coverImageUrl,
-					bookNum: bookSeries.bookNum,
-					statusId: vub.statusId,
-					rating: vub.rating,
-					genreId: books.genreId
-				})
-				.from(books)
-				.innerJoin(bookSeries, eq(books.id, bookSeries.bookId))
-				.leftJoin(vub, and(eq(vub.bookId, books.id), eq(vub.userId, userId ?? -1)))
-				.where(and(eq(bookSeries.seriesId, s.id), libCondBooks))
-				.orderBy(asc(bookSeries.bookNum));
+	// The page's books (those the viewer can see) and their authors in one query each, not per series
+	const pageSeriesIds = viewerItems.map((s) => s.id);
+	const pageBooks = pageSeriesIds.length === 0 ? [] : await db
+		.select({
+			seriesId: bookSeries.seriesId,
+			id: books.id,
+			title: books.title,
+			coverImageUrl: books.coverImageUrl,
+			bookNum: bookSeries.bookNum,
+			statusId: vub.statusId,
+			rating: vub.rating,
+			genreId: books.genreId
+		})
+		.from(books)
+		.innerJoin(bookSeries, eq(books.id, bookSeries.bookId))
+		.leftJoin(vub, and(eq(vub.bookId, books.id), eq(vub.userId, userId ?? -1)))
+		.where(and(inArray(bookSeries.seriesId, pageSeriesIds), libCondBooks))
+		.orderBy(asc(bookSeries.bookNum), asc(bookSeries.id));
+	const booksBySeries = new Map<number, typeof pageBooks>();
+	for (const row of pageBooks) {
+		const list = booksBySeries.get(row.seriesId);
+		if (list) list.push(row);
+		else booksBySeries.set(row.seriesId, [row]);
+	}
+	const pageBookIds = [...new Set(pageBooks.map((b) => b.id))];
+	const pageBookAuthors = pageBookIds.length === 0 ? [] : await db
+		.select({ bookId: bookAuthors.bookId, authorId: bookAuthors.authorId, authorName: authors.name, isPrimary: bookAuthors.isPrimary })
+		.from(bookAuthors)
+		.innerJoin(authors, eq(bookAuthors.authorId, authors.id))
+		.where(inArray(bookAuthors.bookId, pageBookIds));
+	const authorsByBook = new Map<number, typeof pageBookAuthors>();
+	for (const row of pageBookAuthors) {
+		const list = authorsByBook.get(row.bookId);
+		if (list) list.push(row);
+		else authorsByBook.set(row.bookId, [row]);
+	}
 
-			// Calculate read books and completion
-			const readBooks = readStatusId
-				? seriesBooks.filter(b => b.statusId === readStatusId).length
-				: 0;
-			const bookCount = seriesBooks.length;
-			const completionPercentage = bookCount > 0 ? Math.round((readBooks / bookCount) * 100) : 0;
+	const cards = viewerItems.map((s) => {
+		const seriesBooks = booksBySeries.get(s.id) ?? [];
 
-			// Calculate average rating
-			const booksWithRatings = seriesBooks.filter(b => b.rating != null && b.rating > 0);
-			const averageRating = booksWithRatings.length > 0
-				? parseFloat((booksWithRatings.reduce((sum, b) => sum + (b.rating || 0), 0) / booksWithRatings.length).toFixed(1))
-				: null;
+		// Calculate read books and completion
+		const readBooks = readStatusId
+			? seriesBooks.filter(b => b.statusId === readStatusId).length
+			: 0;
+		const bookCount = seriesBooks.length;
+		const completionPercentage = bookCount > 0 ? Math.round((readBooks / bookCount) * 100) : 0;
 
-			// Get primary author (most common author across books in series)
-			let primaryAuthor: { id: number; name: string } | null = null;
-			if (seriesBooks.length > 0) {
-				const bookIds = seriesBooks.map(b => b.id);
-				const authorStats = await db
-					.select({
-						authorId: bookAuthors.authorId,
-						authorName: authors.name,
-						count: sql<number>`COUNT(*)`,
-						primaryCount: sql<number>`SUM(CASE WHEN ${bookAuthors.isPrimary} = 1 THEN 1 ELSE 0 END)`
-					})
-					.from(bookAuthors)
-					.innerJoin(authors, eq(bookAuthors.authorId, authors.id))
-					.where(inArray(bookAuthors.bookId, bookIds))
-					.groupBy(bookAuthors.authorId)
-					.orderBy(
-						desc(sql`SUM(CASE WHEN ${bookAuthors.isPrimary} = 1 THEN 1 ELSE 0 END)`),
-						desc(sql`COUNT(*)`),
-						asc(bookAuthors.authorId)
-					)
-					.limit(1);
+		// Calculate average rating
+		const booksWithRatings = seriesBooks.filter(b => b.rating != null && b.rating > 0);
+		const averageRating = booksWithRatings.length > 0
+			? parseFloat((booksWithRatings.reduce((sum, b) => sum + (b.rating || 0), 0) / booksWithRatings.length).toFixed(1))
+			: null;
 
-				if (authorStats.length > 0) {
-					primaryAuthor = {
-						id: authorStats[0].authorId,
-						name: authorStats[0].authorName
-					};
-				}
+		// Primary author: the author of the most primary links over the series' books, then the most
+		// links, then the lowest id
+		let primaryAuthor: { id: number; name: string } | null = null;
+		const stats = new Map<number, { name: string; count: number; primaryCount: number }>();
+		for (const bookId of new Set(seriesBooks.map((b) => b.id))) {
+			for (const ba of authorsByBook.get(bookId) ?? []) {
+				const stat = stats.get(ba.authorId) ?? { name: ba.authorName, count: 0, primaryCount: 0 };
+				stat.count++;
+				if (ba.isPrimary) stat.primaryCount++;
+				stats.set(ba.authorId, stat);
 			}
+		}
+		const top = [...stats.entries()].sort(([idA, a], [idB, b]) => b.primaryCount - a.primaryCount || b.count - a.count || idA - idB)[0];
+		if (top) primaryAuthor = { id: top[0], name: top[1].name };
 
-			// Get inferred genre (most common genre among books) if no explicit genre set
-			let inferredGenre: { id: number; name: string; color: string | null; icon: string | null } | null = null;
-			if (!s.genreId && seriesBooks.length > 0) {
-				const booksWithGenre = seriesBooks.filter(b => b.genreId != null);
-				if (booksWithGenre.length > 0) {
-					// Count genres
-					const genreCounts = booksWithGenre.reduce((acc, b) => {
-						acc[b.genreId!] = (acc[b.genreId!] || 0) + 1;
-						return acc;
-					}, {} as Record<number, number>);
+		// Most common genre among the books, when no explicit genre is set (looked up below)
+		let inferredGenreId: number | null = null;
+		if (!s.genreId && seriesBooks.length > 0) {
+			const booksWithGenre = seriesBooks.filter(b => b.genreId != null);
+			if (booksWithGenre.length > 0) {
+				// Count genres
+				const genreCounts = booksWithGenre.reduce((acc, b) => {
+					acc[b.genreId!] = (acc[b.genreId!] || 0) + 1;
+					return acc;
+				}, {} as Record<number, number>);
 
-					// Find most common genre
-					const mostCommonGenreId = Object.entries(genreCounts)
-						.sort((a, b) => b[1] - a[1])[0]?.[0];
-
-					if (mostCommonGenreId) {
-						const genreResult = await db
-							.select({
-								id: genres.id,
-								name: genres.name,
-								color: genres.color,
-								icon: genres.icon
-							})
-							.from(genres)
-							.where(eq(genres.id, parseInt(mostCommonGenreId)))
-							.limit(1);
-
-						if (genreResult.length > 0) {
-							inferredGenre = genreResult[0];
-						}
-					}
-				}
+				// Find most common genre
+				const mostCommonGenreId = Object.entries(genreCounts)
+					.sort((a, b) => b[1] - a[1])[0]?.[0];
+				if (mostCommonGenreId) inferredGenreId = parseInt(mostCommonGenreId);
 			}
+		}
+
+		return { s, seriesBooks, bookCount, readBooks, completionPercentage, averageRating, primaryAuthor, inferredGenreId };
+	});
+
+	// Inferred genres in one query
+	const inferredIds = [...new Set(cards.map((c) => c.inferredGenreId).filter((id): id is number => id != null))];
+	const inferredGenres = new Map((inferredIds.length === 0 ? [] : await db
+		.select({ id: genres.id, name: genres.name, color: genres.color, icon: genres.icon })
+		.from(genres)
+		.where(inArray(genres.id, inferredIds))).map((g) => [g.id, g]));
+
+	const items: SeriesCardData[] = cards.map(
+		({ s, seriesBooks, bookCount, readBooks, completionPercentage, averageRating, primaryAuthor, inferredGenreId }) => {
+			const inferredGenre: { id: number; name: string; color: string | null; icon: string | null } | null =
+				inferredGenreId != null ? inferredGenres.get(inferredGenreId) ?? null : null;
 
 			// Get next book (first unread book by book number)
 			let nextBook: { id: number; title: string; bookNum: number | null } | null = null;
@@ -349,7 +354,7 @@ export async function getAllSeries(options: GetSeriesOptions = {}): Promise<{
 				nextBook,
 				coverBook
 			} as SeriesCardData;
-		})
+		}
 	);
 
 	return {

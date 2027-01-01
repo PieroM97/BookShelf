@@ -5,9 +5,11 @@ import { applyAbsTagParity } from './absService';
 import { carryEbookHashes } from './ebookHashService';
 import { applyStatusChange, recomputeSeriesStatuses, recomputeSeriesStatusesForBooks } from './statusService';
 import { reachableEntityCond, type Viewer } from './libraryShareService';
-import { personalCols, overlayPersonal, splitPersonal, hasPersonal, writePersonal, viewerBooks, type PersonalWrite } from './personalState';
+import { personalCols, overlayPersonal, splitPersonal, hasPersonal, writePersonalSync, viewerBooks, type PersonalWrite } from './personalState';
+import type { Executor } from '#lib/server/db/tx.ts';
 import { nudgeEnrichment } from './enrichmentService';
 import { removeOrphanedBookFiles } from './bookFiles';
+import { distinctIds, groupByBook, byId } from '#lib/server/utils/batch.ts';
 
 /** One Audiobookshelf item links to at most one book */
 export class AbsItemAlreadyLinkedError extends Error {
@@ -19,12 +21,17 @@ export class AbsItemAlreadyLinkedError extends Error {
 
 /** Throws AbsItemAlreadyLinkedError when another book already links this item. */
 export async function assertAbsItemNotLinked(absItemId: string | null | undefined, exceptBookId?: number): Promise<void> {
+	assertAbsItemNotLinkedSync(db, absItemId, exceptBookId);
+}
+
+function assertAbsItemNotLinkedSync(ex: Executor, absItemId: string | null | undefined, exceptBookId?: number): void {
 	if (!absItemId) return;
-	const [other] = await db
+	const other = ex
 		.select({ id: books.id, title: books.title })
 		.from(books)
 		.where(and(eq(books.absItemId, absItemId), exceptBookId === undefined ? undefined : ne(books.id, exceptBookId)))
-		.limit(1);
+		.limit(1)
+		.get();
 	if (other) throw new AbsItemAlreadyLinkedError(absItemId, other.id, other.title);
 }
 
@@ -236,54 +243,88 @@ export async function getBooks(options: GetBooksOptions = {}): Promise<{
 		.offset(offset);
 	const booksList = await overlayPersonal(pageRows.map((r) => r.book), userId);
 
-	// Fetch relations for each book
-	const items = await Promise.all(booksList.map(async (book) => {
-		const [bookAuthorsData, bookSeriesData, bookTagsData, statusData, genreData, formatData, narratorData] = await Promise.all([
-			db.select({
-				id: authors.id,
-				name: authors.name,
-				role: bookAuthors.role,
-				isPrimary: bookAuthors.isPrimary
-			}).from(bookAuthors)
-				.innerJoin(authors, eq(bookAuthors.authorId, authors.id))
-				.where(eq(bookAuthors.bookId, book.id))
-				.orderBy(primaryJunctionOrder('bookauthors')),
-			db.select({
-				id: series.id,
-				title: series.title,
-				bookNum: bookSeries.bookNum,
-				bookNumEnd: bookSeries.bookNumEnd
-			}).from(bookSeries)
-				.innerJoin(series, eq(bookSeries.seriesId, series.id))
-				.where(eq(bookSeries.bookId, book.id))
-				.orderBy(primaryJunctionOrder('bookseries')),
-			db.select({
-				id: tags.id,
-				name: tags.name,
-				color: tags.color,
-				icon: tags.icon
-			}).from(bookTags)
-				.innerJoin(tags, eq(bookTags.tagId, tags.id))
-				.where(eq(bookTags.bookId, book.id)),
-			book.statusId ? db.select().from(statuses).where(eq(statuses.id, book.statusId)).limit(1) : Promise.resolve([]),
-			book.genreId ? db.select().from(genres).where(eq(genres.id, book.genreId)).limit(1) : Promise.resolve([]),
-			book.formatId ? db.select().from(formats).where(eq(formats.id, book.formatId)).limit(1) : Promise.resolve([]),
-			book.narratorId ? db.select().from(narrators).where(eq(narrators.id, book.narratorId)).limit(1) : Promise.resolve([])
-		]);
-
+	// Relations for the whole page in a handful of queries, not seven per book
+	const rel = await loadBookRelations(booksList);
+	const items = booksList.map((book) => {
+		const { authors: bookAuthorsData, series: bookSeriesData, tags: bookTagsData } = rel.of(book.id);
 		return {
 			...book,
-			authors: bookAuthorsData,
-			series: bookSeriesData,
+			authors: bookAuthorsData.map(({ id, name, role, isPrimary }) => ({ id, name, role, isPrimary })),
+			series: bookSeriesData.map(({ id, title, bookNum, bookNumEnd }) => ({ id, title, bookNum, bookNumEnd })),
 			tags: bookTagsData,
-			status: statusData[0] ? { id: statusData[0].id, name: statusData[0].name, color: statusData[0].color, icon: statusData[0].icon } : null,
-			genre: genreData[0] ? { id: genreData[0].id, name: genreData[0].name } : null,
-			format: formatData[0] ? { id: formatData[0].id, name: formatData[0].name, icon: formatData[0].icon, color: formatData[0].color } : null,
-			narrator: narratorData[0] ? { id: narratorData[0].id, name: narratorData[0].name } : null
+			status: rel.status(book.statusId),
+			genre: rel.genre(book.genreId),
+			format: rel.format(book.formatId),
+			narrator: rel.narrator(book.narratorId)
 		};
-	}));
+	});
 
 	return { items, total, page, limit };
+}
+
+type StatusRef = { id: number; name: string; color: string | null; icon: string | null };
+type GenreRef = { id: number; name: string };
+type FormatRef = { id: number; name: string; icon: string | null; color: string | null };
+type NarratorRef = { id: number; name: string };
+type AuthorRel = { id: number; name: string; role: string | null; isPrimary: boolean | null };
+type SeriesRel = { id: number; title: string; bookNum: number | null; bookNumEnd: number | null; isPrimary: boolean | null };
+type TagRel = { id: number; name: string; color: string | null; icon: string | null };
+
+/**
+ * Authors, series, tags, status, genre, format and narrator for many books at once: one query per
+ * relation with inArray, grouped in JS, instead of one query per relation per book. Authors and
+ * series come in primaryJunctionOrder, so the first of each is the primary; tags in link order.
+ */
+async function loadBookRelations(list: { id: number; statusId: number | null; genreId: number | null; formatId: number | null; narratorId?: number | null }[]) {
+	const ids = distinctIds(list, (b) => b.id);
+	const statusIds = distinctIds(list, (b) => b.statusId);
+	const genreIds = distinctIds(list, (b) => b.genreId);
+	const formatIds = distinctIds(list, (b) => b.formatId);
+	const narratorIds = distinctIds(list, (b) => b.narratorId);
+
+	const [authorRows, seriesRows, tagRows, statusRows, genreRows, formatRows, narratorRows] = ids.length === 0
+		? [[], [], [], [], [], [], []]
+		: await Promise.all([
+			db.select({ bookId: bookAuthors.bookId, id: authors.id, name: authors.name, role: bookAuthors.role, isPrimary: bookAuthors.isPrimary })
+				.from(bookAuthors)
+				.innerJoin(authors, eq(bookAuthors.authorId, authors.id))
+				.where(inArray(bookAuthors.bookId, ids))
+				.orderBy(primaryJunctionOrder('bookauthors')),
+			db.select({ bookId: bookSeries.bookId, id: series.id, title: series.title, bookNum: bookSeries.bookNum, bookNumEnd: bookSeries.bookNumEnd, isPrimary: bookSeries.isPrimary })
+				.from(bookSeries)
+				.innerJoin(series, eq(bookSeries.seriesId, series.id))
+				.where(inArray(bookSeries.bookId, ids))
+				.orderBy(primaryJunctionOrder('bookseries')),
+			db.select({ bookId: bookTags.bookId, id: tags.id, name: tags.name, color: tags.color, icon: tags.icon })
+				.from(bookTags)
+				.innerJoin(tags, eq(bookTags.tagId, tags.id))
+				.where(inArray(bookTags.bookId, ids))
+				.orderBy(asc(bookTags.id)),
+			statusIds.length ? db.select({ id: statuses.id, name: statuses.name, color: statuses.color, icon: statuses.icon }).from(statuses).where(inArray(statuses.id, statusIds)) : [],
+			genreIds.length ? db.select({ id: genres.id, name: genres.name }).from(genres).where(inArray(genres.id, genreIds)) : [],
+			formatIds.length ? db.select({ id: formats.id, name: formats.name, icon: formats.icon, color: formats.color }).from(formats).where(inArray(formats.id, formatIds)) : [],
+			narratorIds.length ? db.select({ id: narrators.id, name: narrators.name }).from(narrators).where(inArray(narrators.id, narratorIds)) : []
+		]);
+
+	const authorsBy: Map<number, AuthorRel[]> = groupByBook(authorRows);
+	const seriesBy: Map<number, SeriesRel[]> = groupByBook(seriesRows);
+	const tagsBy: Map<number, TagRel[]> = groupByBook(tagRows);
+	const lookup = <T extends { id: number }>(rows: T[]) => {
+		const rowsById = byId(rows);
+		return (id: number | null | undefined): T | null => (id ? rowsById.get(id) ?? null : null);
+	};
+
+	return {
+		of: (bookId: number) => ({
+			authors: authorsBy.get(bookId) ?? [],
+			series: seriesBy.get(bookId) ?? [],
+			tags: tagsBy.get(bookId) ?? []
+		}),
+		status: lookup<StatusRef>(statusRows),
+		genre: lookup<GenreRef>(genreRows),
+		format: lookup<FormatRef>(formatRows),
+		narrator: lookup<NarratorRef>(narratorRows)
+	};
 }
 
 /**
@@ -352,6 +393,18 @@ export interface CreateBookData extends Omit<NewBook, 'createdAt' | 'updatedAt'>
  * with neither keeps no personal state.
  */
 export async function createBook(data: CreateBookData, personalUserId?: number | null): Promise<Book> {
+	// The book row, its relations and the personal row land together or not at all
+	const newBook = db.transaction((tx) => insertBookSync(tx, data, personalUserId));
+
+	await recomputeSeriesStatusesForBooks([newBook.id]);
+	// Released from the first publication, in the background
+	nudgeEnrichment();
+
+	return newBook;
+}
+
+/** createBook's writes, synchronous on the handle given (run it inside a transaction) */
+function insertBookSync(tx: Executor, data: CreateBookData, personalUserId?: number | null): Book {
 	const now = new Date().toISOString();
 	const { authors: bookAuthorsList, series: bookSeriesList, tagIds, ...allData } = data;
 	const { catalog: bookData, personal, statusId } = splitPersonal(allData);
@@ -360,20 +413,21 @@ export async function createBook(data: CreateBookData, personalUserId?: number |
 	if (!bookData.ownerId && bookData.libraryType !== 'public') {
 		throw new Error('ownerId is required to create a book');
 	}
-	await assertAbsItemNotLinked(bookData.absItemId);
+	assertAbsItemNotLinkedSync(tx, bookData.absItemId);
 
-	const [newBook] = await db
+	const newBook = tx
 		.insert(books)
 		.values({
 			...bookData,
 			createdAt: now,
 			updatedAt: now
 		})
-		.returning();
+		.returning()
+		.get();
 
 	// Insert author relations
 	if (bookAuthorsList && bookAuthorsList.length > 0) {
-		await db.insert(bookAuthors).values(
+		tx.insert(bookAuthors).values(
 			bookAuthorsList.map((a, index) => ({
 				bookId: newBook.id,
 				authorId: a.id,
@@ -383,12 +437,12 @@ export async function createBook(data: CreateBookData, personalUserId?: number |
 				createdAt: now,
 				updatedAt: now
 			}))
-		);
+		).run();
 	}
 
 	// Insert series relations
 	if (bookSeriesList && bookSeriesList.length > 0) {
-		await db.insert(bookSeries).values(
+		tx.insert(bookSeries).values(
 			bookSeriesList.map((s, index) => ({
 				bookId: newBook.id,
 				seriesId: s.id,
@@ -399,19 +453,19 @@ export async function createBook(data: CreateBookData, personalUserId?: number |
 				createdAt: now,
 				updatedAt: now
 			}))
-		);
+		).run();
 	}
 
 	// Insert tag relations
 	if (tagIds && tagIds.length > 0) {
-		await db.insert(bookTags).values(
+		tx.insert(bookTags).values(
 			tagIds.map(tagId => ({
 				bookId: newBook.id,
 				tagId,
 				createdAt: now,
 				updatedAt: now
 			}))
-		);
+		).run();
 	}
 
 	// The owner's library row carries the personal state; public library books have no owner,
@@ -420,7 +474,7 @@ export async function createBook(data: CreateBookData, personalUserId?: number |
 	const anyState = !!statusId || Object.values(personal).some((v) => v !== undefined && v !== null && v !== '' && v !== 0);
 	if (stateUserId !== null && (bookData.ownerId === stateUserId || anyState)) {
 		const blank = (v: unknown) => (v === '' || v === 0 ? null : v);
-		await writePersonal(stateUserId, newBook.id, {
+		writePersonalSync(tx, stateUserId, newBook.id, {
 			statusId: statusId || null,
 			rating: blank(personal.rating) as number | null,
 			startReadingDate: blank(personal.startReadingDate) as string | null,
@@ -433,154 +487,170 @@ export async function createBook(data: CreateBookData, personalUserId?: number |
 		});
 	}
 
-	await recomputeSeriesStatusesForBooks([newBook.id]);
-	// Released from the first publication, in the background
-	nudgeEnrichment();
-
 	return newBook;
 }
 
 /**
  * Update a book's catalog fields and relations. Personal fields never reach the books row: pass
  * personalUserId to write them to that user's own row (statusId must go through applyStatusChange
- * and is ignored here), otherwise they are dropped.
+ * and is ignored here), otherwise they are dropped. The row, the personal fields and the relations
+ * are written in one transaction.
  */
 export async function updateBook(id: number, data: Partial<CreateBookData>, personalUserId?: number | null): Promise<Book | null> {
 	const now = new Date().toISOString();
 	const { authors: bookAuthorsList, series: bookSeriesList, tagIds, ...allData } = data;
 	const { catalog: bookData, personal } = splitPersonal(allData);
 
-	// A changed Audiobookshelf link must be free, and starts out not stale
-	if (bookData.absItemId !== undefined) {
-		const [current] = await db.select({ absItemId: books.absItemId }).from(books).where(eq(books.id, id)).limit(1);
-		if (current && current.absItemId !== bookData.absItemId) {
-			await assertAbsItemNotLinked(bookData.absItemId, id);
-			bookData.absLinkStaleAt = null;
+	const result = db.transaction((tx) => {
+		// A changed Audiobookshelf link must be free, and starts out not stale
+		if (bookData.absItemId !== undefined) {
+			const current = tx.select({ absItemId: books.absItemId }).from(books).where(eq(books.id, id)).limit(1).get();
+			if (current && current.absItemId !== bookData.absItemId) {
+				assertAbsItemNotLinkedSync(tx, bookData.absItemId, id);
+				bookData.absLinkStaleAt = null;
+			}
 		}
-	}
 
-	// Fields are written as given; status changes and date stamping belong to applyStatusChange
-	const [updated] = await db
-		.update(books)
-		.set({
-			...bookData,
-			updatedAt: now
-		})
-		.where(eq(books.id, id))
-		.returning();
+		// Fields are written as given; status changes and date stamping belong to applyStatusChange
+		const updated = tx
+			.update(books)
+			.set({
+				...bookData,
+				updatedAt: now
+			})
+			.where(eq(books.id, id))
+			.returning()
+			.get();
 
-	if (!updated) return null;
+		if (!updated) return null;
 
-	if (personalUserId != null && hasPersonal(personal)) await writePersonal(personalUserId, id, personal);
+		if (personalUserId != null && hasPersonal(personal)) writePersonalSync(tx, personalUserId, id, personal);
 
-	// Update author relations if provided
-	if (bookAuthorsList !== undefined) {
-		await db.delete(bookAuthors).where(eq(bookAuthors.bookId, id));
-		if (bookAuthorsList.length > 0) {
-			await db.insert(bookAuthors).values(
-				bookAuthorsList.map((a, index) => ({
-					bookId: id,
-					authorId: a.id,
-					role: a.role || 'Author',
-					isPrimary: a.isPrimary ?? index === 0,
-					displayOrder: index,
-					createdAt: now,
-					updatedAt: now
-				}))
-			);
+		// Update author relations if provided
+		if (bookAuthorsList !== undefined) {
+			tx.delete(bookAuthors).where(eq(bookAuthors.bookId, id)).run();
+			if (bookAuthorsList.length > 0) {
+				tx.insert(bookAuthors).values(
+					bookAuthorsList.map((a, index) => ({
+						bookId: id,
+						authorId: a.id,
+						role: a.role || 'Author',
+						isPrimary: a.isPrimary ?? index === 0,
+						displayOrder: index,
+						createdAt: now,
+						updatedAt: now
+					}))
+				).run();
+			}
 		}
-	}
 
-	// Update series relations if provided; the series it leaves get their status recomputed too
-	const leftSeries: number[] = [];
-	if (bookSeriesList !== undefined) {
-		const old = await db.select({ seriesId: bookSeries.seriesId }).from(bookSeries).where(eq(bookSeries.bookId, id));
-		leftSeries.push(...old.map((r) => r.seriesId));
-		await db.delete(bookSeries).where(eq(bookSeries.bookId, id));
-		if (bookSeriesList.length > 0) {
-			await db.insert(bookSeries).values(
-				bookSeriesList.map((s, index) => ({
-					bookId: id,
-					seriesId: s.id,
-					bookNum: s.bookNum ?? null,
-					bookNumEnd: s.bookNumEnd ?? null,
-					isPrimary: index === 0,
-					displayOrder: index,
-					createdAt: now,
-					updatedAt: now
-				}))
-			);
+		// Update series relations if provided; the series it leaves get their status recomputed too
+		const leftSeries: number[] = [];
+		if (bookSeriesList !== undefined) {
+			const old = tx.select({ seriesId: bookSeries.seriesId }).from(bookSeries).where(eq(bookSeries.bookId, id)).all();
+			leftSeries.push(...old.map((r) => r.seriesId));
+			tx.delete(bookSeries).where(eq(bookSeries.bookId, id)).run();
+			if (bookSeriesList.length > 0) {
+				tx.insert(bookSeries).values(
+					bookSeriesList.map((s, index) => ({
+						bookId: id,
+						seriesId: s.id,
+						bookNum: s.bookNum ?? null,
+						bookNumEnd: s.bookNumEnd ?? null,
+						isPrimary: index === 0,
+						displayOrder: index,
+						createdAt: now,
+						updatedAt: now
+					}))
+				).run();
+			}
 		}
-	}
 
-	// Update tag relations if provided
-	if (tagIds !== undefined) {
-		await db.delete(bookTags).where(eq(bookTags.bookId, id));
-		if (tagIds.length > 0) {
-			await db.insert(bookTags).values(
-				tagIds.map(tagId => ({
-					bookId: id,
-					tagId,
-					createdAt: now,
-					updatedAt: now
-				}))
-			);
+		// Update tag relations if provided
+		if (tagIds !== undefined) {
+			tx.delete(bookTags).where(eq(bookTags.bookId, id)).run();
+			if (tagIds.length > 0) {
+				tx.insert(bookTags).values(
+					tagIds.map(tagId => ({
+						bookId: id,
+						tagId,
+						createdAt: now,
+						updatedAt: now
+					}))
+				).run();
+			}
 		}
-	}
 
-	await recomputeSeriesStatuses(leftSeries);
+		return { updated, leftSeries };
+	});
+
+	if (!result) return null;
+
+	await recomputeSeriesStatuses(result.leftSeries);
 	await recomputeSeriesStatusesForBooks([id]);
 
-	return updated;
+	return result.updated;
 }
 
+/**
+ * Delete a book and every row that belongs to it in one transaction, with the Audiobookshelf
+ * tombstone; a failure part-way leaves the book whole. Its files and the series statuses follow
+ * once the transaction has committed.
+ */
 export async function deleteBook(id: number): Promise<boolean> {
-	const [linked] = await db
-		.select({ absItemId: books.absItemId, title: books.title, coverImageUrl: books.coverImageUrl, ebookPath: books.ebookPath })
-		.from(books)
-		.where(eq(books.id, id))
-		.limit(1);
+	const result = db.transaction((tx) => {
+		const linked = tx
+			.select({ absItemId: books.absItemId, title: books.title, coverImageUrl: books.coverImageUrl, ebookPath: books.ebookPath })
+			.from(books)
+			.where(eq(books.id, id))
+			.limit(1)
+			.get();
 
-	const memberOf = await db.select({ seriesId: bookSeries.seriesId }).from(bookSeries).where(eq(bookSeries.bookId, id));
+		const memberOf = tx.select({ seriesId: bookSeries.seriesId }).from(bookSeries).where(eq(bookSeries.bookId, id)).all();
 
-	// Delete related records first (foreign key constraints)
-	await db.delete(bookAuthors).where(eq(bookAuthors.bookId, id));
-	await db.delete(bookSeries).where(eq(bookSeries.bookId, id));
-	await db.delete(bookTags).where(eq(bookTags.bookId, id));
-	await db.delete(userBooks).where(eq(userBooks.bookId, id));
-	await db.delete(userBookTags).where(eq(userBookTags.bookId, id));
-	await db.delete(metadataSuggestions).where(eq(metadataSuggestions.bookId, id));
-	await db.delete(readingSessions).where(eq(readingSessions.bookId, id));
-	await db.delete(bookdropQueue).where(eq(bookdropQueue.bookId, id));
+		// Delete related records first (foreign key constraints)
+		tx.delete(bookAuthors).where(eq(bookAuthors.bookId, id)).run();
+		tx.delete(bookSeries).where(eq(bookSeries.bookId, id)).run();
+		tx.delete(bookTags).where(eq(bookTags.bookId, id)).run();
+		tx.delete(userBooks).where(eq(userBooks.bookId, id)).run();
+		tx.delete(userBookTags).where(eq(userBookTags.bookId, id)).run();
+		tx.delete(metadataSuggestions).where(eq(metadataSuggestions.bookId, id)).run();
+		tx.delete(readingSessions).where(eq(readingSessions.bookId, id)).run();
+		tx.delete(bookdropQueue).where(eq(bookdropQueue.bookId, id)).run();
 
-	// Now delete the book
-	const result = await db.delete(books).where(eq(books.id, id));
-	if (result.changes > 0 && linked?.absItemId) await tombstoneAbsItem(linked.absItemId, linked.title);
+		// Now delete the book
+		const deleted = tx.delete(books).where(eq(books.id, id)).run().changes > 0;
+		if (deleted && linked?.absItemId) tombstoneAbsItem(tx, linked.absItemId, linked.title);
+		return { deleted, linked, memberOf };
+	});
+
 	// Its uploaded cover and ebook go too, unless another book uses the same file
-	if (result.changes > 0 && linked) await removeOrphanedBookFiles([linked]);
-	await recomputeSeriesStatuses(memberOf.map((r) => r.seriesId));
-	return result.changes > 0;
+	if (result.deleted && result.linked) await removeOrphanedBookFiles([result.linked]);
+	await recomputeSeriesStatuses(result.memberOf.map((r) => r.seriesId));
+	return result.deleted;
 }
 
 /**
  * A deleted book's Audiobookshelf item would be re-created by the next sync; record an
  * 'ignored' attention row so the sync skips it (Reopen on the sync page brings it back).
+ * Synchronous: runs inside deleteBook's transaction.
  */
-async function tombstoneAbsItem(absItemId: string, title: string): Promise<void> {
+function tombstoneAbsItem(tx: Executor, absItemId: string, title: string): void {
 	// Still linked to another book (a duplicate link): nothing would resurrect
-	const [stillLinked] = await db.select({ id: books.id }).from(books).where(eq(books.absItemId, absItemId)).limit(1);
+	const stillLinked = tx.select({ id: books.id }).from(books).where(eq(books.absItemId, absItemId)).limit(1).get();
 	if (stillLinked) return;
 
 	const now = new Date().toISOString();
-	const [open] = await db.select({ id: absSyncAttention.id }).from(absSyncAttention)
-		.where(and(eq(absSyncAttention.absItemId, absItemId), eq(absSyncAttention.status, 'open'))).limit(1);
+	const open = tx.select({ id: absSyncAttention.id }).from(absSyncAttention)
+		.where(and(eq(absSyncAttention.absItemId, absItemId), eq(absSyncAttention.status, 'open'))).limit(1).get();
 	if (open) {
-		await db.update(absSyncAttention)
+		tx.update(absSyncAttention)
 			.set({ status: 'ignored', resolution: 'ignored', resolvedAt: now, updatedAt: now })
-			.where(eq(absSyncAttention.id, open.id));
+			.where(eq(absSyncAttention.id, open.id))
+			.run();
 		return;
 	}
-	await db.insert(absSyncAttention).values({
+	tx.insert(absSyncAttention).values({
 		absItemId,
 		kind: 'deleted_book',
 		status: 'ignored',
@@ -590,7 +660,7 @@ async function tombstoneAbsItem(absItemId: string, title: string): Promise<void>
 		createdAt: now,
 		updatedAt: now,
 		resolvedAt: now
-	});
+	}).run();
 }
 
 // Helper functions to get dropdown options
@@ -657,38 +727,10 @@ export async function getBooksCardData(bookIds: number[], viewerId: number | nul
 		.from(books)
 		.where(inArray(books.id, bookIds)), viewerId);
 
-	// Fetch relations for each book in parallel
-	const results = await Promise.all(booksList.map(async (book) => {
-		const [bookAuthorsData, bookSeriesData, bookTagsData, statusData, genreData, formatData] = await Promise.all([
-			db.select({
-				id: authors.id,
-				name: authors.name,
-				isPrimary: bookAuthors.isPrimary
-			}).from(bookAuthors)
-				.innerJoin(authors, eq(bookAuthors.authorId, authors.id))
-				.where(eq(bookAuthors.bookId, book.id))
-				.orderBy(primaryJunctionOrder('bookauthors')),
-			db.select({
-				id: series.id,
-				title: series.title,
-				bookNum: bookSeries.bookNum,
-				isPrimary: bookSeries.isPrimary
-			}).from(bookSeries)
-				.innerJoin(series, eq(bookSeries.seriesId, series.id))
-				.where(eq(bookSeries.bookId, book.id))
-				.orderBy(primaryJunctionOrder('bookseries')),
-			db.select({
-				id: tags.id,
-				name: tags.name,
-				color: tags.color,
-				icon: tags.icon
-			}).from(bookTags)
-				.innerJoin(tags, eq(bookTags.tagId, tags.id))
-				.where(eq(bookTags.bookId, book.id)),
-			book.statusId ? db.select().from(statuses).where(eq(statuses.id, book.statusId)).limit(1) : Promise.resolve([]),
-			book.genreId ? db.select().from(genres).where(eq(genres.id, book.genreId)).limit(1) : Promise.resolve([]),
-			book.formatId ? db.select().from(formats).where(eq(formats.id, book.formatId)).limit(1) : Promise.resolve([])
-		]);
+	// Relations for every book in a handful of queries, not six per book
+	const rel = await loadBookRelations(booksList);
+	const results = booksList.map((book) => {
+		const { authors: bookAuthorsData, series: bookSeriesData, tags: bookTagsData } = rel.of(book.id);
 
 		// Get primary author and series
 		// Rows are ordered by primaryJunctionOrder, so the first is the primary
@@ -709,12 +751,12 @@ export async function getBooksCardData(bookIds: number[], viewerId: number | nul
 			seriesName: primarySeries?.title ?? null,
 			summary: book.summary,
 			completedDate: book.completedDate,
-			status: statusData[0] ? { id: statusData[0].id, name: statusData[0].name, color: statusData[0].color, icon: statusData[0].icon } : null,
-			genre: genreData[0] ? { id: genreData[0].id, name: genreData[0].name } : null,
-			format: formatData[0] ? { id: formatData[0].id, name: formatData[0].name, icon: formatData[0].icon, color: formatData[0].color } : null,
+			status: rel.status(book.statusId),
+			genre: rel.genre(book.genreId),
+			format: rel.format(book.formatId),
 			tags: bookTagsData
 		};
-	}));
+	});
 
 	// Maintain original order from bookIds
 	const bookMap = new Map(results.map(b => [b.id, b]));

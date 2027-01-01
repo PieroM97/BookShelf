@@ -12,7 +12,7 @@ import type { RequestHandler } from './$types';
 import { db } from '#lib/server/db/index.ts';
 import { books } from '#lib/server/db/schema.ts';
 import { eq } from 'drizzle-orm';
-import { getEbookStream, getContentType, ebookExists } from '#lib/server/services/ebookService.ts';
+import { getEbookStream, fileResponseStream, getContentType, ebookExists } from '#lib/server/services/ebookService.ts';
 import { canReadEbook } from '#lib/server/services/libraryShareService.ts';
 import { basename } from 'path';
 
@@ -60,23 +60,8 @@ export const GET: RequestHandler = async ({ params, locals }) => {
 	const contentType = getContentType(book.ebookFormat || 'epub');
 	const filename = basename(book.ebookPath);
 
-	// Convert Node.js stream to Web ReadableStream
-	const webStream = new ReadableStream({
-		start(controller) {
-			stream.on('data', (chunk) => {
-				controller.enqueue(chunk);
-			});
-			stream.on('end', () => {
-				controller.close();
-			});
-			stream.on('error', (err) => {
-				controller.error(err);
-			});
-		},
-		cancel() {
-			stream.destroy();
-		}
-	});
+	// Node stream to web stream, with backpressure: read as fast as the client takes it
+	const webStream = fileResponseStream(stream);
 
 	return new Response(webStream, {
 		headers: {

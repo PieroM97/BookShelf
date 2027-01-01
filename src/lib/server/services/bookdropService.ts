@@ -1,12 +1,13 @@
 import { db, bookdropQueue, bookdropSettings, books, authors, bookAuthors, formats, statuses } from '#lib/server/db/index.ts';
 import { eq, and, desc, asc, isNull, sql } from 'drizzle-orm';
 import { extractEbookMetadata, saveCoverImage, saveEbookFile, type EbookMetadata } from './ebookMetadataService';
-import { rememberEbookHash } from './ebookHashService';
-import { writePersonal } from './personalState';
+import { rememberEbookHashSync } from './ebookHashService';
+import { writePersonalSync } from './personalState';
+import { removeOrphanedBookFiles } from './bookFiles';
 import { getDefaultOwnerId } from './statusService';
 import { createHash } from 'crypto';
-import { readFile, unlink, rename, mkdir, stat } from 'fs/promises';
-import { existsSync } from 'fs';
+import { unlink, rename, mkdir, stat } from 'fs/promises';
+import { existsSync, createReadStream } from 'fs';
 import path from 'path';
 import type { BookdropQueueItem, BookdropSettings, LibraryType } from '#lib/server/db/schema.ts';
 
@@ -163,8 +164,11 @@ export async function getQueueItem(id: number): Promise<QueueItemWithMetadata | 
 // File Processing
 // ============================================================================
 
-function computeFileHash(buffer: Buffer): string {
-	return createHash('sha256').update(buffer).digest('hex').substring(0, 32);
+/** SHA-256 of the whole file (first 32 hex chars), streamed so the file is never held in memory */
+async function computeFileHash(filePath: string): Promise<string> {
+	const hash = createHash('sha256');
+	for await (const chunk of createReadStream(filePath)) hash.update(chunk as Buffer);
+	return hash.digest('hex').substring(0, 32);
 }
 
 export async function addToQueue(
@@ -177,8 +181,7 @@ export async function addToQueue(
 
 	// Get file stats
 	const fileStat = await stat(filePath);
-	const fileBuffer = await readFile(filePath);
-	const fileHash = computeFileHash(fileBuffer);
+	const fileHash = await computeFileHash(filePath);
 
 	// Check for duplicates by hash
 	const existing = await db
@@ -279,33 +282,16 @@ export async function importQueueItem(
 		.set({ status: 'processing', updatedAt: now })
 		.where(eq(bookdropQueue.id, id));
 
+	// Files saved during this attempt: a cover the transaction didn't keep is removed again
+	let coverImageUrl: string | null = null;
+	let committed = false;
+
 	try {
 		const metadata: EbookMetadata = item.parsedMetadata || {} as EbookMetadata;
 		const title = overrides?.title || metadata.title || item.filename;
 		const authorName = overrides?.authorName || metadata.authors?.[0] || null;
 
-		// Find or create author
-		let authorId: number | null = null;
-		if (authorName) {
-			const existingAuthor = await db
-				.select()
-				.from(authors)
-				.where(eq(authors.name, authorName))
-				.limit(1);
-
-			if (existingAuthor[0]) {
-				authorId = existingAuthor[0].id;
-			} else {
-				const [newAuthor] = await db
-					.insert(authors)
-					.values({ name: authorName, createdAt: now, updatedAt: now })
-					.returning();
-				authorId = newAuthor.id;
-			}
-		}
-
 		// Save cover image if available
-		let coverImageUrl: string | null = null;
 		if (item.coverData && item.coverData.startsWith('data:')) {
 			const [header, base64Data] = item.coverData.split(',');
 			const mimeMatch = header.match(/data:([^;]+);/);
@@ -316,35 +302,6 @@ export async function importQueueItem(
 				title,
 				author: authorName || undefined
 			});
-		}
-
-		// Get format from extension or use override
-		let formatId = overrides?.formatId || null;
-		if (!formatId) {
-			const ext = path.extname(item.filename).toLowerCase().replace('.', '');
-			const formatRecord = await db
-				.select()
-				.from(formats)
-				.where(eq(formats.name, ext.toUpperCase()))
-				.limit(1);
-
-			if (formatRecord[0]) {
-				formatId = formatRecord[0].id;
-			}
-		}
-
-		// Get default status (Unread) if none provided; it is the importer's own (user_books)
-		let statusId = overrides?.statusId || null;
-		if (!statusId) {
-			const unreadStatus = await db
-				.select()
-				.from(statuses)
-				.where(eq(statuses.key, 'UNREAD'))
-				.limit(1);
-
-			if (unreadStatus[0]) {
-				statusId = unreadStatus[0].id;
-			}
 		}
 
 		// Save ebook file to permanent storage and get MD5 hash
@@ -360,72 +317,100 @@ export async function importQueueItem(
 		// The importer: the user who dropped the file, else the first admin
 		const importerId = item.userId ?? (await getDefaultOwnerId());
 
-		// Create book record; a personal book belongs to the importer
-		const [book] = await db
-			.insert(books)
-			.values({
-				title,
-				authorId,
-				genreId: overrides?.genreId || null,
-				formatId,
-				coverImageUrl,
-				ebookPath,
-				ebookFormat: path.extname(item.filename).toLowerCase().replace('.', ''),
-				ebookMd5, // For KOReader sync matching
-				summary: metadata.description || null,
-				isbn13: metadata.isbn?.length === 13 ? metadata.isbn : null,
-				isbn10: metadata.isbn?.length === 10 ? metadata.isbn : null,
-				publisher: metadata.publisher || null,
-				language: metadata.language || 'English',
-				libraryType, // 'personal' or 'public'
-				ownerId: libraryType === 'personal' ? importerId : null,
-				createdAt: now,
-				updatedAt: now
-			})
-			.returning();
+		// Every row of the import in one transaction: the author, the book, its hash, the
+		// importer's row, the author link and the queue status land together or not at all
+		const bookId = db.transaction((tx) => {
+			// Find or create author
+			let authorId: number | null = null;
+			if (authorName) {
+				const existingAuthor = tx.select({ id: authors.id }).from(authors).where(eq(authors.name, authorName)).limit(1).get();
+				authorId = existingAuthor
+					? existingAuthor.id
+					: tx.insert(authors).values({ name: authorName, createdAt: now, updatedAt: now }).returning({ id: authors.id }).get().id;
+			}
 
-		if (ebookMd5) {
-			await rememberEbookHash(book.id, ebookMd5, 'bookdrop');
-		}
+			// Get format from extension or use override
+			let formatId = overrides?.formatId || null;
+			if (!formatId) {
+				const ext = path.extname(item.filename).toLowerCase().replace('.', '');
+				formatId = tx.select({ id: formats.id }).from(formats).where(eq(formats.name, ext.toUpperCase())).limit(1).get()?.id ?? null;
+			}
 
-		// The importer's own row: always for a personal book (their library), and for a public one
-		// only when a status was picked (the Unread default alone doesn't add it to their library)
-		if (importerId !== null && (libraryType === 'personal' || overrides?.statusId)) {
-			await writePersonal(importerId, book.id, { statusId });
-		}
+			// Get default status (Unread) if none provided; it is the importer's own (user_books)
+			const statusId = overrides?.statusId
+				|| (tx.select({ id: statuses.id }).from(statuses).where(eq(statuses.key, 'UNREAD')).limit(1).get()?.id ?? null);
 
-		// Add book-author junction if author exists
-		if (authorId) {
-			await db.insert(bookAuthors).values({
-				bookId: book.id,
-				authorId,
-				isPrimary: true,
-				createdAt: now,
-				updatedAt: now
-			});
-		}
+			// Create book record; a personal book belongs to the importer
+			const book = tx
+				.insert(books)
+				.values({
+					title,
+					authorId,
+					genreId: overrides?.genreId || null,
+					formatId,
+					coverImageUrl,
+					ebookPath,
+					ebookFormat: path.extname(item.filename).toLowerCase().replace('.', ''),
+					ebookMd5, // For KOReader sync matching
+					summary: metadata.description || null,
+					isbn13: metadata.isbn?.length === 13 ? metadata.isbn : null,
+					isbn10: metadata.isbn?.length === 10 ? metadata.isbn : null,
+					publisher: metadata.publisher || null,
+					language: metadata.language || 'English',
+					libraryType, // 'personal' or 'public'
+					ownerId: libraryType === 'personal' ? importerId : null,
+					createdAt: now,
+					updatedAt: now
+				})
+				.returning({ id: books.id })
+				.get();
 
-		// Update queue item as imported
-		await db
-			.update(bookdropQueue)
-			.set({
-				status: 'imported',
-				bookId: book.id,
-				processedAt: now,
-				updatedAt: now
-			})
-			.where(eq(bookdropQueue.id, id));
+			if (ebookMd5) {
+				rememberEbookHashSync(tx, book.id, ebookMd5, 'bookdrop');
+			}
 
-		// Handle post-import actions based on settings
-		const settings = await getSettings(item.userId || undefined);
-		if (settings?.afterImport === 'delete') {
-			// File already moved by saveEbookFile, temp is cleaned up
-		} else if (settings?.afterImport === 'move' && settings.processedFolder) {
-			// File already moved to permanent storage
-		}
+			// The importer's own row: always for a personal book (their library), and for a public one
+			// only when a status was picked (the Unread default alone doesn't add it to their library)
+			if (importerId !== null && (libraryType === 'personal' || overrides?.statusId)) {
+				writePersonalSync(tx, importerId, book.id, { statusId });
+			}
 
-		return { bookId: book.id };
+			// Add book-author junction if author exists
+			if (authorId) {
+				tx.insert(bookAuthors).values({
+					bookId: book.id,
+					authorId,
+					isPrimary: true,
+					createdAt: now,
+					updatedAt: now
+				}).run();
+			}
+
+			// Update queue item as imported
+			tx.update(bookdropQueue)
+				.set({
+					status: 'imported',
+					bookId: book.id,
+					processedAt: now,
+					updatedAt: now
+				})
+				.where(eq(bookdropQueue.id, id))
+				.run();
+
+			return book.id;
+		});
+		committed = true;
+
+		// Post-import actions (settings.afterImport 'delete' / 'move'): saveEbookFile has already
+		// moved the file to permanent storage and cleaned up the temp copy
+
+		return { bookId };
 	} catch (error) {
+		// No book points at a cover saved for an import that rolled back (the queue keeps its data)
+		if (!committed && coverImageUrl) {
+			await removeOrphanedBookFiles([{ coverImageUrl, ebookPath: null }]).catch(() => {});
+		}
+
 		// Mark as failed
 		await db
 			.update(bookdropQueue)

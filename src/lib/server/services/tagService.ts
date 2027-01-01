@@ -1,5 +1,5 @@
 import { db, tags, bookTags, seriesTags, authorTags, narratorTags, books, series, authors, narrators } from '#lib/server/db/index.ts';
-import { eq, like, asc, desc, sql, and } from 'drizzle-orm';
+import { eq, like, asc, desc, sql, and, inArray } from 'drizzle-orm';
 import type { Tag } from '#lib/server/db/schema.ts';
 import { reachableBookCond, reachableEntityCond, type Viewer } from './libraryShareService';
 
@@ -70,7 +70,9 @@ export async function getTags(options: GetTagsOptions = {}): Promise<{
 		.offset(offset);
 
 	// Books count over the viewer's reachable books; series and authors through the entity gate
-	const items = await Promise.all(tagsList.map(async (tag) => ({ ...tag, ...(await getTagCounts(tag.id, viewer)) })));
+	// (three grouped queries for the whole page, not three per tag)
+	const counts = await getTagCountsMany(tagsList.map((t) => t.id), viewer);
+	const items = tagsList.map((tag) => ({ ...tag, ...(counts.get(tag.id) ?? NO_COUNTS) }));
 
 	// If sorting by bookCount, we need to sort after fetching counts
 	if (sort === 'bookCount') {
@@ -85,27 +87,44 @@ export async function getTags(options: GetTagsOptions = {}): Promise<{
 	return { items, total, page, limit };
 }
 
-async function getTagCounts(tagId: number, viewer: Viewer): Promise<{ bookCount: number; seriesCount: number; authorCount: number }> {
-	const [bookCountResult, seriesCountResult, authorCountResult] = await Promise.all([
+type TagCounts = { bookCount: number; seriesCount: number; authorCount: number };
+const NO_COUNTS: TagCounts = { bookCount: 0, seriesCount: 0, authorCount: 0 };
+
+async function getTagCounts(tagId: number, viewer: Viewer): Promise<TagCounts> {
+	return (await getTagCountsMany([tagId], viewer)).get(tagId) ?? NO_COUNTS;
+}
+
+/** Book, series and author counts for many tags: one GROUP BY query each */
+async function getTagCountsMany(tagIds: number[], viewer: Viewer): Promise<Map<number, TagCounts>> {
+	const counts = new Map<number, TagCounts>();
+	if (tagIds.length === 0) return counts;
+	const [bookCounts, seriesCounts, authorCounts] = await Promise.all([
 		db
-			.select({ count: sql<number>`count(*)` })
+			.select({ tagId: bookTags.tagId, count: sql<number>`count(*)` })
 			.from(bookTags)
 			.innerJoin(books, eq(bookTags.bookId, books.id))
-			.where(and(eq(bookTags.tagId, tagId), reachableBookCond(viewer))),
+			.where(and(inArray(bookTags.tagId, tagIds), reachableBookCond(viewer)))
+			.groupBy(bookTags.tagId),
 		db
-			.select({ count: sql<number>`count(*)` })
+			.select({ tagId: seriesTags.tagId, count: sql<number>`count(*)` })
 			.from(seriesTags)
-			.where(and(eq(seriesTags.tagId, tagId), reachableEntityCond(viewer, 'series', sql`${seriesTags.seriesId}`))),
+			.where(and(inArray(seriesTags.tagId, tagIds), reachableEntityCond(viewer, 'series', sql`${seriesTags.seriesId}`)))
+			.groupBy(seriesTags.tagId),
 		db
-			.select({ count: sql<number>`count(*)` })
+			.select({ tagId: authorTags.tagId, count: sql<number>`count(*)` })
 			.from(authorTags)
-			.where(and(eq(authorTags.tagId, tagId), reachableEntityCond(viewer, 'author', sql`${authorTags.authorId}`)))
+			.where(and(inArray(authorTags.tagId, tagIds), reachableEntityCond(viewer, 'author', sql`${authorTags.authorId}`)))
+			.groupBy(authorTags.tagId)
 	]);
-	return {
-		bookCount: bookCountResult[0]?.count ?? 0,
-		seriesCount: seriesCountResult[0]?.count ?? 0,
-		authorCount: authorCountResult[0]?.count ?? 0
+	const entry = (tagId: number) => {
+		let c = counts.get(tagId);
+		if (!c) counts.set(tagId, (c = { ...NO_COUNTS }));
+		return c;
 	};
+	for (const r of bookCounts) entry(r.tagId).bookCount = r.count;
+	for (const r of seriesCounts) entry(r.tagId).seriesCount = r.count;
+	for (const r of authorCounts) entry(r.tagId).authorCount = r.count;
+	return counts;
 }
 
 export async function getTagById(id: number, viewer: Viewer): Promise<TagWithCount | null> {
