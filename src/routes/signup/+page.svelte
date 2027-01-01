@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { Mail, Lock, Eye, EyeOff, Loader2, AlertCircle, User, CheckCircle, Ticket } from 'lucide-svelte';
+	import BrandLogo from '#lib/components/ui/BrandLogo.svelte';
 	import { APP_CONFIG } from '#lib/config/app.ts';
 
 	let { data } = $props();
@@ -172,7 +173,7 @@
 		<!-- Logo and Header -->
 		<div class="text-center mb-8">
 			<div class="flex justify-center mb-4">
-				<img src="/bookshelflogo-full.png" alt="BookShelf Logo" class="w-56 h-auto drop-shadow-lg" />
+				<BrandLogo />
 			</div>
 			<p class="mt-2 text-sm" style="color: var(--text-secondary);">
 				Your personal library, organized

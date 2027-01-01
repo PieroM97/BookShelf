@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.40.0] - 2027-01-01
+
+### Changed
+- New BookShelf logo: a flat vector mark (three book spines on a shelf, one leaning) with the name set as live text. It replaces the illustrated PNG, which showed as a dark box on the light theme and did not match the dark one. The light theme uses burgundy, blue and copper spines on a wooden shelf; the dark theme uses the app's green.
+- The sign-in pages (login, sign-up, reset password, verify email, single sign-on completion) and the sidebar share the new logo, which follows the light and dark theme on its own and stays sharp at any size. The login header is much shorter on phones.
+- Favicons, the Apple touch icon, the PWA icons and the manual's logo and favicon are redrawn from the same mark (green on the app's dark slate).
+
+### Added
+- An SVG favicon that follows the system's light or dark setting; the PNG favicons remain as a fallback.
+
 ## [2.39.1] - 2026-12-09
 
 ### Fixed

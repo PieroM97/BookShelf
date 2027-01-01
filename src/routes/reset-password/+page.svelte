@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import { Lock, Eye, EyeOff, Loader2, AlertCircle, CheckCircle } from 'lucide-svelte';
+	import BrandLogo from '#lib/components/ui/BrandLogo.svelte';
 
 	let token = $derived(page.url.searchParams.get('token') || '');
 	let password = $state('');
@@ -85,11 +86,7 @@
 		<!-- Logo and Header -->
 		<div class="text-center mb-8">
 			<div class="flex justify-center mb-4">
-				<img
-					src="/bookshelflogo-full.png"
-					alt="BookShelf Logo"
-					class="w-56 h-auto drop-shadow-lg"
-				/>
+				<BrandLogo />
 			</div>
 		</div>
 
