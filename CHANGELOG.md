@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.68.1] - 2027-01-01
+
+### Fixed
+- **BookDrop defaults** - the *Default status* and *Default format* in the BookDrop settings were ignored: imported books came in as Unread, with no format (a new install has no format named after the file type, only "Ebook"). Both now apply to every import, unless a status or format is picked for that book.
+- **BookDrop "Import all"** - it stopped after 100 books; it now imports every pending one.
+
 ## [2.68.0] - 2027-01-01
 
 ### Added

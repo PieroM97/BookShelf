@@ -92,10 +92,11 @@ export async function saveSettings(
 // Queue Management
 // ============================================================================
 
+/** The queue, newest first; limit null returns every matching item */
 export async function getQueueItems(
 	userId?: number,
 	status?: string,
-	limit = 100
+	limit: number | null = 100
 ): Promise<QueueItemWithMetadata[]> {
 	let query = db.select().from(bookdropQueue);
 
@@ -107,7 +108,8 @@ export async function getQueueItems(
 		query = query.where(and(...conditions)) as typeof query;
 	}
 
-	const items = await query.orderBy(desc(bookdropQueue.createdAt)).limit(limit);
+	const ordered = query.orderBy(desc(bookdropQueue.createdAt));
+	const items = await (limit === null ? ordered : ordered.limit(limit));
 
 	// Parse metadata JSON for each item
 	return items.map((item) => ({
@@ -316,6 +318,10 @@ export async function importQueueItem(
 		const libraryType: LibraryType = overrides?.libraryType || 'public';
 		// The importer: the user who dropped the file, else the first admin
 		const importerId = item.userId ?? (await getDefaultOwnerId());
+		// A status or format picked for this book wins over the BookDrop defaults
+		const settings = await getSettings(importerId ?? undefined);
+		const pickedStatusId = overrides?.statusId || settings?.defaultStatusId || null;
+		const pickedFormatId = overrides?.formatId || settings?.defaultFormatId || null;
 
 		// Every row of the import in one transaction: the author, the book, its hash, the
 		// importer's row, the author link and the queue status land together or not at all
@@ -329,15 +335,15 @@ export async function importQueueItem(
 					: tx.insert(authors).values({ name: authorName, createdAt: now, updatedAt: now }).returning({ id: authors.id }).get().id;
 			}
 
-			// Get format from extension or use override
-			let formatId = overrides?.formatId || null;
+			// The picked or default format, else the one named after the extension
+			let formatId = pickedFormatId;
 			if (!formatId) {
 				const ext = path.extname(item.filename).toLowerCase().replace('.', '');
 				formatId = tx.select({ id: formats.id }).from(formats).where(eq(formats.name, ext.toUpperCase())).limit(1).get()?.id ?? null;
 			}
 
-			// Get default status (Unread) if none provided; it is the importer's own (user_books)
-			const statusId = overrides?.statusId
+			// The picked or default status, else Unread; it is the importer's own (user_books)
+			const statusId = pickedStatusId
 				|| (tx.select({ id: statuses.id }).from(statuses).where(eq(statuses.key, 'UNREAD')).limit(1).get()?.id ?? null);
 
 			// Create book record; a personal book belongs to the importer
@@ -370,8 +376,8 @@ export async function importQueueItem(
 			}
 
 			// The importer's own row: always for a personal book (their library), and for a public one
-			// only when a status was picked (the Unread default alone doesn't add it to their library)
-			if (importerId !== null && (libraryType === 'personal' || overrides?.statusId)) {
+			// only when a status was picked or set as the default (Unread alone doesn't add it to their library)
+			if (importerId !== null && (libraryType === 'personal' || pickedStatusId)) {
 				writePersonalSync(tx, importerId, book.id, { statusId });
 			}
 
@@ -498,7 +504,7 @@ export async function importAllPending(
 	userId?: number,
 	options?: { libraryType?: LibraryType }
 ): Promise<{ success: number; failed: number }> {
-	const items = await getQueueItems(userId, 'pending');
+	const items = await getQueueItems(userId, 'pending', null);
 	let success = 0;
 	let failed = 0;
 
