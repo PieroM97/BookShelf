@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.68.2] - 2027-01-01
+
+### Fixed
+- **Users created by an admin** - an account added from *Admin → Users* could not sign in ("Please verify your email address before signing in") while *Require Email Verification* was on, although no verification email is ever sent for it. Accounts an admin creates are now verified from the start; existing ones are unblocked at the next server start.
+
 ## [2.68.1] - 2027-01-01
 
 ### Fixed

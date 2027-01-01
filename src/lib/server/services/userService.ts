@@ -233,6 +233,8 @@ export async function createUser(input: CreateUserInput): Promise<{ success: boo
 		role,
 		firstName: input.firstName || null,
 		lastName: input.lastName || null,
+		// An admin vouches for the account and no verification email is ever sent for it
+		emailVerified: true,
 		createdAt: now,
 		updatedAt: now
 	}).returning({ id: users.id });
