@@ -26,6 +26,7 @@
 	import type { ChallengeProgress } from '#lib/server/services/goalsService.ts';
 	import IconPicker from '#lib/components/ui/IconPicker.svelte';
 	import LucideIcon from '#lib/components/ui/LucideIcon.svelte';
+	import { t, tp, currentLocale } from '#lib/i18n/index.ts';
 
 	let { data } = $props();
 
@@ -38,6 +39,14 @@
 	const currentYear = $derived(data.currentYear);
 	// Each user sets their own goals; viewers and guests only look
 	const canEdit = $derived(data.canEdit);
+	// Short month names in the interface language, capitalized ("Jan", "Gen"); the server sends English
+	const monthNames = $derived.by(() => {
+		const format = new Intl.DateTimeFormat(currentLocale(), { month: 'short', timeZone: 'UTC' });
+		return Array.from({ length: 12 }, (_, i) => {
+			const name = format.format(new Date(Date.UTC(2000, i, 1)));
+			return name.charAt(0).toUpperCase() + name.slice(1);
+		});
+	});
 
 	// UI state
 	let editingGoal: number | null = $state(null);
@@ -102,7 +111,7 @@
 </script>
 
 <svelte:head>
-	<title>Reading Goals - BookShelf</title>
+	<title>{t('stats.readingGoals')} - BookShelf</title>
 </svelte:head>
 
 <div class="p-6 max-w-4xl mx-auto">
@@ -112,8 +121,8 @@
 			<ChevronLeft class="w-5 h-5" />
 		</a>
 		<div>
-			<h1 class="text-2xl font-bold" style="color: var(--text-primary);">Reading Goals</h1>
-			<p class="mt-1" style="color: var(--text-muted);">Track your reading progress and set yearly goals</p>
+			<h1 class="text-2xl font-bold" style="color: var(--text-primary);">{t('stats.readingGoals')}</h1>
+			<p class="mt-1" style="color: var(--text-muted);">{t('goals.subtitle')}</p>
 		</div>
 	</div>
 
@@ -124,16 +133,16 @@
 				<div>
 					<div class="flex items-center gap-2 text-white/80 text-sm mb-1">
 						<Calendar class="w-4 h-4" />
-						<span>{currentGoal.goal.year} Reading Challenge</span>
+						<span>{t('goals.yearChallenge', { year: currentGoal.goal.year })}</span>
 					</div>
 					<h2 class="text-3xl font-bold text-white">
-						{currentGoal.goal.name || `${currentGoal.goal.year} Reading Goal`}
+						{currentGoal.goal.name || t('goals.yearGoal', { year: currentGoal.goal.year })}
 					</h2>
 				</div>
 				{#if currentGoal.progress >= 100}
 					<div class="flex items-center gap-2 bg-white/20 rounded-full px-4 py-2">
 						<Trophy class="w-5 h-5 text-yellow-300" />
-						<span class="text-white font-medium">Goal Achieved!</span>
+						<span class="text-white font-medium">{t('goals.achieved')}</span>
 					</div>
 				{/if}
 			</div>
@@ -143,11 +152,11 @@
 				<div class="flex justify-between items-end mb-3">
 					<div>
 						<span class="text-5xl font-bold text-white">{currentGoal.booksRead}</span>
-						<span class="text-white/70 text-xl"> / {currentGoal.goal.targetBooks} books</span>
+						<span class="text-white/70 text-xl"> / {tp('common.books', currentGoal.goal.targetBooks ?? 0)}</span>
 					</div>
 					<div class="text-right">
 						<div class="text-4xl font-bold text-white">{currentGoal.progress}%</div>
-						<div class="text-white/70 text-sm">Complete</div>
+						<div class="text-white/70 text-sm">{t('goals.complete')}</div>
 					</div>
 				</div>
 				<div class="h-4 bg-white/20 rounded-full overflow-hidden">
@@ -176,21 +185,21 @@
 					<div>
 						<div class="text-white font-medium">
 							{#if currentGoal.paceStatus === 'ahead'}
-								{currentGoal.paceDiff} books ahead of schedule
+								{tp('goals.ahead', currentGoal.paceDiff)}
 							{:else if currentGoal.paceStatus === 'behind'}
-								{currentGoal.paceDiff} books behind schedule
+								{tp('goals.behind', currentGoal.paceDiff)}
 							{:else}
-								On track!
+								{t('goals.onTrack')}
 							{/if}
 						</div>
 						<div class="text-white/70 text-sm">
-							Expected: {currentGoal.expectedByNow} books by now
+							{tp('goals.expected', currentGoal.expectedByNow)}
 						</div>
 					</div>
 				</div>
 				<div class="text-right">
-					<div class="text-white font-medium">{currentGoal.remaining} remaining</div>
-					<div class="text-white/70 text-sm">to reach goal</div>
+					<div class="text-white font-medium">{tp('goals.remaining', currentGoal.remaining)}</div>
+					<div class="text-white/70 text-sm">{t('goals.toReachGoal')}</div>
 				</div>
 			</div>
 		</div>
@@ -200,7 +209,7 @@
 			<div class="card-header">
 				<div class="flex items-center gap-2">
 					<BookOpen class="w-5 h-5" style="color: var(--accent);" />
-					<h3 class="font-semibold" style="color: var(--text-primary);">Monthly Breakdown</h3>
+					<h3 class="font-semibold" style="color: var(--text-primary);">{t('goals.monthlyBreakdown')}</h3>
 				</div>
 			</div>
 			<div class="p-4">
@@ -213,7 +222,7 @@
 							class:ring-emerald-500={isCurrentMonth}
 							style="background-color: var(--bg-tertiary);"
 						>
-							<div class="text-xs mb-1" style="color: var(--text-muted);">{month.month}</div>
+							<div class="text-xs mb-1" style="color: var(--text-muted);">{monthNames[i]}</div>
 							<div
 								class="text-lg font-bold"
 								style="color: {month.count > 0 ? 'var(--accent)' : 'var(--text-muted)'};"
@@ -232,7 +241,7 @@
 		<div class="card-header flex items-center justify-between">
 			<div class="flex items-center gap-2">
 				<Trophy class="w-5 h-5" style="color: var(--accent);" />
-				<h3 class="font-semibold" style="color: var(--text-primary);">{currentYear} Reading Challenges</h3>
+				<h3 class="font-semibold" style="color: var(--text-primary);">{t('goals.yearChallenges', { year: currentYear })}</h3>
 			</div>
 			{#if canEdit && availableChallengeTypes.length > 0}
 				<button
@@ -247,7 +256,7 @@
 					class="btn-secondary text-sm"
 				>
 					<Plus class="w-4 h-4" />
-					Add Challenge
+					{t('goals.addChallenge')}
 				</button>
 			{/if}
 		</div>
@@ -271,7 +280,7 @@
 				<input type="hidden" name="year" value={currentYear} />
 				<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
 					<div>
-						<label for="gc-type" class="text-xs block mb-1" style="color: var(--text-muted);">Challenge Type</label>
+						<label for="gc-type" class="text-xs block mb-1" style="color: var(--text-muted);">{t('goals.challengeType')}</label>
 						<select id="gc-type"
 							name="challengeType"
 							bind:value={newChallengeType}
@@ -282,12 +291,12 @@
 							class="input w-full"
 						>
 							{#each availableChallengeTypes as [key, type]}
-								<option value={key}>{type.name}</option>
+								<option value={key}>{t(`goals.type.${type.key}`)}</option>
 							{/each}
 						</select>
 					</div>
 					<div>
-						<label for="gc-target" class="text-xs block mb-1" style="color: var(--text-muted);">Target</label>
+						<label for="gc-target" class="text-xs block mb-1" style="color: var(--text-muted);">{t('goals.target')}</label>
 						<input id="gc-target"
 							type="number"
 							name="target"
@@ -297,31 +306,31 @@
 						/>
 					</div>
 					<div>
-						<label for="gc-name" class="text-xs block mb-1" style="color: var(--text-muted);">Name (optional)</label>
+						<label for="gc-name" class="text-xs block mb-1" style="color: var(--text-muted);">{t('goals.nameOptional')}</label>
 						<input id="gc-name"
 							type="text"
 							name="name"
-							placeholder="Custom name"
+							placeholder={t('goals.customName')}
 							class="input w-full"
 						/>
 					</div>
 					<div>
-						<span class="text-xs block mb-1" style="color: var(--text-muted);">Icon (optional)</span>
-						<IconPicker icons={goalIcons} bind:value={newChallengeIcon} placeholder="Default icon" />
+						<span class="text-xs block mb-1" style="color: var(--text-muted);">{t('goals.iconOptional')}</span>
+						<IconPicker icons={goalIcons} bind:value={newChallengeIcon} placeholder={t('goals.defaultIcon')} />
 					</div>
 				</div>
 				{#if challengeTypes[newChallengeType as keyof typeof challengeTypes]}
 					<p class="text-sm mb-4" style="color: var(--text-muted);">
-						{challengeTypes[newChallengeType as keyof typeof challengeTypes].description}
+						{t(`goals.typeDescription.${challengeTypes[newChallengeType as keyof typeof challengeTypes].key}`)}
 					</p>
 				{/if}
 				<div class="flex gap-2">
 					<button type="submit" class="btn-primary text-sm">
 						<Check class="w-4 h-4" />
-						Create Challenge
+						{t('goals.createChallenge')}
 					</button>
 					<button type="button" onclick={() => (showNewChallengeForm = false)} class="btn-secondary text-sm">
-						Cancel
+						{t('common.cancel')}
 					</button>
 				</div>
 			</form>
@@ -331,8 +340,8 @@
 			{#if challenges.length === 0}
 				<div class="text-center py-8" style="color: var(--text-muted);">
 					<Target class="w-12 h-12 mx-auto mb-3 opacity-50" />
-					<p>No challenges set for {currentYear}</p>
-					<p class="text-sm mt-1">Add challenges to track different reading goals</p>
+					<p>{t('goals.noChallenges', { year: currentYear })}</p>
+					<p class="text-sm mt-1">{t('goals.noChallengesHint')}</p>
 				</div>
 			{:else}
 				<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -359,10 +368,10 @@
 								</div>
 								<div class="flex-1 min-w-0">
 									<h4 class="font-medium truncate" style="color: var(--text-primary);">
-										{challenge.challenge.name || challenge.typeInfo.name}
+										{challenge.challenge.name || t(`goals.type.${challenge.typeInfo.key}`)}
 									</h4>
 									<p class="text-xs" style="color: var(--text-muted);">
-										{challenge.typeInfo.description}
+										{t(`goals.typeDescription.${challenge.typeInfo.key}`)}
 									</p>
 								</div>
 							</div>
@@ -370,7 +379,7 @@
 							<div class="mb-2">
 								<div class="flex justify-between text-sm mb-1">
 									<span style="color: var(--text-muted);">
-										{challenge.current} / {challenge.target} {challenge.typeInfo.unit}
+										{challenge.current} / {tp(`goals.unit.${challenge.typeInfo.key}`, challenge.target)}
 									</span>
 									<span class="font-medium" style="color: {challenge.isComplete ? '#22c55e' : 'var(--accent)'};">
 										{challenge.progress}%
@@ -386,7 +395,7 @@
 
 							<div class="flex justify-between items-center">
 								<span class="text-xs" style="color: var(--text-muted);">
-									{challenge.remaining} remaining
+									{tp('goals.remaining', challenge.remaining)}
 								</span>
 								{#if canEdit}
 								<div class="flex gap-1">
@@ -398,7 +407,7 @@
 										}}
 										class="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10"
 										style="color: var(--text-muted);"
-										title="Edit challenge"
+										title={t('goals.editChallenge')}
 									>
 										<Pencil class="w-3.5 h-3.5" />
 									</button>
@@ -408,9 +417,9 @@
 											type="submit"
 											class="p-1 rounded hover:bg-red-500/20"
 											style="color: #ef4444;"
-											title="Delete challenge"
+											title={t('goals.deleteChallenge')}
 											onclick={(e) => {
-												if (!confirm(`Delete ${challenge.typeInfo.name} challenge?`)) {
+												if (!confirm(t('goals.confirmDeleteChallenge', { name: t(`goals.type.${challenge.typeInfo.key}`) }))) {
 													e.preventDefault();
 												}
 											}}
@@ -443,7 +452,7 @@
 									<div class="space-y-3">
 										<div class="flex gap-2">
 											<div class="flex-1">
-												<label for="ce-target-{challenge.challenge.id}" class="text-xs block mb-1" style="color: var(--text-muted);">Target</label>
+												<label for="ce-target-{challenge.challenge.id}" class="text-xs block mb-1" style="color: var(--text-muted);">{t('goals.target')}</label>
 												<input id="ce-target-{challenge.challenge.id}"
 													type="number"
 													name="target"
@@ -454,16 +463,16 @@
 											</div>
 										</div>
 										<div>
-											<span class="text-xs block mb-1" style="color: var(--text-muted);">Icon</span>
-											<IconPicker icons={goalIcons} bind:value={editIcon} placeholder="Default icon" />
+											<span class="text-xs block mb-1" style="color: var(--text-muted);">{t('goals.icon')}</span>
+											<IconPicker icons={goalIcons} bind:value={editIcon} placeholder={t('goals.defaultIcon')} />
 										</div>
 										<div class="flex gap-2">
 											<button type="submit" class="btn-primary text-sm flex-1">
 												<Check class="w-4 h-4" />
-												Save
+												{t('common.save')}
 											</button>
 											<button type="button" onclick={() => { editingChallenge = null; editIcon = ''; }} class="btn-secondary text-sm">
-												Cancel
+												{t('common.cancel')}
 											</button>
 										</div>
 									</div>
@@ -480,15 +489,15 @@
 		<!-- No Goal Set -->
 		<div class="card mb-8 text-center py-12">
 			<Target class="w-16 h-16 mx-auto mb-4" style="color: var(--text-muted);" />
-			<h2 class="text-xl font-bold mb-2" style="color: var(--text-primary);">No Reading Goal Set</h2>
-			<p class="mb-6" style="color: var(--text-muted);">{canEdit ? 'Set a reading goal to track your progress this year' : 'Your role can look at reading goals but not set them'}</p>
+			<h2 class="text-xl font-bold mb-2" style="color: var(--text-primary);">{t('goals.noGoal')}</h2>
+			<p class="mb-6" style="color: var(--text-muted);">{canEdit ? t('goals.noGoalHint') : t('goals.cannotSet')}</p>
 			{#if canEdit}
 			<button
 				onclick={() => (showNewGoalForm = true)}
 				class="btn-primary"
 			>
 				<Plus class="w-4 h-4" />
-				Set {currentYear} Goal
+				{t('goals.setYearGoal', { year: currentYear })}
 			</button>
 			{/if}
 		</div>
@@ -499,7 +508,7 @@
 		<div class="card-header flex items-center justify-between">
 			<div class="flex items-center gap-2">
 				<Calendar class="w-5 h-5" style="color: var(--accent);" />
-				<h3 class="font-semibold" style="color: var(--text-primary);">All Reading Goals</h3>
+				<h3 class="font-semibold" style="color: var(--text-primary);">{t('goals.allGoals')}</h3>
 			</div>
 			{#if canEdit}
 			<button
@@ -507,7 +516,7 @@
 				class="btn-secondary text-sm"
 			>
 				<Plus class="w-4 h-4" />
-				New Goal
+				{t('goals.newGoal')}
 			</button>
 			{/if}
 		</div>
@@ -530,7 +539,7 @@
 					<input type="hidden" name="year" value={newGoalYear} />
 					<div class="flex-1 grid grid-cols-3 gap-4">
 						<div>
-							<label for="gg-year" class="text-xs block mb-1" style="color: var(--text-muted);">Year</label>
+							<label for="gg-year" class="text-xs block mb-1" style="color: var(--text-muted);">{t('goals.year')}</label>
 							<input id="gg-year"
 								type="number"
 								bind:value={newGoalYear}
@@ -540,7 +549,7 @@
 							/>
 						</div>
 						<div>
-							<label for="gg-target" class="text-xs block mb-1" style="color: var(--text-muted);">Target Books</label>
+							<label for="gg-target" class="text-xs block mb-1" style="color: var(--text-muted);">{t('goals.targetBooks')}</label>
 							<input id="gg-target"
 								type="number"
 								name="targetBooks"
@@ -550,11 +559,11 @@
 							/>
 						</div>
 						<div>
-							<label for="gg-name" class="text-xs block mb-1" style="color: var(--text-muted);">Name (optional)</label>
+							<label for="gg-name" class="text-xs block mb-1" style="color: var(--text-muted);">{t('goals.nameOptional')}</label>
 							<input id="gg-name"
 								type="text"
 								name="name"
-								placeholder="e.g. 2025 Challenge"
+								placeholder={t('goals.namePlaceholder')}
 								class="input w-full"
 							/>
 						</div>
@@ -590,7 +599,7 @@
 							<input type="hidden" name="challengeType" value={goal.challengeType || 'books'} />
 							<div class="flex-1 grid grid-cols-2 gap-4">
 								<div>
-									<label for="ge-target-{goal.id}" class="text-xs block mb-1" style="color: var(--text-muted);">Target Books</label>
+									<label for="ge-target-{goal.id}" class="text-xs block mb-1" style="color: var(--text-muted);">{t('goals.targetBooks')}</label>
 									<input id="ge-target-{goal.id}"
 										type="number"
 										name="target"
@@ -600,12 +609,12 @@
 									/>
 								</div>
 								<div>
-									<label for="ge-name-{goal.id}" class="text-xs block mb-1" style="color: var(--text-muted);">Name</label>
+									<label for="ge-name-{goal.id}" class="text-xs block mb-1" style="color: var(--text-muted);">{t('goals.name')}</label>
 									<input id="ge-name-{goal.id}"
 										type="text"
 										name="name"
 										value={goal.name || ''}
-										placeholder="Goal name"
+										placeholder={t('goals.goalName')}
 										class="input w-full"
 									/>
 								</div>
@@ -628,12 +637,12 @@
 								{/if}
 								{#if goal.year === currentYear}
 									<span class="text-xs px-2 py-0.5 rounded-full" style="background-color: var(--accent); color: white;">
-										Current
+										{t('goals.current')}
 									</span>
 								{/if}
 							</div>
 							<div class="text-sm mt-1" style="color: var(--text-muted);">
-								Target: {goal.targetBooks} books
+								{tp('goals.targetCount', goal.targetBooks ?? 0)}
 							</div>
 						</div>
 						{#if canEdit}
@@ -656,7 +665,7 @@
 										class="p-2 rounded-lg hover:bg-red-500/20"
 										style="color: #ef4444;"
 										onclick={(e) => {
-											if (!confirm('Delete this goal?')) {
+											if (!confirm(t('goals.confirmDeleteGoal'))) {
 												e.preventDefault();
 											}
 										}}
@@ -673,7 +682,7 @@
 
 			{#if allGoals.length === 0}
 				<div class="p-8 text-center" style="color: var(--text-muted);">
-					No reading goals yet. Create your first goal above!
+					{t('goals.noGoals')}
 				</div>
 			{/if}
 		</div>

@@ -6,6 +6,7 @@
 	import LucideIcon from './LucideIcon.svelte';
 	import { X } from '@lucide/svelte';
 	import { pushLayer } from '#lib/utils/layers.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	// Common Lucide icons for selection
 	const DEFAULT_ICONS = [
@@ -34,7 +35,7 @@
 		icons = DEFAULT_ICONS,
 		value = $bindable(''),
 		name = 'icon',
-		placeholder = 'Select icon...'
+		placeholder
 	}: {
 		selectedIcon?: string;
 		onSelect?: (icon: string) => void;
@@ -106,8 +107,8 @@
 	<div class="modal-container">
 		<div class="modal-content">
 			<div class="modal-header">
-				<h3 class="modal-title">Choose Icon</h3>
-				<button type="button" class="modal-close" onclick={handleClose} aria-label="Close">
+				<h3 class="modal-title">{t('iconPicker.chooseIcon')}</h3>
+				<button type="button" class="modal-close" onclick={handleClose} aria-label={t('common.close')}>
 					<X class="w-5 h-5" />
 				</button>
 			</div>
@@ -115,7 +116,7 @@
 				<input
 					type="text"
 					bind:value={search}
-					placeholder="Search icons..."
+					placeholder={t('iconPicker.search')}
 					class="search-input"
 				/>
 			</div>
@@ -132,7 +133,7 @@
 					</button>
 				{/each}
 				{#if filteredIcons.length === 0}
-					<div class="no-results">No icons found</div>
+					<div class="no-results">{t('iconPicker.noResults')}</div>
 				{/if}
 			</div>
 		</div>
@@ -152,7 +153,7 @@
 					<LucideIcon name={value} size={18} />
 					<span class="icon-name">{value}</span>
 				{:else}
-					<span class="placeholder">{placeholder}</span>
+					<span class="placeholder">{placeholder ?? t('iconPicker.selectIcon')}</span>
 				{/if}
 			</button>
 			{#if value}
@@ -160,7 +161,7 @@
 					type="button"
 					class="clear-btn"
 					onclick={clearIcon}
-					title="Clear selection"
+					title={t('iconPicker.clearSelection')}
 				>
 					<X class="w-3 h-3" />
 				</button>
@@ -173,7 +174,7 @@
 					<input
 						type="text"
 						bind:value={search}
-						placeholder="Search icons..."
+						placeholder={t('iconPicker.search')}
 						class="search-input"
 					/>
 				</div>
@@ -190,7 +191,7 @@
 						</button>
 					{/each}
 					{#if filteredIcons.length === 0}
-						<div class="no-results">No icons found</div>
+						<div class="no-results">{t('iconPicker.noResults')}</div>
 					{/if}
 				</div>
 			</div>
@@ -201,7 +202,7 @@
 		<button
 			class="backdrop"
 			onclick={() => (isOpen = false)}
-			aria-label="Close picker"
+			aria-label={t('iconPicker.closePicker')}
 		></button>
 	{/if}
 {/if}

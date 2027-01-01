@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { toLocalDate, toInputDate } from '#lib/utils/date.ts';
 	import { ChevronLeft, ChevronRight, Flame, BookOpen, Clock } from '@lucide/svelte';
+	import { t, tp, currentLocale, type MessageKey } from '#lib/i18n/index.ts';
 
 	interface DayActivity {
 		date: string;
@@ -26,12 +27,16 @@
 	}
 
 	const SOURCE_STORAGE_KEY = 'heatmapSource';
-	const sourceOptions: Array<{ value: HeatmapSource; label: string }> = [
-		{ value: 'all', label: 'All' },
-		{ value: 'books', label: 'Books' },
-		{ value: 'listening', label: 'Listening' }
-	];
-	const sourceVerb: Record<HeatmapSource, string> = { all: 'total', books: 'read', listening: 'listened' };
+	const sourceOptions = $derived<Array<{ value: HeatmapSource; label: string }>>([
+		{ value: 'all', label: t('heatmap.all') },
+		{ value: 'books', label: t('heatmap.books') },
+		{ value: 'listening', label: t('heatmap.listening') }
+	]);
+	const sourceTotal: Record<HeatmapSource, MessageKey> = {
+		all: 'heatmap.totalAll',
+		books: 'heatmap.totalBooks',
+		listening: 'heatmap.totalListening'
+	};
 
 	interface Props {
 		initialYear?: number;
@@ -59,8 +64,8 @@
 	let listeningNote = $derived(
 		heatmapData?.listeningError
 			? heatmapData.listeningError === 'truncated'
-				? 'Listening data truncated'
-				: 'Listening data unavailable'
+				? t('heatmap.listeningTruncated')
+				: t('heatmap.listeningUnavailable')
 			: null
 	);
 	let activeSource = $derived<HeatmapSource>(source ?? heatmapData?.source ?? 'books');
@@ -68,21 +73,17 @@
 	// Generate calendar grid
 	let calendarWeeks = $derived(generateCalendarWeeks(year, heatmapData?.days || []));
 
-	const monthNames = [
-		'Jan',
-		'Feb',
-		'Mar',
-		'Apr',
-		'May',
-		'Jun',
-		'Jul',
-		'Aug',
-		'Sep',
-		'Oct',
-		'Nov',
-		'Dec'
-	];
-	const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+	// Short month and weekday names in the interface language, capitalized ("Jan", "Gen")
+	function shortNames(count: number, options: Intl.DateTimeFormatOptions, date: (i: number) => Date): string[] {
+		const format = new Intl.DateTimeFormat(currentLocale(), { ...options, timeZone: 'UTC' });
+		return Array.from({ length: count }, (_, i) => {
+			const name = format.format(date(i));
+			return name.charAt(0).toUpperCase() + name.slice(1);
+		});
+	}
+	const monthNames = $derived(shortNames(12, { month: 'short' }, (i) => new Date(Date.UTC(2000, i, 1))));
+	// Sunday first, like the grid (5 January 2025 was a Sunday)
+	const dayNames = $derived(shortNames(7, { weekday: 'short' }, (i) => new Date(Date.UTC(2025, 0, 5 + i))));
 
 	// Fetch heatmap data; a newer request always wins over an older one
 	async function fetchData(fetchYear: number, fetchSource: HeatmapSource | null) {
@@ -180,22 +181,23 @@
 		return 'level-4';
 	}
 
-	// Tooltip suffix: breakdown when a day has both kinds of activity
+	// Tooltip text: breakdown when a day has both kinds of activity
 	function describeDay(day: DayActivity): string {
 		const reading = day.readingMinutes ?? 0;
 		const listening = day.listeningMinutes ?? 0;
+		const time = formatMinutes(day.totalMinutes);
 		if (reading > 0 && listening > 0) {
-			return `(${formatMinutes(reading)} reading · ${formatMinutes(listening)} listening)`;
+			return t('heatmap.dayBoth', { time, reading: formatMinutes(reading), listening: formatMinutes(listening) });
 		}
-		return listening > 0 ? 'listening' : 'reading';
+		return t(listening > 0 ? 'heatmap.dayListening' : 'heatmap.dayReading', { time });
 	}
 
 	// Format minutes for display
 	function formatMinutes(minutes: number): string {
-		if (minutes < 60) return `${minutes} min`;
+		if (minutes < 60) return t('heatmap.minutes', { minutes });
 		const hours = Math.floor(minutes / 60);
 		const mins = minutes % 60;
-		return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
+		return mins > 0 ? t('heatmap.hoursMinutes', { hours, minutes: mins }) : t('heatmap.hours', { hours });
 	}
 
 	// Handle day hover
@@ -265,7 +267,7 @@
 	<!-- Header with year navigation and stats -->
 	<div class="heatmap-header">
 		<div class="year-nav">
-			<button class="nav-btn" onclick={prevYear} title="Previous year">
+			<button class="nav-btn" onclick={prevYear} title={t('heatmap.previousYear')}>
 				<ChevronLeft class="w-5 h-5" />
 			</button>
 			<span class="year-label">{year}</span>
@@ -273,12 +275,12 @@
 				class="nav-btn"
 				onclick={nextYear}
 				disabled={year >= new Date().getFullYear()}
-				title="Next year"
+				title={t('heatmap.nextYear')}
 			>
 				<ChevronRight class="w-5 h-5" />
 			</button>
 			{#if showSourceToggle}
-				<div class="source-toggle" role="group" aria-label="Activity source">
+				<div class="source-toggle" role="group" aria-label={t('heatmap.activitySource')}>
 					{#each sourceOptions as option}
 						<button
 							class="source-btn"
@@ -300,18 +302,18 @@
 			<div class="stats-row">
 				<div class="stat">
 					<Clock class="w-4 h-4" />
-					<span>{formatMinutes(heatmapData.totalMinutes)} {sourceVerb[activeSource]}</span>
+					<span>{t(sourceTotal[activeSource], { time: formatMinutes(heatmapData.totalMinutes) })}</span>
 				</div>
 				<div class="stat">
 					<BookOpen class="w-4 h-4" />
-					<span>{heatmapData.totalSessions} sessions</span>
+					<span>{tp('heatmap.sessions', heatmapData.totalSessions)}</span>
 				</div>
 				<div class="stat">
 					<Flame class="w-4 h-4" />
-					<span>{heatmapData.currentStreak} day streak</span>
+					<span>{tp('heatmap.streak', heatmapData.currentStreak)}</span>
 				</div>
 				<div class="stat">
-					<span class="text-xs opacity-70">Best: {heatmapData.longestStreak} days</span>
+					<span class="text-xs opacity-70">{tp('heatmap.best', heatmapData.longestStreak)}</span>
 				</div>
 			</div>
 		{/if}
@@ -320,7 +322,7 @@
 	<!-- Heatmap grid -->
 	<div class="heatmap-scroll">
 		{#if loading}
-			<div class="loading-state">Loading activity…</div>
+			<div class="loading-state">{t('heatmap.loading')}</div>
 		{:else}
 			<div class="heatmap-grid">
 				<!-- Month labels -->
@@ -338,11 +340,11 @@
 					<!-- Day labels (only show Mon, Wed, Fri) -->
 					<div class="day-labels">
 						<div class="day-label"></div>
-						<div class="day-label">Mon</div>
+						<div class="day-label">{dayNames[1]}</div>
 						<div class="day-label"></div>
-						<div class="day-label">Wed</div>
+						<div class="day-label">{dayNames[3]}</div>
 						<div class="day-label"></div>
-						<div class="day-label">Fri</div>
+						<div class="day-label">{dayNames[5]}</div>
 						<div class="day-label"></div>
 					</div>
 
@@ -368,7 +370,7 @@
 
 	<!-- Legend -->
 	<div class="heatmap-legend">
-		<span class="legend-label">Less</span>
+		<span class="legend-label">{t('heatmap.less')}</span>
 		<div class="legend-cells">
 			<div class="legend-cell level-0"></div>
 			<div class="legend-cell level-1"></div>
@@ -376,7 +378,7 @@
 			<div class="legend-cell level-3"></div>
 			<div class="legend-cell level-4"></div>
 		</div>
-		<span class="legend-label">More</span>
+		<span class="legend-label">{t('heatmap.more')}</span>
 	</div>
 
 	<!-- Tooltip -->
@@ -386,16 +388,16 @@
 			style="left: {tooltipPosition.x}px; top: {tooltipPosition.y}px"
 		>
 			<div class="tooltip-date">
-				{toLocalDate(hoveredDay.date).toLocaleDateString('en-US', {
+				{toLocalDate(hoveredDay.date).toLocaleDateString(currentLocale(), {
 					weekday: 'short',
 					month: 'short',
 					day: 'numeric'
 				})}
 			</div>
 			<div class="tooltip-stats">
-				{formatMinutes(hoveredDay.totalMinutes)} {describeDay(hoveredDay)}
+				{describeDay(hoveredDay)}
 				{#if hoveredDay.sessionCount > 1}
-					<span class="text-xs opacity-70">({hoveredDay.sessionCount} sessions)</span>
+					<span class="text-xs opacity-70">({tp('heatmap.sessions', hoveredDay.sessionCount)})</span>
 				{/if}
 			</div>
 		</div>

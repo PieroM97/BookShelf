@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.54.0] - 2027-01-01
+
+### Added
+- **Statistics and reading goals in Italian** - the statistics page, the reading activity heatmap, the reading goals page with its challenge types, units and dialogs, and the icon picker follow the interface language. Month and weekday names, dates and page counts are written in the chosen language.
+
 ## [2.53.0] - 2027-01-01
 
 ### Added

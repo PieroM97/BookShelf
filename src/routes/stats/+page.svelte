@@ -17,6 +17,7 @@
 		TrendingUp
 	} from '@lucide/svelte';
 	import { formatDate } from '#lib/utils/date.ts';
+	import { t, tp, currentLocale } from '#lib/i18n/index.ts';
 	import ReadingHeatmap from '#lib/components/stats/ReadingHeatmap.svelte';
 
 	let { data } = $props();
@@ -27,9 +28,20 @@
 	let timelineData = $state(data.timeline);
 	let isLoadingTimeline = $state(false);
 
-	// Month names for chart
-	const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-	const fullMonthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+	// Month names in the interface language, capitalized for labels ("Jan", "Gen")
+	function monthNamesFor(month: 'short' | 'long'): string[] {
+		const format = new Intl.DateTimeFormat(currentLocale(), { month, timeZone: 'UTC' });
+		return Array.from({ length: 12 }, (_, i) => {
+			const name = format.format(new Date(Date.UTC(2000, i, 1)));
+			return name.charAt(0).toUpperCase() + name.slice(1);
+		});
+	}
+	const monthNames = $derived(monthNamesFor('short'));
+	const fullMonthNames = $derived(monthNamesFor('long'));
+	// The server names the best month in English (or 'N/A'): find it among the year's months
+	const bestMonthIndex = $derived(
+		timelineData.timelineData.findIndex((m) => m.name === timelineData.yearStats.bestMonth)
+	);
 
 	// Calculate max for scaling charts
 	const maxMonthly = Math.max(...stats.monthlyData, 1);
@@ -59,14 +71,14 @@
 </script>
 
 <svelte:head>
-	<title>Statistics - BookShelf</title>
+	<title>{t('stats.title')} - BookShelf</title>
 </svelte:head>
 
 <div class="p-6 max-w-7xl mx-auto">
 	<!-- Header -->
 	<div class="mb-8">
-		<h1 class="text-2xl font-bold" style="color: var(--text-primary);">Statistics</h1>
-		<p class="mt-1" style="color: var(--text-muted);">Your reading stats and insights</p>
+		<h1 class="text-2xl font-bold" style="color: var(--text-primary);">{t('stats.title')}</h1>
+		<p class="mt-1" style="color: var(--text-muted);">{t('stats.subtitle')}</p>
 	</div>
 
 	<!-- Quick Stats Grid - Now Clickable -->
@@ -77,7 +89,7 @@
 				<BookOpen class="w-5 h-5" style="color: #3b82f6;" />
 			</div>
 			<div class="stat-value">{stats.totalBooks}</div>
-			<div class="stat-label">Total Books</div>
+			<div class="stat-label">{t('stats.totalBooks')}</div>
 		</a>
 
 		<!-- Books Read -->
@@ -86,7 +98,7 @@
 				<Award class="w-5 h-5" style="color: #22c55e;" />
 			</div>
 			<div class="stat-value">{stats.readBooks}</div>
-			<div class="stat-label">Books Read</div>
+			<div class="stat-label">{t('stats.booksRead')}</div>
 		</a>
 
 		<!-- This Year -->
@@ -95,7 +107,7 @@
 				<Calendar class="w-5 h-5" style="color: #a855f7;" />
 			</div>
 			<div class="stat-value">{stats.booksReadThisYear}</div>
-			<div class="stat-label">Read in {stats.currentYear}</div>
+			<div class="stat-label">{t('stats.readInYear', { year: stats.currentYear })}</div>
 		</a>
 
 		<!-- Authors -->
@@ -104,7 +116,7 @@
 				<Users class="w-5 h-5" style="color: #f97316;" />
 			</div>
 			<div class="stat-value">{stats.totalAuthors}</div>
-			<div class="stat-label">Authors</div>
+			<div class="stat-label">{t('stats.authors')}</div>
 		</a>
 
 		<!-- Series -->
@@ -113,7 +125,7 @@
 				<Library class="w-5 h-5" style="color: #ec4899;" />
 			</div>
 			<div class="stat-value">{stats.totalSeries}</div>
-			<div class="stat-label">Series</div>
+			<div class="stat-label">{t('stats.series')}</div>
 		</a>
 
 		<!-- Avg Rating -->
@@ -121,8 +133,8 @@
 			<div class="stat-icon" style="background-color: rgba(234, 179, 8, 0.1);">
 				<Star class="w-5 h-5" style="color: #eab308;" />
 			</div>
-			<div class="stat-value">{stats.avgRating ?? 'N/A'}</div>
-			<div class="stat-label">Avg Rating</div>
+			<div class="stat-value">{stats.avgRating ?? t('stats.notAvailable')}</div>
+			<div class="stat-label">{t('stats.avgRating')}</div>
 		</div>
 	</div>
 
@@ -134,8 +146,8 @@
 					<Target class="w-12 h-12 text-white opacity-80" />
 				</div>
 				<div class="flex-1">
-					<h3 class="text-lg font-bold text-white">Reading Goals</h3>
-					<p class="text-white/80 text-sm">Set and track your reading goals for {stats.currentYear}</p>
+					<h3 class="text-lg font-bold text-white">{t('stats.readingGoals')}</h3>
+					<p class="text-white/80 text-sm">{t('stats.readingGoalsHint', { year: stats.currentYear })}</p>
 				</div>
 				<div class="flex-shrink-0">
 					<ChevronRight class="w-6 h-6 text-white/70" />
@@ -150,7 +162,7 @@
 			<div class="chart-header">
 				<div class="flex items-center gap-2">
 					<Calendar class="w-5 h-5" style="color: var(--accent);" />
-					<h2 class="font-semibold" style="color: var(--text-primary);">Reading Activity</h2>
+					<h2 class="font-semibold" style="color: var(--text-primary);">{t('stats.readingActivity')}</h2>
 				</div>
 			</div>
 			<div class="chart-body">
@@ -166,7 +178,7 @@
 			<div class="chart-header">
 				<div class="flex items-center gap-2">
 					<BarChart2 class="w-5 h-5" style="color: var(--accent);" />
-					<h2 class="font-semibold" style="color: var(--text-primary);">Books Read by Month ({stats.currentYear})</h2>
+					<h2 class="font-semibold" style="color: var(--text-primary);">{t('stats.booksByMonth', { year: stats.currentYear })}</h2>
 				</div>
 			</div>
 			<div class="chart-body">
@@ -176,7 +188,7 @@
 							<div
 								class="w-full rounded-t transition-all hover:opacity-80 cursor-pointer"
 								style="height: {(count / maxMonthly) * 100}%; min-height: {count > 0 ? '4px' : '0'}; background-color: var(--accent);"
-								title="{monthNames[i]}: {count} books"
+								title={tp('stats.monthBooks', count, { month: monthNames[i] })}
 							></div>
 							<span class="text-xs mt-2" style="color: var(--text-muted);">{monthNames[i]}</span>
 						</div>
@@ -190,7 +202,7 @@
 			<div class="chart-header">
 				<div class="flex items-center gap-2">
 					<PieChart class="w-5 h-5" style="color: var(--accent);" />
-					<h2 class="font-semibold" style="color: var(--text-primary);">By Status</h2>
+					<h2 class="font-semibold" style="color: var(--text-primary);">{t('stats.byStatus')}</h2>
 				</div>
 			</div>
 			<div class="chart-body">
@@ -214,7 +226,7 @@
 					</div>
 				{:else}
 					<div class="flex items-center justify-center h-48" style="color: var(--text-muted);">
-						No status data available
+						{t('stats.noStatusData')}
 					</div>
 				{/if}
 			</div>
@@ -228,7 +240,7 @@
 			<div class="chart-header">
 				<div class="flex items-center gap-2">
 					<Star class="w-5 h-5" style="color: var(--accent);" />
-					<h2 class="font-semibold" style="color: var(--text-primary);">Rating Distribution</h2>
+					<h2 class="font-semibold" style="color: var(--text-primary);">{t('stats.ratingDistribution')}</h2>
 				</div>
 			</div>
 			<div class="chart-body">
@@ -258,7 +270,7 @@
 			<div class="chart-header">
 				<div class="flex items-center gap-2">
 					<Users class="w-5 h-5" style="color: var(--accent);" />
-					<h2 class="font-semibold" style="color: var(--text-primary);">Top Authors</h2>
+					<h2 class="font-semibold" style="color: var(--text-primary);">{t('stats.topAuthors')}</h2>
 				</div>
 			</div>
 			<div class="chart-body">
@@ -284,7 +296,7 @@
 					</div>
 				{:else}
 					<div class="flex items-center justify-center h-32" style="color: var(--text-muted);">
-						No author data available
+						{t('stats.noAuthorData')}
 					</div>
 				{/if}
 			</div>
@@ -295,7 +307,7 @@
 			<div class="chart-header">
 				<div class="flex items-center gap-2">
 					<Tag class="w-5 h-5" style="color: var(--accent);" />
-					<h2 class="font-semibold" style="color: var(--text-primary);">Top Genres</h2>
+					<h2 class="font-semibold" style="color: var(--text-primary);">{t('stats.topGenres')}</h2>
 				</div>
 			</div>
 			<div class="chart-body">
@@ -314,7 +326,7 @@
 					</div>
 				{:else}
 					<div class="flex items-center justify-center h-32" style="color: var(--text-muted);">
-						No genre data available
+						{t('stats.noGenreData')}
 					</div>
 				{/if}
 			</div>
@@ -327,7 +339,7 @@
 			<div class="flex items-center justify-between">
 				<div class="flex items-center gap-2">
 					<Clock class="w-5 h-5" style="color: var(--accent);" />
-					<h2 class="font-semibold" style="color: var(--text-primary);">Reading Timeline</h2>
+					<h2 class="font-semibold" style="color: var(--text-primary);">{t('stats.readingTimeline')}</h2>
 				</div>
 				<div class="flex items-center gap-2">
 					<button
@@ -355,37 +367,37 @@
 			<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6 p-4 rounded-lg" style="background-color: var(--bg-tertiary);">
 				<div class="text-center">
 					<div class="text-2xl font-bold" style="color: var(--text-primary);">{timelineData.yearStats.totalBooks}</div>
-					<div class="text-xs" style="color: var(--text-muted);">Books Read</div>
+					<div class="text-xs" style="color: var(--text-muted);">{t('stats.booksRead')}</div>
 				</div>
 				<div class="text-center">
-					<div class="text-2xl font-bold" style="color: var(--text-primary);">{timelineData.yearStats.totalPages.toLocaleString()}</div>
-					<div class="text-xs" style="color: var(--text-muted);">Pages</div>
+					<div class="text-2xl font-bold" style="color: var(--text-primary);">{timelineData.yearStats.totalPages.toLocaleString(currentLocale())}</div>
+					<div class="text-xs" style="color: var(--text-muted);">{t('stats.pages')}</div>
 				</div>
 				<div class="text-center">
-					<div class="text-2xl font-bold" style="color: var(--text-primary);">{timelineData.yearStats.avgRating}</div>
-					<div class="text-xs" style="color: var(--text-muted);">Avg Rating</div>
+					<div class="text-2xl font-bold" style="color: var(--text-primary);">{timelineData.yearStats.avgRating === 'N/A' ? t('stats.notAvailable') : timelineData.yearStats.avgRating}</div>
+					<div class="text-xs" style="color: var(--text-muted);">{t('stats.avgRating')}</div>
 				</div>
 				<div class="text-center">
-					<div class="text-2xl font-bold" style="color: var(--text-primary);">{timelineData.yearStats.bestMonth}</div>
-					<div class="text-xs" style="color: var(--text-muted);">Best Month</div>
+					<div class="text-2xl font-bold" style="color: var(--text-primary);">{bestMonthIndex >= 0 ? fullMonthNames[bestMonthIndex] : t('stats.notAvailable')}</div>
+					<div class="text-xs" style="color: var(--text-muted);">{t('stats.bestMonth')}</div>
 				</div>
 			</div>
 
 			<!-- Monthly Timeline -->
 			{#if isLoadingTimeline}
 				<div class="flex items-center justify-center py-12" style="color: var(--text-muted);">
-					Loading...
+					{t('common.loading')}
 				</div>
 			{:else}
 				<div class="space-y-4">
-					{#each timelineData.timelineData as month}
+					{#each timelineData.timelineData as month, i}
 						{#if month.count > 0}
 							<div class="timeline-month">
 								<div class="flex items-center gap-3 mb-3">
-									<div class="w-24 font-medium" style="color: var(--text-primary);">{month.name}</div>
+									<div class="w-24 font-medium" style="color: var(--text-primary);">{fullMonthNames[i]}</div>
 									<div class="flex-1 h-px" style="background-color: var(--border-color);"></div>
 									<div class="text-sm font-medium px-2 py-0.5 rounded" style="background-color: var(--accent); color: white;">
-										{month.count} {month.count === 1 ? 'book' : 'books'}
+										{tp('common.books', month.count)}
 									</div>
 								</div>
 								<div class="flex gap-3 overflow-x-auto pb-2">
@@ -420,7 +432,7 @@
 					{/each}
 					{#if timelineData.yearStats.totalBooks === 0}
 						<div class="text-center py-8" style="color: var(--text-muted);">
-							No books completed in {selectedYear}
+							{t('stats.noBooksCompleted', { year: selectedYear })}
 						</div>
 					{/if}
 				</div>
@@ -433,7 +445,7 @@
 		<!-- Latest Read -->
 		{#if stats.latestReadBook}
 			<a href="/books/{stats.latestReadBook.id}" class="highlight-card hover:shadow-lg transition-shadow">
-				<div class="text-xs uppercase tracking-wide mb-3" style="color: var(--text-muted);">Latest Read</div>
+				<div class="text-xs uppercase tracking-wide mb-3" style="color: var(--text-muted);">{t('stats.latestRead')}</div>
 				<div class="flex gap-3">
 					<img
 						src={stats.latestReadBook.coverImageUrl || '/placeholder.png'}
@@ -453,7 +465,7 @@
 						{/if}
 						{#if stats.latestReadBook.completedDate}
 							<div class="text-xs mt-1" style="color: var(--text-muted);">
-								{formatDate(stats.latestReadBook.completedDate)}
+								{formatDate(stats.latestReadBook.completedDate, 'long', currentLocale())}
 							</div>
 						{/if}
 					</div>
@@ -464,7 +476,7 @@
 		<!-- Most Read Author -->
 		{#if stats.popularAuthor}
 			<a href="/authors/{stats.popularAuthor.id}" class="highlight-card hover:shadow-lg transition-shadow">
-				<div class="text-xs uppercase tracking-wide mb-3" style="color: var(--text-muted);">Favorite Author</div>
+				<div class="text-xs uppercase tracking-wide mb-3" style="color: var(--text-muted);">{t('stats.favoriteAuthor')}</div>
 				<div class="flex items-center gap-3">
 					<div class="w-12 h-12 rounded-full flex items-center justify-center" style="background-color: rgba(249, 115, 22, 0.1);">
 						<Users class="w-6 h-6" style="color: #f97316;" />
@@ -473,7 +485,7 @@
 						<div class="font-medium" style="color: var(--text-primary);">
 							{stats.popularAuthor.name}
 						</div>
-						<div class="text-sm" style="color: var(--text-muted);">{stats.popularAuthor.bookCount} books</div>
+						<div class="text-sm" style="color: var(--text-muted);">{tp('common.books', stats.popularAuthor.bookCount)}</div>
 					</div>
 				</div>
 			</a>
@@ -482,7 +494,7 @@
 		<!-- Most Used Tag -->
 		{#if stats.popularTag}
 			<a href="/books?tag={stats.popularTag.id}" class="highlight-card hover:shadow-lg transition-shadow">
-				<div class="text-xs uppercase tracking-wide mb-3" style="color: var(--text-muted);">Top Tag</div>
+				<div class="text-xs uppercase tracking-wide mb-3" style="color: var(--text-muted);">{t('stats.topTag')}</div>
 				<div class="flex items-center gap-3">
 					<div
 						class="w-12 h-12 rounded-full flex items-center justify-center"
@@ -494,7 +506,7 @@
 						<div class="font-medium" style="color: var(--text-primary);">
 							{stats.popularTag.name}
 						</div>
-						<div class="text-sm" style="color: var(--text-muted);">{stats.popularTag.bookCount} books</div>
+						<div class="text-sm" style="color: var(--text-muted);">{tp('common.books', stats.popularTag.bookCount)}</div>
 					</div>
 				</div>
 			</a>
@@ -503,7 +515,7 @@
 		<!-- Favorite Narrator (if exists) -->
 		{#if stats.popularNarrator}
 			<a href="/narrators/{stats.popularNarrator.id}" class="highlight-card hover:shadow-lg transition-shadow">
-				<div class="text-xs uppercase tracking-wide mb-3" style="color: var(--text-muted);">Top Narrator</div>
+				<div class="text-xs uppercase tracking-wide mb-3" style="color: var(--text-muted);">{t('stats.topNarrator')}</div>
 				<div class="flex items-center gap-3">
 					<div class="w-12 h-12 rounded-full flex items-center justify-center" style="background-color: rgba(168, 85, 247, 0.1);">
 						<Mic class="w-6 h-6" style="color: #a855f7;" />
@@ -512,7 +524,7 @@
 						<div class="font-medium" style="color: var(--text-primary);">
 							{stats.popularNarrator.name}
 						</div>
-						<div class="text-sm" style="color: var(--text-muted);">{stats.popularNarrator.bookCount} books</div>
+						<div class="text-sm" style="color: var(--text-muted);">{tp('common.books', stats.popularNarrator.bookCount)}</div>
 					</div>
 				</div>
 			</a>
@@ -522,8 +534,8 @@
 	<!-- Completion Progress -->
 	<div class="p-4 rounded-lg" style="background-color: var(--bg-secondary); border: 1px solid var(--border-color);">
 		<div class="flex items-center justify-between mb-2">
-			<span class="text-sm font-medium" style="color: var(--text-primary);">Library Completion</span>
-			<span class="text-sm" style="color: var(--text-muted);">{stats.readBooks} of {stats.totalBooks} books ({stats.completionPercentage}%)</span>
+			<span class="text-sm font-medium" style="color: var(--text-primary);">{t('stats.libraryCompletion')}</span>
+			<span class="text-sm" style="color: var(--text-muted);">{tp('stats.completionCount', stats.totalBooks, { read: stats.readBooks, percent: stats.completionPercentage })}</span>
 		</div>
 		<div class="h-3 rounded-full overflow-hidden" style="background-color: var(--bg-tertiary);">
 			<div
