@@ -7,11 +7,12 @@ import { getNarrators } from '#lib/server/services/narratorService.ts';
 import { getFormats } from '#lib/server/services/formatService.ts';
 import { getStatuses } from '#lib/server/services/statusService.ts';
 import { canManageEntities, hasPermission, isAdmin, Permission } from '#lib/server/services/permissionService.ts';
+import { pageParam } from '#lib/server/utils/queryParams.ts';
 
 export const load: PageServerLoad = async ({ url, locals }) => {
 	const tab = url.searchParams.get('tab') || 'authors';
 	const search = url.searchParams.get('search') || '';
-	const page = parseInt(url.searchParams.get('page') || '1');
+	const page = pageParam(url);
 	const limit = 50;
 
 	// Load data based on active tab

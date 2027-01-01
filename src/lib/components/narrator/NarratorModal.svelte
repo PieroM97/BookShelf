@@ -14,7 +14,7 @@
 		onDelete
 	}: {
 		narrator: { id: number; name: string; bio: string | null; url: string | null; bookCount?: number; avgRating?: number | null; createdAt: string | null; updatedAt: string | null } | null;
-		books?: { id: number; title: string; coverImageUrl: string | null; rating: number | null }[];
+		books?: { id: number; title: string; coverImageUrl: string | null; originalCoverUrl?: string | null; rating: number | null }[];
 		mode: 'view' | 'edit' | 'add';
 		onClose: () => void;
 		onSave: (data: { name: string; bio?: string | null; url?: string | null }) => Promise<void>;

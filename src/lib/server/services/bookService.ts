@@ -7,6 +7,7 @@ import { applyStatusChange, recomputeSeriesStatuses, recomputeSeriesStatusesForB
 import { reachableEntityCond, type Viewer } from './libraryShareService';
 import { personalCols, overlayPersonal, splitPersonal, hasPersonal, writePersonal, viewerBooks, type PersonalWrite } from './personalState';
 import { nudgeEnrichment } from './enrichmentService';
+import { removeOrphanedBookFiles } from './bookFiles';
 
 /** One Audiobookshelf item links to at most one book */
 export class AbsItemAlreadyLinkedError extends Error {
@@ -534,7 +535,11 @@ export async function updateBook(id: number, data: Partial<CreateBookData>, pers
 }
 
 export async function deleteBook(id: number): Promise<boolean> {
-	const [linked] = await db.select({ absItemId: books.absItemId, title: books.title }).from(books).where(eq(books.id, id)).limit(1);
+	const [linked] = await db
+		.select({ absItemId: books.absItemId, title: books.title, coverImageUrl: books.coverImageUrl, ebookPath: books.ebookPath })
+		.from(books)
+		.where(eq(books.id, id))
+		.limit(1);
 
 	const memberOf = await db.select({ seriesId: bookSeries.seriesId }).from(bookSeries).where(eq(bookSeries.bookId, id));
 
@@ -551,6 +556,8 @@ export async function deleteBook(id: number): Promise<boolean> {
 	// Now delete the book
 	const result = await db.delete(books).where(eq(books.id, id));
 	if (result.changes > 0 && linked?.absItemId) await tombstoneAbsItem(linked.absItemId, linked.title);
+	// Its uploaded cover and ebook go too, unless another book uses the same file
+	if (result.changes > 0 && linked) await removeOrphanedBookFiles([linked]);
 	await recomputeSeriesStatuses(memberOf.map((r) => r.seriesId));
 	return result.changes > 0;
 }

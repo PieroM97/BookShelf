@@ -65,22 +65,15 @@ class MetadataProviderRegistry {
 	configure(settings: Partial<MetadataProvidersSettings>): void {
 		this.settings = { ...this.settings, ...settings };
 
-		// Update Google Books API key if provided
-		if (settings.googlebooks?.apiKey) {
-			const googleBooksProvider = this.providers.get('googlebooks') as GoogleBooksProvider;
-			googleBooksProvider.setApiKey(settings.googlebooks.apiKey);
+		// API keys given (an empty one clears the key: before, a removed key stayed in use until restart)
+		if (settings.googlebooks && 'apiKey' in settings.googlebooks) {
+			(this.providers.get('googlebooks') as GoogleBooksProvider).setApiKey(settings.googlebooks.apiKey ?? '');
 		}
-
-		// Update Hardcover API key if provided
-		if (settings.hardcover?.apiKey) {
-			const hardcoverProvider = this.providers.get('hardcover') as HardcoverProvider;
-			hardcoverProvider.setApiKey(settings.hardcover.apiKey);
+		if (settings.hardcover && 'apiKey' in settings.hardcover) {
+			(this.providers.get('hardcover') as HardcoverProvider).setApiKey(settings.hardcover.apiKey ?? '');
 		}
-
-		// Update ComicVine API key if provided
-		if (settings.comicvine?.apiKey) {
-			const comicvineProvider = this.providers.get('comicvine') as ComicVineProvider;
-			comicvineProvider.setApiKey(settings.comicvine.apiKey);
+		if (settings.comicvine && 'apiKey' in settings.comicvine) {
+			(this.providers.get('comicvine') as ComicVineProvider).setApiKey(settings.comicvine.apiKey ?? '');
 		}
 
 		// Update Audible domain if provided

@@ -59,7 +59,7 @@
 					bookCount?: number;
 			  })
 			| null;
-		books?: { id: number; title: string; coverImageUrl: string | null }[];
+		books?: { id: number; title: string; coverImageUrl: string | null; originalCoverUrl?: string | null }[];
 		series?: { id: number; title: string; bookCount: number }[];
 		mode: 'view' | 'edit' | 'add';
 		onClose: () => void;

@@ -8,10 +8,11 @@ import { getAuthorById } from '#lib/server/services/authorService.ts';
 import { canManagePublicLibrary, hasPermission, Permission } from '#lib/server/services/permissionService.ts';
 import { parseReleaseDateInput } from '#lib/utils/date.ts';
 import { isSafeCoverUrl } from '#lib/server/utils/safePath.ts';
+import { limitParam, pageParam } from '#lib/server/utils/queryParams.ts';
 
 export const GET: RequestHandler = async ({ url, locals }) => {
-	const page = parseInt(url.searchParams.get('page') || '1');
-	const limit = parseInt(url.searchParams.get('limit') || '24');
+	const page = pageParam(url);
+	const limit = limitParam(url, 24);
 	const search = url.searchParams.get('search') || url.searchParams.get('q') || undefined;
 	const statusId = url.searchParams.get('status') ? parseInt(url.searchParams.get('status')!) : undefined;
 	const genreId = url.searchParams.get('genre') ? parseInt(url.searchParams.get('genre')!) : undefined;

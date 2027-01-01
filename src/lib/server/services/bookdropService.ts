@@ -48,6 +48,16 @@ export async function getSettings(userId?: number): Promise<BookdropSettings | n
 	return globalSettings[0] || null;
 }
 
+/** Every saved BookDrop setup with a folder and watching turned on (global and per admin) */
+export async function getWatchedFolders(): Promise<{ userId: number | null; folderPath: string }[]> {
+	const rows = await db
+		.select({ userId: bookdropSettings.userId, folderPath: bookdropSettings.folderPath, enabled: bookdropSettings.enabled })
+		.from(bookdropSettings);
+	return rows
+		.filter((row) => row.enabled !== false && !!row.folderPath?.trim())
+		.map((row) => ({ userId: row.userId, folderPath: row.folderPath!.trim() }));
+}
+
 export async function saveSettings(
 	settings: Partial<BookdropSettings>,
 	userId?: number

@@ -1,7 +1,7 @@
 import chokidar, { type FSWatcher } from 'chokidar';
 import path from 'path';
 import { existsSync } from 'fs';
-import { addToQueue, getSettings } from './bookdropService';
+import { addToQueue, getSettings, getWatchedFolders } from './bookdropService';
 import { createLogger } from './loggerService';
 
 const log = createLogger('file-watcher');
@@ -144,18 +144,20 @@ export function getActiveWatchers(): Array<{ userId: number | null }> {
 	return Array.from(watchers.keys()).map((userId) => ({ userId }));
 }
 
-// Initialize watchers from database settings on startup
-export async function initializeWatchers(): Promise<void> {
+/**
+ * Start a watcher for every saved BookDrop folder, on server start. The settings page saves the
+ * folder under the admin who set it, so per-user rows count as much as the global one: before,
+ * only a global row was read (and this was never called), so watching stopped at every restart.
+ */
+export async function initializeWatchers(): Promise<number> {
 	log.info('Initializing file watchers from settings');
-
+	let started = 0;
 	try {
-		// For now, just get global settings
-		const settings = await getSettings();
-
-		if (settings?.enabled && settings.folderPath) {
-			await startWatcher(settings.folderPath, null);
+		for (const { userId, folderPath } of await getWatchedFolders()) {
+			if (await startWatcher(folderPath, userId)) started++;
 		}
 	} catch (error) {
 		log.error('Failed to initialize watchers', { error });
 	}
+	return started;
 }

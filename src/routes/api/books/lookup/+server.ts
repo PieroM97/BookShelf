@@ -1,11 +1,12 @@
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { lookupByIsbn, searchByName, isLookupError } from '#lib/server/services/bookLookupService.ts';
+import { limitParam } from '#lib/server/utils/queryParams.ts';
 
 export const GET: RequestHandler = async ({ url }) => {
 	const isbn = url.searchParams.get('isbn');
 	const query = url.searchParams.get('query') || url.searchParams.get('title');
-	const maxResults = parseInt(url.searchParams.get('limit') || '10');
+	const maxResults = limitParam(url, 10);
 
 	if (isbn) {
 		const result = await lookupByIsbn(isbn);

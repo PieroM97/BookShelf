@@ -28,7 +28,7 @@
 		onDelete
 	}: {
 		genre: (Genre & { bookCount?: number; avgRating?: number | null }) | null;
-		books?: { id: number; title: string; coverImageUrl: string | null; rating: number | null }[];
+		books?: { id: number; title: string; coverImageUrl: string | null; originalCoverUrl?: string | null; rating: number | null }[];
 		mode: 'view' | 'edit' | 'add';
 		onClose: () => void;
 		onSave: (data: { name: string; description?: string | null; color?: string | null; icon?: string | null; displayOrder?: number }) => Promise<void>;

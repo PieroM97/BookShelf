@@ -8,6 +8,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { searchAbsItems } from '#lib/server/services/absService.ts';
+import { limitParam } from '#lib/server/utils/queryParams.ts';
 
 export const GET: RequestHandler = async ({ url, locals }) => {
 	if (!locals.user || locals.user.role !== 'admin') {
@@ -15,7 +16,7 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 	}
 
 	const q = url.searchParams.get('q') ?? '';
-	const limit = parseInt(url.searchParams.get('limit') ?? '20', 10);
+	const limit = limitParam(url, 20);
 
 	try {
 		return json(await searchAbsItems(q, limit));

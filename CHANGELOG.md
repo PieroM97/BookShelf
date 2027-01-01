@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.46.8] - 2027-01-01
+
+### Fixed
+- BookDrop: watched folders are watched again after a restart. The folder saved on Admin → BookDrop was only watched until the server stopped.
+- Deleting a book also deletes its uploaded cover and its ebook file, unless another book uses the same file. Before, a single delete left both on disk, and a bulk delete matched ebooks by file name only (missing those in author or series folders) and let deleted Audiobookshelf items come back on the next sync.
+- Metadata providers: book details use the saved API keys and Audible store, as search does; a removed API key stops being used straight away; and settings sent to `PUT /api/metadata/providers` are saved instead of lost at the next restart.
+- Lists answer at most 500 rows per page, and a page size or page number that isn't a number falls back to the default instead of reaching the database.
+- Type errors in eight book list components (the original cover address used as a fallback).
+
+### Security
+- Dependencies: `semver` 7.8.6 (a regular-expression slowdown in version ranges) and `postcss-selector-parser` 7.2.1; `npm audit` reports nothing.
+
 ## [2.46.7] - 2027-01-01
 
 ### Changed

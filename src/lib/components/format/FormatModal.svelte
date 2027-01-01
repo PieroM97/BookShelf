@@ -25,7 +25,7 @@
 		onDelete
 	}: {
 		format: { id: number; name: string; icon?: string | null; color?: string | null; bookCount?: number; createdAt: string | null; updatedAt: string | null } | null;
-		books?: { id: number; title: string; coverImageUrl: string | null }[];
+		books?: { id: number; title: string; coverImageUrl: string | null; originalCoverUrl?: string | null }[];
 		allFormats?: { id: number; name: string }[];
 		mode: 'view' | 'edit' | 'add';
 		onClose: () => void;

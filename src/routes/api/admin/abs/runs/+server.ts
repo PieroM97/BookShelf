@@ -7,13 +7,14 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { listRuns } from '#lib/server/services/absSyncService.ts';
+import { limitParam } from '#lib/server/utils/queryParams.ts';
 
 export const GET: RequestHandler = async ({ locals, url }) => {
 	if (!locals.user || locals.user.role !== 'admin') {
 		return json({ message: 'Admin access required' }, { status: 403 });
 	}
 
-	const limit = parseInt(url.searchParams.get('limit') ?? '20', 10);
+	const limit = limitParam(url, 20);
 	const before = parseInt(url.searchParams.get('before') ?? '', 10);
 	return json({ runs: await listRuns({ limit, before: Number.isInteger(before) ? before : undefined }) });
 };

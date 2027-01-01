@@ -3,6 +3,7 @@
  * GET - Search by ISBN or title
  */
 import { json, error } from '@sveltejs/kit';
+import { limitParam } from '#lib/server/utils/queryParams.ts';
 import type { RequestHandler } from './$types';
 import {
 	lookupByIsbn,
@@ -15,7 +16,7 @@ import {
 export const GET: RequestHandler = async ({ url }) => {
 	const isbn = url.searchParams.get('isbn');
 	const query = url.searchParams.get('query');
-	const limit = parseInt(url.searchParams.get('limit') || '10');
+	const limit = limitParam(url, 10);
 
 	if (isbn) {
 		const result = await lookupByIsbn(isbn);

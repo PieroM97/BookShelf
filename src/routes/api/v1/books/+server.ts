@@ -12,6 +12,7 @@ import { db, books, authors, series, bookAuthors, bookSeries, bookTags, tags, st
 import { eq, sql, desc, asc, and, inArray, isNull } from 'drizzle-orm';
 import { personalCols, overlayPersonal } from '#lib/server/services/personalState.ts';
 import { isSafeCoverUrl } from '#lib/server/utils/safePath.ts';
+import { limitParam } from '#lib/server/utils/queryParams.ts';
 
 // Helper to validate token and check API enabled
 async function validateRequest(token: string | null): Promise<{ valid: boolean; error?: string; status?: number }> {
@@ -44,7 +45,7 @@ export const GET: RequestHandler = async ({ url }) => {
 		return json({ error: validation.error }, { status: validation.status });
 	}
 
-	const limit = Math.min(parseInt(url.searchParams.get('limit') || '50', 10), 500);
+	const limit = limitParam(url, 50);
 	const offset = parseInt(url.searchParams.get('offset') || '0', 10);
 	const search = url.searchParams.get('search')?.trim();
 	const statusFilter = url.searchParams.get('status');

@@ -6,12 +6,13 @@ import { createLogger } from '#lib/server/services/loggerService.ts';
 import { getSettingAs } from '#lib/server/services/settingsService.ts';
 import { personalCols } from '#lib/server/services/personalState.ts';
 import { reachableBookCond, sharedByForViewer } from '#lib/server/services/libraryShareService.ts';
+import { limitParam, pageParam } from '#lib/server/utils/queryParams.ts';
 
 const log = createLogger('library-page');
 
 export const load: PageServerLoad = async ({ url, locals }) => {
-	const page = parseInt(url.searchParams.get('page') || '1');
-	const limit = parseInt(url.searchParams.get('limit') || '24');
+	const page = pageParam(url);
+	const limit = limitParam(url, 24);
 	const publicLibraryEnabled = await getSettingAs<boolean>('library.enable_public_library', 'boolean');
 	// Default to personal library if public library is disabled
 	const defaultFilter = publicLibraryEnabled ? 'public' : 'personal';

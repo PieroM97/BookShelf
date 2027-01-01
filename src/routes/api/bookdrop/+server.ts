@@ -1,4 +1,5 @@
 import { json, error } from '@sveltejs/kit';
+import { limitParam } from '#lib/server/utils/queryParams.ts';
 import type { RequestHandler } from './$types';
 import {
 	getQueueItems,
@@ -20,7 +21,7 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 	}
 
 	const status = url.searchParams.get('status') || undefined;
-	const limit = parseInt(url.searchParams.get('limit') || '100', 10);
+	const limit = limitParam(url, 100);
 
 	const [items, stats, settings] = await Promise.all([
 		getQueueItems(locals.user.id, status, limit),

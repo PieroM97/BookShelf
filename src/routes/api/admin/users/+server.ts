@@ -7,6 +7,7 @@
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { getUsers, createUser, getUserCountsByRole, VALID_ROLES } from '#lib/server/services/userService.ts';
+import { limitParam, pageParam } from '#lib/server/utils/queryParams.ts';
 
 export const GET: RequestHandler = async ({ url, locals }) => {
 	// Check admin permission
@@ -14,8 +15,8 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 		throw error(403, 'Admin access required');
 	}
 
-	const page = parseInt(url.searchParams.get('page') || '1');
-	const limit = parseInt(url.searchParams.get('limit') || '20');
+	const page = pageParam(url);
+	const limit = limitParam(url, 20);
 	const search = url.searchParams.get('search') || undefined;
 	const sortBy = url.searchParams.get('sortBy') as 'username' | 'email' | 'role' | 'createdAt' | undefined;
 	const sortOrder = url.searchParams.get('sortOrder') as 'asc' | 'desc' | undefined;

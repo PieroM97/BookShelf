@@ -1,6 +1,7 @@
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { getShelfById, getShelfBooks } from '#lib/server/services/magicShelfService.ts';
+import { limitParam, pageParam } from '#lib/server/utils/queryParams.ts';
 
 export const GET: RequestHandler = async ({ params, url, locals }) => {
 	const id = parseInt(params.id);
@@ -21,8 +22,8 @@ export const GET: RequestHandler = async ({ params, url, locals }) => {
 		throw error(403, 'Access denied');
 	}
 
-	const page = parseInt(url.searchParams.get('page') || '1');
-	const limit = parseInt(url.searchParams.get('limit') || '24');
+	const page = pageParam(url);
+	const limit = limitParam(url, 24);
 
 	const result = await getShelfBooks(id, { page, limit, userId: locals.user.id });
 	if (!result) {

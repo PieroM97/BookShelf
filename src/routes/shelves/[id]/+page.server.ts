@@ -5,6 +5,7 @@ import { getBooksCardData } from '#lib/server/services/bookService.ts';
 import { db, statuses, genres, formats, authors, series, tags, narrators } from '#lib/server/db/index.ts';
 import { asc, sql } from 'drizzle-orm';
 import { reachableEntityCond } from '#lib/server/services/libraryShareService.ts';
+import { limitParam, pageParam } from '#lib/server/utils/queryParams.ts';
 
 export const load: PageServerLoad = async ({ params, url, locals }) => {
 	const id = parseInt(params.id);
@@ -25,8 +26,8 @@ export const load: PageServerLoad = async ({ params, url, locals }) => {
 		throw error(403, 'Access denied');
 	}
 
-	const page = parseInt(url.searchParams.get('page') || '1');
-	const limit = parseInt(url.searchParams.get('limit') || '24');
+	const page = pageParam(url);
+	const limit = limitParam(url, 24);
 
 	// Load shelf books and filter options in parallel
 	const [result, statusList, genreList, formatList, authorList, seriesList, tagList, narratorList] = await Promise.all([

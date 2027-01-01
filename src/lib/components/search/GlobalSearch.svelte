@@ -4,7 +4,7 @@
 	import { pushLayer } from '#lib/utils/layers.ts';
 
 	interface AutocompleteResult {
-		books: { id: number; title: string; coverImageUrl: string | null; author: string | null; series: string | null; type: 'book'; url: string }[];
+		books: { id: number; title: string; coverImageUrl: string | null; originalCoverUrl?: string | null; author: string | null; series: string | null; type: 'book'; url: string }[];
 		authors: { id: number; name: string; type: 'author'; url: string }[];
 		series: { id: number; title: string; type: 'series'; url: string }[];
 		narrators: { id: number; name: string; type: 'narrator'; url: string }[];

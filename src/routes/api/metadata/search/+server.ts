@@ -9,42 +9,8 @@
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { metadataProviders, type MetadataProvider } from '#lib/server/services/metadataProviders/index.ts';
-import { getMetadataProviderSettings } from '#lib/server/services/settingsService.ts';
-
-// Configure providers from database settings
-async function configureProviders() {
-	const settings = await getMetadataProviderSettings();
-	console.log('[metadata-search] Provider settings:', {
-		googlebooks: { enabled: settings.googlebooks.enabled, hasApiKey: !!settings.googlebooks.apiKey },
-		openlibrary: { enabled: settings.openlibrary.enabled },
-		hardcover: { enabled: settings.hardcover.enabled, hasApiKey: !!settings.hardcover.apiKey },
-		comicvine: { enabled: settings.comicvine.enabled, hasApiKey: !!settings.comicvine.apiKey },
-		audible: { enabled: settings.audible.enabled, domain: settings.audible.domain }
-	});
-	metadataProviders.configure({
-		googlebooks: {
-			enabled: settings.googlebooks.enabled,
-			priority: 1,
-			apiKey: settings.googlebooks.apiKey
-		},
-		openlibrary: { enabled: settings.openlibrary.enabled, priority: 2 },
-		hardcover: {
-			enabled: settings.hardcover.enabled,
-			priority: 3,
-			apiKey: settings.hardcover.apiKey
-		},
-		comicvine: {
-			enabled: settings.comicvine.enabled,
-			priority: 4,
-			apiKey: settings.comicvine.apiKey
-		},
-		audible: {
-			enabled: settings.audible.enabled,
-			priority: 5,
-			domain: settings.audible.domain as 'com' | 'co.uk' | 'de' | 'fr' | 'it' | 'es' | 'ca' | 'com.au' | 'co.jp' | 'in'
-		}
-	});
-}
+import { applyStoredProviderSettings } from '#lib/server/services/metadataProviders/storedSettings.ts';
+import { limitParam } from '#lib/server/utils/queryParams.ts';
 
 export const POST: RequestHandler = async ({ request, locals }) => {
 	if (!locals.user) {
@@ -52,7 +18,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	}
 
 	// Configure providers from settings before each request
-	await configureProviders();
+	await applyStoredProviderSettings();
 
 	const body = await request.json();
 	const { title, author, isbn, providers, limit } = body as {
@@ -110,12 +76,12 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 	}
 
 	// Configure providers from settings before each request
-	await configureProviders();
+	await applyStoredProviderSettings();
 
 	const query = url.searchParams.get('q');
 	const provider = url.searchParams.get('provider') as MetadataProvider | null;
 	const isbn = url.searchParams.get('isbn');
-	const limit = parseInt(url.searchParams.get('limit') || '10');
+	const limit = limitParam(url, 10);
 
 	console.log('[metadata-search] Search params:', { query, provider, isbn, limit });
 

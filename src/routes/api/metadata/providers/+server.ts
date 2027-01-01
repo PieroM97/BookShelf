@@ -8,12 +8,14 @@
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { metadataProviders } from '#lib/server/services/metadataProviders/index.ts';
+import { applyStoredProviderSettings, saveProviderSettings, type ProviderSettingsInput } from '#lib/server/services/metadataProviders/storedSettings.ts';
 
 export const GET: RequestHandler = async ({ locals }) => {
 	if (!locals.user) {
 		throw error(401, 'Authentication required');
 	}
 
+	await applyStoredProviderSettings();
 	const providers = metadataProviders.getProviderInfo();
 
 	return json({
@@ -35,16 +37,17 @@ export const PUT: RequestHandler = async ({ request, locals }) => {
 	const body = await request.json();
 	const { settings } = body;
 
-	if (!settings) {
+	if (!settings || typeof settings !== 'object') {
 		throw error(400, 'Settings object is required');
 	}
 
+	// Saved like the Metadata tab of Admin → Settings (before, changes here were lost on restart)
+	const invalid = await saveProviderSettings(settings as ProviderSettingsInput);
+	if (invalid) {
+		throw error(400, invalid);
+	}
+
 	try {
-		metadataProviders.configure(settings);
-
-		// TODO: Persist settings to database
-		// await saveMetadataProviderSettings(settings);
-
 		return json({
 			success: true,
 			message: 'Provider settings updated',

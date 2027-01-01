@@ -1,13 +1,14 @@
 import type { PageServerLoad } from './$types';
 import { error, redirect } from '@sveltejs/kit';
 import { getUsers, getUserCountsByRole, VALID_ROLES } from '#lib/server/services/userService.ts';
+import { pageParam } from '#lib/server/utils/queryParams.ts';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	if (!locals.user || locals.user.role !== 'admin') {
 		throw redirect(302, '/');
 	}
 
-	const page = parseInt(url.searchParams.get('page') || '1');
+	const page = pageParam(url);
 	const search = url.searchParams.get('search') || undefined;
 	const sortBy = url.searchParams.get('sortBy') as 'username' | 'email' | 'role' | 'createdAt' | undefined;
 	const sortOrder = url.searchParams.get('sortOrder') as 'asc' | 'desc' | undefined;

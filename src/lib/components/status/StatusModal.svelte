@@ -13,7 +13,7 @@
 		onSave
 	}: {
 		status: { id: number; name: string; key: string | null; color: string | null; icon: string | null; isSystem: boolean | null; sortOrder: number | null; bookCount?: number; createdAt: string | null; updatedAt: string | null } | null;
-		books?: { id: number; title: string; coverImageUrl: string | null }[];
+		books?: { id: number; title: string; coverImageUrl: string | null; originalCoverUrl?: string | null }[];
 		mode: 'view' | 'edit';
 		canEdit?: boolean;
 		onClose: () => void;

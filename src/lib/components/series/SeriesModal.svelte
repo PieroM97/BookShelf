@@ -16,7 +16,7 @@
 		onDelete
 	}: {
 		series: Series | null;
-		books?: { id: number; title: string; coverImageUrl: string | null; bookNum: number | null }[];
+		books?: { id: number; title: string; coverImageUrl: string | null; originalCoverUrl?: string | null; bookNum: number | null }[];
 		stats?: SeriesStats;
 		mode: 'view' | 'edit' | 'add';
 		onClose: () => void;

@@ -2,10 +2,11 @@ import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { hasPermission, Permission } from '#lib/server/services/permissionService.ts';
 import { getAllSeries, createSeries, checkSeriesRefId } from '#lib/server/services/seriesService.ts';
+import { limitParam, pageParam } from '#lib/server/utils/queryParams.ts';
 
 export const GET: RequestHandler = async ({ url, locals }) => {
-	const page = parseInt(url.searchParams.get('page') || '1');
-	const limit = parseInt(url.searchParams.get('limit') || '24');
+	const page = pageParam(url);
+	const limit = limitParam(url, 24);
 	const search = url.searchParams.get('search') || undefined;
 	const sort = (url.searchParams.get('sort') as 'title' | 'bookCount' | 'createdAt') || 'title';
 	const order = (url.searchParams.get('order') as 'asc' | 'desc') || 'asc';

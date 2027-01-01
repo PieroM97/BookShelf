@@ -7,6 +7,7 @@
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { metadataProviders, type MetadataProvider } from '#lib/server/services/metadataProviders/index.ts';
+import { applyStoredProviderSettings } from '#lib/server/services/metadataProviders/storedSettings.ts';
 
 const VALID_PROVIDERS: MetadataProvider[] = ['googlebooks', 'openlibrary', 'hardcover', 'comicvine', 'audible'];
 
@@ -26,6 +27,8 @@ export const GET: RequestHandler = async ({ params, locals }) => {
 	}
 
 	try {
+		// API keys and the Audible store come from the saved settings, as for search
+		await applyStoredProviderSettings();
 		const result = await metadataProviders.fetchDetails(provider as MetadataProvider, id);
 
 		if (!result) {

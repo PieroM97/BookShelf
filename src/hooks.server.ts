@@ -10,6 +10,7 @@ import { migrationStatus } from '#lib/server/db/index.ts';
 import { startAbsSyncScheduler } from '#lib/server/services/absSyncService.ts';
 import { startAudibleSuggestScheduler } from '#lib/server/services/audibleSuggestService.ts';
 import { startEnrichmentScheduler } from '#lib/server/services/enrichmentService.ts';
+import { initializeWatchers } from '#lib/server/services/fileWatcherService.ts';
 import { bypassNeedsRepair } from '#lib/server/services/localLoginService.ts';
 import { logSecretBoxStatusAtBoot } from '#lib/server/services/absConnectionService.ts';
 import { isCrossSiteRequest, trustedOriginsFromEnv } from '#lib/server/utils/originCheck.ts';
@@ -41,6 +42,8 @@ export const init: ServerInit = () => {
 	} catch (e) {
 		log.error('Failed to start the author photo and first publication scheduler', { error: e instanceof Error ? e.message : String(e) });
 	}
+	// BookDrop folders keep being watched across restarts
+	initializeWatchers().catch((e) => log.error('Failed to start BookDrop folder watchers', { error: e instanceof Error ? e.message : String(e) }));
 	// Read-only: password sign-in off with no emergency URL can only come from a hand edit or a restore
 	bypassNeedsRepair()
 		.then((broken) => {

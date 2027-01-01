@@ -1,13 +1,8 @@
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { db, books, bookAuthors, bookSeries, bookTags, userBooks, userBookTags, metadataSuggestions, readingSessions, bookdropQueue } from '#lib/server/db/index.ts';
-import { eq, inArray } from 'drizzle-orm';
-import { recomputeSeriesStatuses } from '#lib/server/services/statusService.ts';
+import { deleteBook } from '#lib/server/services/bookService.ts';
 import { deleteDecision, partitionBooks } from '#lib/server/services/libraryShareService.ts';
 import { removeBookFromUserLibrary } from '#lib/server/services/userBookService.ts';
-import { unlink } from 'fs/promises';
-import { existsSync } from 'fs';
-import path from 'path';
 
 export const POST: RequestHandler = async ({ request, locals }) => {
 	if (!locals.user) {
@@ -48,61 +43,10 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	};
 	if (toDelete.length === 0) return json(report);
 
-	// Fetch books to get file paths for cleanup
-	const booksToDelete = await db
-		.select({
-			id: books.id,
-			coverImageUrl: books.coverImageUrl,
-			ebookPath: books.ebookPath
-		})
-		.from(books)
-		.where(inArray(books.id, toDelete));
-
-	// Delete associated files
-	const coversPath = process.env.COVERS_PATH || './static/covers';
-	const ebooksPath = process.env.EBOOKS_PATH || './static/ebooks';
-
-	for (const book of booksToDelete) {
-		// Delete cover image if it's a local file
-		if (book.coverImageUrl && book.coverImageUrl.startsWith('/covers/')) {
-			const coverFile = path.join(coversPath, path.basename(book.coverImageUrl));
-			try {
-				if (existsSync(coverFile)) {
-					await unlink(coverFile);
-				}
-			} catch (e) {
-				console.error(`Failed to delete cover file: ${coverFile}`, e);
-			}
-		}
-
-		// Delete ebook file
-		if (book.ebookPath) {
-			const ebookFile = path.join(ebooksPath, path.basename(book.ebookPath));
-			try {
-				if (existsSync(ebookFile)) {
-					await unlink(ebookFile);
-				}
-			} catch (e) {
-				console.error(`Failed to delete ebook file: ${ebookFile}`, e);
-			}
-		}
-	}
-
-	const memberOf = await db.select({ seriesId: bookSeries.seriesId }).from(bookSeries).where(inArray(bookSeries.bookId, toDelete));
-
-	// Delete related records (should cascade, but being explicit)
-	await db.delete(bookAuthors).where(inArray(bookAuthors.bookId, toDelete));
-	await db.delete(bookSeries).where(inArray(bookSeries.bookId, toDelete));
-	await db.delete(bookTags).where(inArray(bookTags.bookId, toDelete));
-	await db.delete(userBooks).where(inArray(userBooks.bookId, toDelete));
-	await db.delete(userBookTags).where(inArray(userBookTags.bookId, toDelete));
-	await db.delete(metadataSuggestions).where(inArray(metadataSuggestions.bookId, toDelete));
-	await db.delete(readingSessions).where(inArray(readingSessions.bookId, toDelete));
-	await db.delete(bookdropQueue).where(inArray(bookdropQueue.bookId, toDelete));
-
-	// Delete books
-	const result = await db.delete(books).where(inArray(books.id, toDelete));
-	await recomputeSeriesStatuses(memberOf.map((r) => r.seriesId));
+	// The same delete as a single book: related rows, Audiobookshelf tombstone, series status and
+	// the files no other book uses (before, files were matched by name only and Audiobookshelf
+	// items came back on the next sync)
+	for (const id of toDelete) await deleteBook(id);
 
 	return json(report);
 };

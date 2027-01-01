@@ -21,7 +21,7 @@
 		onDelete
 	}: {
 		tag: (TagType & { bookCount?: number; seriesCount?: number }) | null;
-		books?: { id: number; title: string; coverImageUrl: string | null }[];
+		books?: { id: number; title: string; coverImageUrl: string | null; originalCoverUrl?: string | null }[];
 		series?: { id: number; title: string }[];
 		colors: TagColor[];
 		mode: 'view' | 'edit' | 'add';
