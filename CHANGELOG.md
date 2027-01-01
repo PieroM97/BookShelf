@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.46.7] - 2027-01-01
+
+### Changed
+- The copyright line under the sidebar and on the sign-in pages now reads "© 2026 Pomme".
+
+### Fixed
+- The version under the sidebar always matches `package.json`. The dev server read it only when it started, so after a version bump it kept showing the old number (v2.46.1 while the code was at 2.46.6) until someone restarted it. It now restarts by itself when the version changes.
+
+## [2.46.6] - 2027-01-01
+
+### Fixed
+- Series: the search icon stays inside the search field.
+
 ## [2.46.5] - 2027-01-01
 
 ### Security

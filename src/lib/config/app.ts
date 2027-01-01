@@ -9,7 +9,7 @@ export const APP_CONFIG = {
 	name: 'BookShelf',
 	version: __APP_VERSION__,
 	copyright: {
-		owner: 'Ernie',
+		owner: 'Pomme',
 		year: 2026
 	},
 	links: {

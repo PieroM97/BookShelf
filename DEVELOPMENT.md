@@ -392,15 +392,15 @@ The `api.http` file contains example requests for testing with the REST Client e
 
 ### Version & Copyright
 
-Version and copyright information is centralized in `src/lib/config/app.ts`:
+Version and copyright information is centralized in `src/lib/config/app.ts`. The version is not written there: `vite.config.ts` reads it from `package.json` and injects it as `__APP_VERSION__`. The dev server restarts by itself when the version in `package.json` changes, so the sidebar always shows the current one.
 
 ```typescript
 // src/lib/config/app.ts
 export const APP_CONFIG = {
   name: 'BookShelf',
-  version: '2.0.0',
+  version: __APP_VERSION__,
   copyright: {
-    owner: 'Ernie',
+    owner: 'Pomme',
     year: 2026
   },
   get versionString() { return `v${this.version}`; },
