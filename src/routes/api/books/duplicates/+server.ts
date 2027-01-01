@@ -8,9 +8,13 @@ import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { db } from '#lib/server/db/index.ts';
 import { books, bookAuthors, authors } from '#lib/server/db/schema.ts';
-import { eq, or, and, like } from 'drizzle-orm';
+import { eq, or, and, like, sql, type SQLWrapper } from 'drizzle-orm';
 import { reachableBookCond } from '#lib/server/services/libraryShareService.ts';
 import { calculateSimilarity, normalizeString, normalizeAuthorName } from '#lib/server/services/importService.ts';
+import { isbn13To10 } from '#lib/utils/isbn.ts';
+
+/** A stored ISBN without hyphens or spaces, upper-cased (an ISBN-10 may end in x) */
+const bareIsbn = (column: SQLWrapper) => sql`upper(replace(replace(${column}, '-', ''), ' ', ''))`;
 
 interface DuplicateMatch {
 	id: number;
@@ -41,8 +45,18 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 	try {
 		// First check for exact ISBN match
 		if (isbn13) {
+			// Stored ISBNs may carry hyphens, or the book may only have the ISBN-10 of the same edition
+			const isbnDigits = isbn13.replace(/[\s-]/g, '');
+			const isbn10 = isbn13To10(isbnDigits);
 			const isbnMatch = await db.query.books.findFirst({
-				where: and(eq(books.isbn13, isbn13), reachableBookCond(locals.user)),
+				where: and(
+					or(
+						eq(books.isbn13, isbn13),
+						eq(bareIsbn(books.isbn13), isbnDigits),
+						isbn10 ? eq(bareIsbn(books.isbn10), isbn10) : undefined
+					),
+					reachableBookCond(locals.user)
+				),
 				with: {
 					bookAuthors: {
 						with: {

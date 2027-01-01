@@ -24,9 +24,26 @@ export function isbn13FromBarcode(raw: string): string | null {
 	return null;
 }
 
-/** A typed ISBN-10 or ISBN-13 (hyphens and spaces allowed) as ISBN-13, or null when invalid */
+/** The ISBN-10 of the same edition for a 978 ISBN-13; null for 979, which has none */
+export function isbn13To10(isbn13: string): string | null {
+	if (!/^978\d{10}$/.test(isbn13)) return null;
+	const first9 = isbn13.slice(3, 12);
+	let sum = 0;
+	for (let i = 0; i < 9; i++) sum += Number(first9[i]) * (10 - i);
+	const check = (11 - (sum % 11)) % 11;
+	return first9 + (check === 10 ? 'X' : String(check));
+}
+
+/**
+ * A typed or pasted ISBN-10 or ISBN-13 as ISBN-13, or null when invalid. Allows spaces, any
+ * kind of dash, and a leading "ISBN", "ISBN-10:" or "ISBN-13:" as printed on the copyright page.
+ */
 export function toIsbn13(input: string): string | null {
-	const value = input.replace(/[-\s]/g, '').toUpperCase();
+	const value = input
+		.trim()
+		.replace(/^ISBN(?:[-\s‐-―]?1[03])?\s*:?/i, '')
+		.replace(/[\s\-‐-―]/g, '')
+		.toUpperCase();
 	if (/^\d{13}$/.test(value)) return validIsbn13(value);
 	if (!/^\d{9}[\dX]$/.test(value)) return null;
 

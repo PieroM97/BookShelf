@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isbn13FromBarcode, toIsbn13 } from '#lib/utils/isbn.ts';
+import { isbn13FromBarcode, isbn13To10, toIsbn13 } from '#lib/utils/isbn.ts';
 
 describe('isbn13FromBarcode', () => {
 	it('accepts a book barcode with a valid check digit', () => {
@@ -40,11 +40,34 @@ describe('toIsbn13', () => {
 		expect(toIsbn13('0-8044-2957-x')).toBe('9780804429573');
 	});
 
+	it('accepts an "ISBN" prefix and the dashes a copied ISBN may carry', () => {
+		expect(toIsbn13('ISBN 978-0-306-40615-7')).toBe('9780306406157');
+		expect(toIsbn13('isbn-13: 9780306406157')).toBe('9780306406157');
+		expect(toIsbn13('ISBN-10: 0-306-40615-2')).toBe('9780306406157');
+		expect(toIsbn13('978\u20100\u2011306\u201340615\u20147')).toBe('9780306406157');
+	});
+
+	it('does not read digits out of other text', () => {
+		expect(toIsbn13('book 0306406152')).toBeNull();
+		expect(toIsbn13('0306406152 ISBN')).toBeNull();
+	});
+
 	it('rejects invalid ISBNs and non-book codes', () => {
 		expect(toIsbn13('0306406153')).toBeNull();
 		expect(toIsbn13('9780306406158')).toBeNull();
 		expect(toIsbn13('4006381333931')).toBeNull();
 		expect(toIsbn13('')).toBeNull();
 		expect(toIsbn13('hello')).toBeNull();
+	});
+});
+
+describe('isbn13To10', () => {
+	it('gives the ISBN-10 of a 978 ISBN, X check digit included', () => {
+		expect(isbn13To10('9780306406157')).toBe('0306406152');
+		expect(isbn13To10('9780804429573')).toBe('080442957X');
+	});
+
+	it('is null for 979 ISBNs, which have no ISBN-10', () => {
+		expect(isbn13To10('9791090636071')).toBeNull();
 	});
 });

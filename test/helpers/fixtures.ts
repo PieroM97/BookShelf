@@ -51,9 +51,13 @@ export async function addBook(opts: {
 	authorIds?: number[];
 	series?: { id: number; bookNum?: number }[];
 	genreId?: number;
+	isbn13?: string;
+	isbn10?: string;
 }): Promise<number> {
 	const book = await createBook({
 		title: opts.title,
+		isbn13: opts.isbn13 ?? null,
+		isbn10: opts.isbn10 ?? null,
 		ownerId: opts.ownerId ?? undefined,
 		libraryType: opts.ownerId === null ? 'public' : 'personal',
 		genreId: opts.genreId ?? null,

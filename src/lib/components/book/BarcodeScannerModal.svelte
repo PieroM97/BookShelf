@@ -9,6 +9,7 @@
 	import { t, type MessageKey } from '#lib/i18n/index.ts';
 	import { createIsbnReader, type IsbnReader } from '#lib/utils/barcodeDecoder.ts';
 	import { toIsbn13 } from '#lib/utils/isbn.ts';
+	import { CAMERA_CONSTRAINTS, cameraErrorKey } from '#lib/utils/camera.ts';
 
 	interface Props {
 		open: boolean;
@@ -30,6 +31,8 @@
 	let typedError = $state(false);
 
 	let stream: MediaStream | null = null;
+	// The live camera was paused for the photo picker and starts again after it
+	let resumeLive = false;
 	let timer: ReturnType<typeof setTimeout> | null = null;
 	// Bumped on every open and close, so a camera or a read that resolves late is dropped
 	let session = 0;
@@ -40,8 +43,8 @@
 
 	$effect(() => {
 		if (!open) return;
-		const mine = ++session;
-		start(mine);
+		reset();
+		start(++session);
 		return () => {
 			session++;
 			stopCamera();
@@ -55,47 +58,45 @@
 		});
 	}
 
-	async function start(mine: number) {
-		camera = 'off';
+	function reset() {
 		message = null;
 		readingPhoto = false;
 		typedIsbn = '';
 		typedError = false;
+		resumeLive = false;
+	}
+
+	async function start(mine: number) {
+		camera = 'off';
+		const readerReady = reader(); // loads the decoder while the camera starts
 
 		if (!window.isSecureContext) {
 			message = 'barcodeScan.needsHttps';
-			reader(); // start loading the decoder for the photo
 			return;
 		}
 		if (!navigator.mediaDevices?.getUserMedia) {
 			message = 'barcodeScan.noCamera';
-			reader();
 			return;
 		}
 
 		camera = 'starting';
-		const [isbnReader, media] = await Promise.all([
-			reader(),
-			navigator.mediaDevices
-				.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })
-				.catch((e: unknown) => e as Error)
-		]);
-
-		if (mine !== session) {
-			if (media instanceof MediaStream) media.getTracks().forEach((track) => track.stop());
-			return;
-		}
-		if (!(media instanceof MediaStream)) {
+		let media: MediaStream;
+		try {
+			media = await navigator.mediaDevices.getUserMedia(CAMERA_CONSTRAINTS);
+		} catch (e) {
+			if (mine !== session) return;
 			camera = 'off';
-			message = media.name === 'NotAllowedError' || media.name === 'SecurityError' ? 'barcodeScan.denied' : 'barcodeScan.noCamera';
+			message = cameraErrorKey(e);
+			return;
+		}
+		if (mine !== session || !video) {
+			media.getTracks().forEach((track) => track.stop());
+			if (mine === session) camera = 'off';
 			return;
 		}
 
+		// Show the picture at once; reading starts when the decoder is ready
 		stream = media;
-		if (!isbnReader || !video) {
-			stopCamera();
-			return;
-		}
 		video.srcObject = media;
 		try {
 			await video.play();
@@ -104,7 +105,11 @@
 		}
 		if (mine !== session) return;
 		camera = 'live';
-		scan(mine, isbnReader);
+
+		const isbnReader = await readerReady;
+		if (mine !== session) return;
+		if (isbnReader) scan(mine, isbnReader);
+		else stopCamera();
 	}
 
 	function scan(mine: number, isbnReader: IsbnReader) {
@@ -136,11 +141,33 @@
 		onDetected(isbn);
 	}
 
+	/**
+	 * On a phone the photo picker opens the camera app, which takes the camera from the page:
+	 * the live view pauses while the picker is open and comes back after it.
+	 */
+	function choosePhoto() {
+		if (camera !== 'off') {
+			resumeLive = true;
+			session++;
+			stopCamera();
+		}
+		photoInput?.click();
+	}
+
+	function resumeCamera() {
+		if (!resumeLive || !open) return;
+		resumeLive = false;
+		start(++session);
+	}
+
 	async function handlePhoto(e: Event) {
 		const input = e.currentTarget as HTMLInputElement;
 		const file = input.files?.[0];
 		input.value = '';
-		if (!file) return;
+		if (!file) {
+			resumeCamera();
+			return;
+		}
 
 		const mine = session;
 		readingPhoto = true;
@@ -148,8 +175,12 @@
 		const isbn = isbnReader ? await isbnReader.read(file).catch(() => null) : null;
 		if (mine !== session) return;
 		readingPhoto = false;
-		if (isbn) detected(isbn);
-		else if (isbnReader) message = 'barcodeScan.notFound';
+		if (isbn) {
+			detected(isbn);
+			return;
+		}
+		if (isbnReader) message = 'barcodeScan.notFound';
+		resumeCamera();
 	}
 
 	function submitTyped(e: SubmitEvent) {
@@ -225,13 +256,14 @@
 					capture="environment"
 					class="hidden"
 					onchange={handlePhoto}
+					oncancel={resumeCamera}
 				/>
 				<button
 					type="button"
 					class="w-full px-4 py-2.5 rounded-lg flex items-center justify-center gap-2 transition-colors"
 					style="background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color);"
 					disabled={readingPhoto}
-					onclick={() => photoInput?.click()}
+					onclick={choosePhoto}
 				>
 					{#if readingPhoto}
 						<Loader2 class="w-4 h-4 animate-spin" />

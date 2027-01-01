@@ -415,6 +415,7 @@
 		uploadedFile = null;
 		mediaType = null;
 		extractedMetadata = null;
+		scannedDuplicate = null; // a notice from an earlier scan no longer applies
 		resetForm();
 	}
 

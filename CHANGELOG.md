@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.67.2] - 2027-01-01
+
+### Fixed
+- **Barcode scanner** - follow-ups to the ISBN barcode scanner:
+  - The live picture shows as soon as the camera is on, instead of after the barcode reader has downloaded; the camera is asked for 1280×720, where browsers often gave 640×480, so a barcode reads from further away.
+  - Taking a photo while the live camera runs pauses it (a phone's camera app needs the camera) and brings it back when you return without a barcode.
+  - A camera in use by another app now says so, instead of "No camera found".
+  - A pasted ISBN may carry an "ISBN", "ISBN-10:" or "ISBN-13:" prefix and any kind of dash.
+  - A book already in BookShelf is also found when its ISBN-13 was saved with hyphens or when it only has the ISBN-10 of the same edition; the notice says "already in BookShelf", since it also covers shared and public books, and no longer comes back after going to the form and back.
+  - A test checks that the barcode reader's WebAssembly file matches the version the reader was built with.
+
 ## [2.67.1] - 2027-01-01
 
 ### Fixed
