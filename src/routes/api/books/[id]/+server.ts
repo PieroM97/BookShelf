@@ -11,6 +11,7 @@ import { overlayPersonal, writePersonal, hasPersonal, type PersonalWrite } from 
 import { db, books } from '#lib/server/db/index.ts';
 import { eq } from 'drizzle-orm';
 import { parseReleaseDateInput } from '#lib/utils/date.ts';
+import { isSafeCoverUrl } from '#lib/server/utils/safePath.ts';
 
 // One ABS item, one book; the other book's title is only shown to users who can see that book
 async function absLinkConflict(err: AbsItemAlreadyLinkedError, userId: number): Promise<Response> {
@@ -103,6 +104,9 @@ export const PUT: RequestHandler = async ({ params, request, locals }) => {
 	// Handle cover image - auto-download if originalCoverUrl provided but no coverImageUrl
 	let coverImageUrl = data.coverImageUrl?.trim() || null;
 	const originalCoverUrl = data.originalCoverUrl?.trim() || null;
+	if (coverImageUrl && !isSafeCoverUrl(coverImageUrl)) {
+		throw error(400, 'coverImageUrl must be a /covers/ path or an http(s) address');
+	}
 
 	if (originalCoverUrl && !coverImageUrl) {
 		// Auto-download cover image

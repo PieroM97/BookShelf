@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.46.1] - 2027-01-01
+
+### Security
+- Kobo sync: a book's cover is only read from the covers folder. Before, a member could store a cover path such as `../../data/bookshelf.sqlite` and download that file (the database, or the server's environment) through their Kobo sync link.
+- Adding or editing a book (web API and `/api/v1`) refuses a cover that is neither a `/covers/…` path nor an `http(s)` address.
+- BookDrop: only admins can change its folders (and open Admin → BookDrop). Before, any signed-in user could point the watcher at any server folder and have files in it moved or deleted. Uploading ebooks from a book or the Import page works as before.
+- Ebook import: an uploaded file is stored under a name of the server's own, so a file name containing `../` can no longer write outside the upload folder.
+
 ## [2.46.0] - 2027-01-01
 
 ### Added

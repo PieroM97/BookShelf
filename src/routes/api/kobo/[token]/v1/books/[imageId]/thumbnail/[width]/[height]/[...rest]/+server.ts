@@ -15,6 +15,7 @@ import { books } from '#lib/server/db/schema.ts';
 import { eq, and } from 'drizzle-orm';
 import { existsSync, readFileSync } from 'fs';
 import path from 'path';
+import { resolveInside } from '#lib/server/utils/safePath.ts';
 
 const COVERS_PATH = process.env.COVERS_PATH || './static/covers';
 
@@ -50,9 +51,10 @@ export const GET: RequestHandler = async ({ params, fetch }) => {
 		if (coverFilePath.startsWith('/covers/')) {
 			coverFilePath = coverFilePath.replace('/covers/', '');
 		}
-		const coverPath = path.join(COVERS_PATH, coverFilePath);
+		// A stored value that climbs out of the covers folder must not become a file read
+		const coverPath = resolveInside(COVERS_PATH, coverFilePath);
 
-		if (!existsSync(coverPath)) {
+		if (!coverPath || !existsSync(coverPath)) {
 			throw error(404, 'Cover file not found');
 		}
 

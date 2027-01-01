@@ -31,10 +31,14 @@ export const GET: RequestHandler = async ({ locals }) => {
 	});
 };
 
-// PUT /api/bookdrop/settings - Update BookDrop settings
+// PUT /api/bookdrop/settings - Update BookDrop settings (admin only: the folders are server paths
+// the watcher reads, moves and deletes files in)
 export const PUT: RequestHandler = async ({ request, locals }) => {
 	if (!locals.user) {
 		throw error(401, 'Unauthorized');
+	}
+	if (locals.user.role !== 'admin') {
+		throw error(403, 'Only admins can change BookDrop folders');
 	}
 
 	const data = await request.json();

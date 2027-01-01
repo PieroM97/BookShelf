@@ -7,6 +7,7 @@ import { downloadCoverImage } from '#lib/server/services/coverService.ts';
 import { getAuthorById } from '#lib/server/services/authorService.ts';
 import { canManagePublicLibrary, hasPermission, Permission } from '#lib/server/services/permissionService.ts';
 import { parseReleaseDateInput } from '#lib/utils/date.ts';
+import { isSafeCoverUrl } from '#lib/server/utils/safePath.ts';
 
 export const GET: RequestHandler = async ({ url, locals }) => {
 	const page = parseInt(url.searchParams.get('page') || '1');
@@ -55,6 +56,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	// If there's an originalCoverUrl but no coverImageUrl, try to download the cover
 	let coverImageUrl = data.coverImageUrl?.trim() || null;
 	const originalCoverUrl = data.originalCoverUrl?.trim() || null;
+	if (coverImageUrl && !isSafeCoverUrl(coverImageUrl)) {
+		throw error(400, 'coverImageUrl must be a /covers/ path or an http(s) address');
+	}
 
 	if (originalCoverUrl && !coverImageUrl) {
 		// Auto-download cover image in the background

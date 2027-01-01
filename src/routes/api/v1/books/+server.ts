@@ -11,6 +11,7 @@ import { findOrCreateNarratorByName } from '#lib/server/services/narratorService
 import { db, books, authors, series, bookAuthors, bookSeries, bookTags, tags, statuses, genres, formats, narrators, users } from '#lib/server/db/index.ts';
 import { eq, sql, desc, asc, and, inArray, isNull } from 'drizzle-orm';
 import { personalCols, overlayPersonal } from '#lib/server/services/personalState.ts';
+import { isSafeCoverUrl } from '#lib/server/utils/safePath.ts';
 
 // Helper to validate token and check API enabled
 async function validateRequest(token: string | null): Promise<{ valid: boolean; error?: string; status?: number }> {
@@ -253,6 +254,9 @@ export const POST: RequestHandler = async ({ url, request }) => {
 		// Validate required fields
 		if (!body.title) {
 			return json({ error: 'title is required' }, { status: 400 });
+		}
+		if (body.coverUrl && (typeof body.coverUrl !== 'string' || !isSafeCoverUrl(body.coverUrl))) {
+			return json({ error: 'coverUrl must be a /covers/ path or an http(s) address' }, { status: 400 });
 		}
 
 		// Get default user ID for ownerId

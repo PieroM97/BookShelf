@@ -52,8 +52,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	const extractedBooks: ExtractedEbook[] = [];
 
 	for (const file of files) {
-		// Save to temp file
-		const tempFilename = `${randomBytes(8).toString('hex')}_${file.name}`;
+		// Save to temp file under a name of our own: the uploaded name can carry "../" segments.
+		// The original name still reaches metadata extraction and the stored file name (basename only).
+		const tempFilename = `${randomBytes(16).toString('hex')}${path.extname(file.name).toLowerCase()}`;
 		const tempPath = path.join(tempDir, tempFilename);
 
 		const arrayBuffer = await file.arrayBuffer();

@@ -13,6 +13,7 @@ import { findOrCreateNarratorByName } from '#lib/server/services/narratorService
 import { db, books, authors, series, bookAuthors, bookSeries, bookTags, tags, statuses, genres, formats, narrators } from '#lib/server/db/index.ts';
 import { eq, sql } from 'drizzle-orm';
 import { overlayPersonal } from '#lib/server/services/personalState.ts';
+import { isSafeCoverUrl } from '#lib/server/utils/safePath.ts';
 
 // Helper to validate token and check API enabled
 async function validateRequest(token: string | null): Promise<{ valid: boolean; error?: string; status?: number }> {
@@ -242,7 +243,12 @@ export const PUT: RequestHandler = async ({ params, url, request }) => {
 		if (body.title !== undefined) updateData.title = body.title;
 		if (body.summary !== undefined) updateData.summary = body.summary;
 		if (body.comments !== undefined) updateData.comments = body.comments;
-		if (body.coverUrl !== undefined) updateData.coverImageUrl = body.coverUrl;
+		if (body.coverUrl !== undefined) {
+			if (body.coverUrl && (typeof body.coverUrl !== 'string' || !isSafeCoverUrl(body.coverUrl))) {
+				return json({ error: 'coverUrl must be a /covers/ path or an http(s) address' }, { status: 400 });
+			}
+			updateData.coverImageUrl = body.coverUrl;
+		}
 		if (body.rating !== undefined) updateData.rating = body.rating;
 		if (body.pageCount !== undefined) updateData.pageCount = body.pageCount;
 		if (body.releaseDate !== undefined) updateData.releaseDate = body.releaseDate;

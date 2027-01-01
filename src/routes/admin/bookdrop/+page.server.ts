@@ -9,6 +9,9 @@ export const load: PageServerLoad = async ({ locals }) => {
 	if (!locals.user) {
 		throw redirect(303, '/login');
 	}
+	if (locals.user.role !== 'admin') {
+		throw redirect(302, '/');
+	}
 
 	const [pendingItems, importedItems, stats, settings, statusList, formatList, genreList] =
 		await Promise.all([
