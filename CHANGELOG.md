@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.51.1] - 2027-01-01
+
+### Fixed
+- **Goal reached notification** - it was never sent. Finishing the book that reaches your yearly goal, or a challenge's target (genres, authors, formats, pages, months), now sends it once; it comes again only if the goal dropped back below and is reached again.
+
 ## [2.51.0] - 2027-01-01
 
 ### Added

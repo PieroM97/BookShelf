@@ -1,5 +1,5 @@
-import { db, readingGoals, books, statuses, genres, formats, bookAuthors, authors } from '#lib/server/db/index.ts';
-import { eq, and, gte, lt, sql, or, count, countDistinct } from 'drizzle-orm';
+import { db, readingGoals, books, statuses, genres, formats, bookAuthors, authors, userBooks } from '#lib/server/db/index.ts';
+import { eq, and, gte, lt, sql, or, count, countDistinct, inArray, notInArray } from 'drizzle-orm';
 import { viewerBooks as vub } from './personalState';
 import type { ReadingGoal, NewReadingGoal } from '#lib/server/db/schema.ts';
 import { currentYearInAppTz, todayInAppTz } from '#lib/server/utils/appTime.ts';
@@ -123,8 +123,13 @@ function vubOn(userId?: number) {
 	return and(eq(vub.bookId, books.id), eq(vub.userId, userId ?? -1));
 }
 
+// Leaves the given books out: progress as it stood before they were finished
+function withoutBooks(exclude: number[]) {
+	return exclude.length > 0 ? notInArray(books.id, exclude) : undefined;
+}
+
 // Calculate books read for a year
-async function calculateBooksProgress(year: number, userId?: number): Promise<number> {
+async function calculateBooksProgress(year: number, userId?: number, exclude: number[] = []): Promise<number> {
 	const readStatusId = await getReadStatusId();
 	if (!readStatusId) return 0;
 
@@ -140,7 +145,8 @@ async function calculateBooksProgress(year: number, userId?: number): Promise<nu
 				eq(vub.statusId, readStatusId),
 				gte(vub.completedDate, yearStart),
 				lt(vub.completedDate, yearEnd),
-				userLibraryCondition
+				userLibraryCondition,
+				withoutBooks(exclude)
 			)
 		);
 
@@ -148,7 +154,7 @@ async function calculateBooksProgress(year: number, userId?: number): Promise<nu
 }
 
 // Calculate distinct genres read
-async function calculateGenresProgress(year: number, userId?: number): Promise<number> {
+async function calculateGenresProgress(year: number, userId?: number, exclude: number[] = []): Promise<number> {
 	const readStatusId = await getReadStatusId();
 	if (!readStatusId) return 0;
 
@@ -165,7 +171,8 @@ async function calculateGenresProgress(year: number, userId?: number): Promise<n
 				gte(vub.completedDate, yearStart),
 				lt(vub.completedDate, yearEnd),
 				sql`genreId IS NOT NULL`,
-				userLibraryCondition
+				userLibraryCondition,
+				withoutBooks(exclude)
 			)
 		);
 
@@ -173,7 +180,7 @@ async function calculateGenresProgress(year: number, userId?: number): Promise<n
 }
 
 // Calculate distinct authors read
-async function calculateAuthorsProgress(year: number, userId?: number): Promise<number> {
+async function calculateAuthorsProgress(year: number, userId?: number, exclude: number[] = []): Promise<number> {
 	const readStatusId = await getReadStatusId();
 	if (!readStatusId) return 0;
 
@@ -191,7 +198,8 @@ async function calculateAuthorsProgress(year: number, userId?: number): Promise<
 				eq(vub.statusId, readStatusId),
 				gte(vub.completedDate, yearStart),
 				lt(vub.completedDate, yearEnd),
-				userLibraryCondition
+				userLibraryCondition,
+				withoutBooks(exclude)
 			)
 		);
 
@@ -199,7 +207,7 @@ async function calculateAuthorsProgress(year: number, userId?: number): Promise<
 }
 
 // Calculate distinct formats read
-async function calculateFormatsProgress(year: number, userId?: number): Promise<number> {
+async function calculateFormatsProgress(year: number, userId?: number, exclude: number[] = []): Promise<number> {
 	const readStatusId = await getReadStatusId();
 	if (!readStatusId) return 0;
 
@@ -216,7 +224,8 @@ async function calculateFormatsProgress(year: number, userId?: number): Promise<
 				gte(vub.completedDate, yearStart),
 				lt(vub.completedDate, yearEnd),
 				sql`formatId IS NOT NULL`,
-				userLibraryCondition
+				userLibraryCondition,
+				withoutBooks(exclude)
 			)
 		);
 
@@ -224,7 +233,7 @@ async function calculateFormatsProgress(year: number, userId?: number): Promise<
 }
 
 // Calculate total pages read
-async function calculatePagesProgress(year: number, userId?: number): Promise<number> {
+async function calculatePagesProgress(year: number, userId?: number, exclude: number[] = []): Promise<number> {
 	const readStatusId = await getReadStatusId();
 	if (!readStatusId) return 0;
 
@@ -240,7 +249,8 @@ async function calculatePagesProgress(year: number, userId?: number): Promise<nu
 				eq(vub.statusId, readStatusId),
 				gte(vub.completedDate, yearStart),
 				lt(vub.completedDate, yearEnd),
-				userLibraryCondition
+				userLibraryCondition,
+				withoutBooks(exclude)
 			)
 		);
 
@@ -251,7 +261,8 @@ async function calculatePagesProgress(year: number, userId?: number): Promise<nu
 async function calculateMonthlyProgress(
 	year: number,
 	targetPerMonth: number,
-	userId?: number
+	userId?: number,
+	exclude: number[] = []
 ): Promise<number> {
 	const readStatusId = await getReadStatusId();
 	if (!readStatusId) return 0;
@@ -272,7 +283,8 @@ async function calculateMonthlyProgress(
 				eq(vub.statusId, readStatusId),
 				gte(vub.completedDate, yearStart),
 				lt(vub.completedDate, yearEnd),
-				userLibraryCondition
+				userLibraryCondition,
+				withoutBooks(exclude)
 			)
 		)
 		.groupBy(sql`strftime('%m', ${vub.completedDate})`);
@@ -296,26 +308,27 @@ async function calculateMonthlyProgress(
 // Calculate progress for any challenge type
 async function calculateChallengeProgress(
 	challenge: ReadingGoal,
-	userId?: number
+	userId?: number,
+	exclude: number[] = []
 ): Promise<number> {
 	const type = (challenge.challengeType || 'books') as ChallengeType;
 	const year = challenge.year;
 
 	switch (type) {
 		case 'books':
-			return calculateBooksProgress(year, userId);
+			return calculateBooksProgress(year, userId, exclude);
 		case 'genres':
-			return calculateGenresProgress(year, userId);
+			return calculateGenresProgress(year, userId, exclude);
 		case 'authors':
-			return calculateAuthorsProgress(year, userId);
+			return calculateAuthorsProgress(year, userId, exclude);
 		case 'formats':
-			return calculateFormatsProgress(year, userId);
+			return calculateFormatsProgress(year, userId, exclude);
 		case 'pages':
-			return calculatePagesProgress(year, userId);
+			return calculatePagesProgress(year, userId, exclude);
 		case 'monthly':
-			return calculateMonthlyProgress(year, challenge.targetMonthly || 2, userId);
+			return calculateMonthlyProgress(year, challenge.targetMonthly || 2, userId, exclude);
 		default:
-			return calculateBooksProgress(year, userId);
+			return calculateBooksProgress(year, userId, exclude);
 	}
 }
 
@@ -497,6 +510,48 @@ export async function getChallengesForYear(
 	}
 
 	return result;
+}
+
+export interface ReachedGoal {
+	goal: ReadingGoal;
+	type: ChallengeType;
+	target: number;
+	unit: string;
+	/** The challenge's own name, else its type's (Book Count, Genre Diversity...) */
+	name: string;
+}
+
+/**
+ * The user's active goals and challenges that these just-finished books carried to their
+ * target: short of it without them, at or past it with them. Crossing rather than being
+ * past means a goal is announced once, when reached, and again only after dropping back below.
+ */
+export async function goalsReachedBy(userId: number, bookIds: number[]): Promise<ReachedGoal[]> {
+	if (bookIds.length === 0) return [];
+
+	// Goals count a book in the year it was finished
+	const finished = await db
+		.select({ completedDate: userBooks.completedDate })
+		.from(userBooks)
+		.where(and(eq(userBooks.userId, userId), inArray(userBooks.bookId, bookIds)));
+	const years = [...new Set(finished.map((r) => Number(r.completedDate?.slice(0, 4))))].filter((y) => Number.isInteger(y) && y > 0);
+	if (years.length === 0) return [];
+
+	const goals = await db
+		.select()
+		.from(readingGoals)
+		.where(and(eq(readingGoals.userId, userId), inArray(readingGoals.year, years), eq(readingGoals.isActive, true)));
+
+	const reached: ReachedGoal[] = [];
+	for (const goal of goals) {
+		const target = getChallengeTarget(goal);
+		if ((await calculateChallengeProgress(goal, userId, bookIds)) >= target) continue;
+		if ((await calculateChallengeProgress(goal, userId)) < target) continue;
+		const type = (goal.challengeType || 'books') as ChallengeType;
+		const typeInfo = CHALLENGE_TYPES[type] || CHALLENGE_TYPES.books;
+		reached.push({ goal, type, target, unit: typeInfo.unit, name: goal.name || typeInfo.name });
+	}
+	return reached;
 }
 
 // Get goal data formatted for dashboard display

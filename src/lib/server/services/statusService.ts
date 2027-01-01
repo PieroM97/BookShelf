@@ -1,7 +1,7 @@
 import { db, statuses, books, users, userBooks, series, seriesStatuses, bookSeries } from '#lib/server/db/index.ts';
 import { eq, asc, sql, and, inArray } from 'drizzle-orm';
 import { todayInAppTz } from '#lib/server/utils/appTime.ts';
-import { notifyBookCompleted, checkAndNotifySeriesCompletion } from './notificationService';
+import { notifyBookCompleted, checkAndNotifySeriesCompletion, checkAndNotifyGoalsReached } from './notificationService';
 
 // Infer Status type from schema
 type StatusType = typeof statuses.$inferSelect;
@@ -243,7 +243,7 @@ const isEmptyDate = (value: string | null | undefined): boolean => value == null
  * startReadingDate on Current and completedDate on Done (only when empty; explicit dates win),
  * clears completedDate on any other status and both dates on a not-started one (none, Unread,
  * Next, Wishlist),
- * recomputes the series statuses and notifies on completion with series checked once per user.
+ * recomputes the series statuses and notifies on completion with series and goals checked once per user.
  * books.statusId is never written.
  */
 export async function applyStatusChange(
@@ -366,6 +366,8 @@ export async function applyStatusChange(
 		for (const [userId, completedIds] of seriesBooksByUser) {
 			checkAndNotifySeriesCompletion(userId, completedIds)
 				.catch(err => console.error('[notifications] Failed to check series completion:', err));
+			checkAndNotifyGoalsReached(userId, completedIds)
+				.catch(err => console.error('[notifications] Failed to check reading goals:', err));
 		}
 	}
 

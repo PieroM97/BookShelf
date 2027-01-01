@@ -5,7 +5,7 @@ This page covers push notifications and reading widgets for your website.
 BookShelf can send push notifications through [ntfy](https://ntfy.sh) (the public service or your own server).
 
 - **Admins** turn ntfy on in **Admin → Settings → Notifications** and can set an admin topic for system messages (backups, repeated Audiobookshelf sync failures).
-- **Everyone** sets their own topic in **Account → Settings → Notifications** and picks events: book added, book completed, goal reached, series completed, and **Audiobookshelf Sync Stopped** (sent once when your key stops working).
+- **Everyone** sets their own topic in **Account → Settings → Notifications** and picks events: book added, book completed, goal reached (sent by the finished book that reaches your yearly goal or a challenge's target), series completed, and **Audiobookshelf Sync Stopped** (sent once when your key stops working).
 
 ## Widgets
 

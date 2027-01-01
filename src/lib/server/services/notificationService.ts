@@ -2,6 +2,7 @@ import { db, bookSeries, books, series, statuses, userBooks } from '#lib/server/
 import { userPreferences } from '#lib/server/db/schema.ts';
 import { eq, and, inArray } from 'drizzle-orm';
 import { getSetting, getSettingAs } from './settingsService';
+import { goalsReachedBy, type ReachedGoal } from './goalsService';
 
 // Notification event types
 export type NotificationEvent =
@@ -300,21 +301,38 @@ export async function notifyBookCompleted(
 	});
 }
 
-/**
- * Notify when a reading goal is reached
- */
-export async function notifyGoalReached(
-	userId: number,
-	goal: { target: number; type: string; year: number },
-	baseUrl?: string
-): Promise<void> {
-	await sendNotification(userId, 'goal_reached', {
+/** The message for a reached goal: the yearly book goal, or a named challenge */
+export function goalReachedPayload(reached: Pick<ReachedGoal, 'type' | 'target' | 'unit' | 'name'> & { year: number }, baseUrl?: string): NotificationPayload {
+	const message = reached.type === 'books'
+		? `Amazing! You've reached your ${reached.year} reading goal of ${reached.target} ${reached.unit}!`
+		: `Amazing! You've completed your ${reached.year} "${reached.name}" challenge: ${reached.target} ${reached.unit}!`;
+	return {
 		title: '🎉 Goal Reached!',
-		message: `Amazing! You've reached your ${goal.year} reading goal of ${goal.target} ${goal.type}!`,
+		message,
 		priority: 4,
 		tags: ['tada', 'trophy'],
 		click: baseUrl ? `${baseUrl}/stats/goals` : undefined
-	});
+	};
+}
+
+/**
+ * Notify when a reading goal or challenge is reached
+ */
+export async function notifyGoalReached(
+	userId: number,
+	reached: Pick<ReachedGoal, 'type' | 'target' | 'unit' | 'name'> & { year: number },
+	baseUrl?: string
+): Promise<void> {
+	await sendNotification(userId, 'goal_reached', goalReachedPayload(reached, baseUrl));
+}
+
+/**
+ * After books are finished: notify each goal or challenge they carried to its target
+ */
+export async function checkAndNotifyGoalsReached(userId: number, bookIds: number[], baseUrl?: string): Promise<void> {
+	for (const reached of await goalsReachedBy(userId, bookIds)) {
+		await notifyGoalReached(userId, { ...reached, year: reached.goal.year }, baseUrl);
+	}
 }
 
 /**
