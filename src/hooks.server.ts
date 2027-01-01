@@ -1,7 +1,8 @@
 import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit/hooks';
-import { redirect, error } from '@sveltejs/kit';
+import { redirect, error, json } from '@sveltejs/kit';
 import { dev } from '$app/env';
-import { getSession, validateCredentials } from '#lib/server/services/authService.ts';
+import { getSession } from '#lib/server/services/authService.ts';
+import { authenticateOpds } from '#lib/server/services/opdsAuthService.ts';
 import { validateToken as validateApiToken } from '#lib/server/services/apiTokenService.ts';
 import { createLogger, logRequest, logError } from '#lib/server/services/loggerService.ts';
 import { checkSetupNeeded } from '#lib/server/services/setupService.ts';
@@ -11,6 +12,7 @@ import { startAudibleSuggestScheduler } from '#lib/server/services/audibleSugges
 import { startEnrichmentScheduler } from '#lib/server/services/enrichmentService.ts';
 import { bypassNeedsRepair } from '#lib/server/services/localLoginService.ts';
 import { logSecretBoxStatusAtBoot } from '#lib/server/services/absConnectionService.ts';
+import { isCrossSiteRequest, trustedOriginsFromEnv } from '#lib/server/utils/originCheck.ts';
 
 const log = createLogger('hooks');
 
@@ -63,6 +65,9 @@ if (!dev) {
 	securityHeaders['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
 }
 
+// Cross-site request protection (replaces SvelteKit's build-time check, see originCheck.ts)
+const TRUSTED_ORIGINS = trustedOriginsFromEnv();
+
 const PUBLIC_PATHS = [
 	'/login',
 	'/reset-password',
@@ -114,33 +119,12 @@ const KOREADER_SYNC_PATHS = [
 // These are handled by the endpoints themselves, so we skip session auth for them
 const KOBO_SYNC_PATH_PREFIX = '/api/kobo/';
 
-// Handle Basic Auth for OPDS routes
+// Handle Basic Auth for OPDS routes (same rules as the sign-in form; see opdsAuthService)
 async function handleOPDSAuth(event: Parameters<Handle>[0]['event']): Promise<boolean> {
-	const authHeader = event.request.headers.get('Authorization');
-
-	if (!authHeader || !authHeader.startsWith('Basic ')) {
-		return false;
-	}
-
-	try {
-		const base64Credentials = authHeader.slice(6);
-		const credentials = atob(base64Credentials);
-		const [email, password] = credentials.split(':');
-
-		if (!email || !password) {
-			return false;
-		}
-
-		const user = await validateCredentials(email, password);
-		if (user) {
-			event.locals.user = user;
-			return true;
-		}
-	} catch {
-		return false;
-	}
-
-	return false;
+	const user = await authenticateOpds(event.request);
+	if (!user) return false;
+	event.locals.user = user;
+	return true;
 }
 
 export const handle: Handle = async ({ event, resolve }) => {
@@ -150,6 +134,20 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	if (migrationStatus.inProgress && !isUpgradePath) {
 		throw redirect(303, '/upgrade');
+	}
+
+	// A page on another site (or another port or subdomain of this one) must not act with the
+	// visitor's session. Only requests carrying the session cookie can be abused that way.
+	if (event.cookies.get('session') && isCrossSiteRequest(event.request, event.url, TRUSTED_ORIGINS)) {
+		log.warn('Cross-site request refused', {
+			method: event.request.method,
+			path: redactWidgetKey(event.url.pathname),
+			origin: event.request.headers.get('origin')
+		});
+		const message = 'Cross-site request refused. If you reach BookShelf at this address on purpose, add it to TRUSTED_ORIGINS.';
+		return event.url.pathname.startsWith('/api/')
+			? json({ message }, { status: 403 })
+			: new Response(message, { status: 403, headers: { 'Content-Type': 'text/plain' } });
 	}
 
 	const isOPDSRoute = event.url.pathname.startsWith('/opds');

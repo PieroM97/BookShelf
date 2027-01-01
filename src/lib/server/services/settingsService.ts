@@ -747,7 +747,7 @@ function sanitizePathComponent(str: string): string {
 		.replace(/[<>:"/\\|?*]/g, '') // Remove invalid filename characters
 		.replace(/\s+/g, '_')         // Replace spaces with underscores
 		.replace(/_{2,}/g, '_')       // Collapse multiple underscores
-		.replace(/^_|_$/g, '')        // Remove leading/trailing underscores
+		.replace(/^[._]+|_+$/g, '')   // Remove leading dots and underscores (no ".." folder), trailing underscores
 		.substring(0, 100);           // Limit length
 }
 

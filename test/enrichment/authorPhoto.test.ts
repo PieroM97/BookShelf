@@ -3,6 +3,13 @@ import { existsSync, rmSync } from 'fs';
 import { join } from 'path';
 import { findAuthorPhoto, isWritingOccupation } from '#lib/server/services/authorPhotoService.ts';
 import { downloadPhoto, PhotoDownloadError } from '#lib/server/services/photoStore.ts';
+import { safeFetch } from '#lib/server/utils/safeFetch.ts';
+
+// Photo downloads go through safeFetch (no global fetch): the real one by default, a canned answer where a test says so
+vi.mock('#lib/server/utils/safeFetch.ts', async (importOriginal) => {
+	const actual = await importOriginal<typeof import('#lib/server/utils/safeFetch.ts')>();
+	return { ...actual, safeFetch: vi.fn(actual.safeFetch) };
+});
 
 interface FakePage {
 	extract?: string;
@@ -160,7 +167,7 @@ describe('findAuthorPhoto', () => {
 
 describe('downloadPhoto', () => {
 	it('refuses an answer that is not an image', async () => {
-		vi.stubGlobal('fetch', vi.fn(async () => new Response('<html></html>', { status: 200, headers: { 'Content-Type': 'text/html' } })));
+		vi.mocked(safeFetch).mockResolvedValueOnce({ status: 200, contentType: 'text/html', body: Buffer.from('<html></html>'), url: 'https://example.org/page' });
 		await expect(downloadPhoto('https://example.org/page', 'author', 7)).rejects.toBeInstanceOf(PhotoDownloadError);
 	});
 
@@ -168,9 +175,14 @@ describe('downloadPhoto', () => {
 		await expect(downloadPhoto('file:///etc/passwd', 'author', 7)).rejects.toBeInstanceOf(PhotoDownloadError);
 	});
 
+	it('refuses an address on the local network', async () => {
+		await expect(downloadPhoto('http://169.254.169.254/latest/meta-data/', 'author', 7)).rejects.toThrow(/local network/);
+	});
+
 	it('stores the image under /photos with the author id in the name', async () => {
 		const png = Buffer.from('89504e470d0a1a0a', 'hex');
-		vi.stubGlobal('fetch', vi.fn(async () => new Response(png, { status: 200, headers: { 'Content-Type': 'image/png' } })));
+		const source = 'https://upload.wikimedia.org/x/Victor_Hugo.jpg?utm_source=en.wikipedia.org';
+		vi.mocked(safeFetch).mockResolvedValueOnce({ status: 200, contentType: 'image/png', body: png, url: source });
 		const path = await downloadPhoto('https://upload.wikimedia.org/x/Victor_Hugo.jpg?utm_source=en.wikipedia.org', 'author', 7);
 		const file = join('static', path);
 		try {

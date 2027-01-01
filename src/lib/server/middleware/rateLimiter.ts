@@ -126,13 +126,20 @@ export function checkRateLimit(
  * Create a rate limiter for a specific endpoint
  */
 export function createRateLimiter(config: RateLimitConfig) {
+	const keyFor = (request: Request, additionalKey?: string): string => {
+		const ip = config.keyGenerator
+			? config.keyGenerator(request)
+			: getClientIP(request);
+		return additionalKey ? `${ip}:${additionalKey}` : ip;
+	};
 	return {
 		check: (request: Request, additionalKey?: string): RateLimitResult => {
-			const ip = config.keyGenerator
-				? config.keyGenerator(request)
-				: getClientIP(request);
-			const key = additionalKey ? `${ip}:${additionalKey}` : ip;
-			return checkRateLimit(key, config);
+			return checkRateLimit(keyFor(request, additionalKey), config);
+		},
+		/** Whether this client is blocked right now, without counting a request (to count only failures) */
+		isBlocked: (request: Request, additionalKey?: string): boolean => {
+			const entry = rateLimitStore.get(keyFor(request, additionalKey));
+			return !!entry?.blockedUntil && entry.blockedUntil > Date.now();
 		}
 	};
 }

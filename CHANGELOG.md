@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.46.3] - 2027-01-01
+
+### Security
+- Reading sessions: only the reader who started a session can end or delete it, and the recent sessions and reading stats answer with your own sessions only. Before, any signed-in user could end or delete anyone's sessions and see everyone's recent reading.
+- OPDS: signing in with a password follows the sign-in page's rules: refused while password sign-in is off, limited after repeated failures from one address, counted toward the account lockout, and refused for accounts waiting for approval or with an unverified email. Before, an e-reader app could be used to guess passwords without limit.
+- Changes sent with your session from another site, port or subdomain are refused. BookShelf checks each request against `ORIGIN`, the address your browser used, and the new `TRUSTED_ORIGINS` setting.
+- Cover and photo downloads from a URL can no longer reach addresses on the server's own network (cloud metadata, local services), also through redirects, IPv6 spellings of local addresses or DNS tricks. Downloads are capped at 10 MB and time out after 30 seconds.
+- Imported ebooks and covers always stay inside their storage folder, whatever the author or series name says.
+
+### Added
+- OPDS: an API token (My Account → API Tokens) works as the password, with any user name. Single sign-on accounts, which have no password, can use the catalog this way, as can everyone while password sign-in is off.
+- `TRUSTED_ORIGINS`: extra addresses allowed to send changes, comma-separated. Only needed behind a proxy that passes on a different host name than the one in the browser; saving then fails with "Cross-site request refused" until the address is added (see `docs/configuration.md`).
+
+### Fixed
+- Reading sessions from the ebook, PDF and comic readers are recorded for the reader, so they now show in your reading heatmap.
+- Imported ebooks and covers get their file extension, and two books with the same author and title no longer overwrite each other's file.
+- Sign-in: after a lockout ran out, the first wrong password locked the account again straight away.
+- OPDS: passwords containing a colon work.
+
 ## [2.46.2] - 2027-01-01
 
 ### Fixed

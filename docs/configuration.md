@@ -8,6 +8,7 @@ These are the variables in the compose file and `.env.example`. Everything else 
 |---|---|---|---|
 | `SESSION_SECRET` | Yes | - | Random string for session encryption, at least 32 characters. Also encrypts stored Audiobookshelf keys. Generate with `openssl rand -hex 32` |
 | `ORIGIN` | Yes | http://localhost:3000 | Your server's public URL, exactly as people type it, e.g. `https://bookshelf.example.com`. Decides whether cookies are marked secure (https) and is used for links BookShelf shows, such as the emergency sign-in URL |
+| `TRUSTED_ORIGINS` | No | - | Extra addresses allowed to send changes with a signed-in session, comma-separated, e.g. `https://books.example.org,http://nas:3000`. Needed only when a browser reaches BookShelf through an address that is neither `ORIGIN` nor the host name it sees in the request (for example a proxy that rewrites the host). Changes from any other site, port or subdomain are refused with "Cross-site request refused" |
 | `PORT` | No | 3000 | Server port (in Compose, the host port that maps to 3000) |
 | `DATABASE_PATH` | No | /data/bookshelf.sqlite | SQLite database location |
 | `PUID` / `PGID` | No | 1000 | User/group ID for file permissions |
@@ -70,7 +71,7 @@ server {
 ```
 
 !!! warning "Important"
-    Update `ORIGIN` in your .env to match your domain: `ORIGIN=https://bookshelf.example.com`. A mismatch breaks form submissions (CSRF protection) and single sign-on callbacks.
+    Update `ORIGIN` in your .env to match your domain: `ORIGIN=https://bookshelf.example.com`. A mismatch breaks single sign-on callbacks. If saving anything fails with "Cross-site request refused", your proxy passes on a different host name than the one in the browser: forward the original `Host` header, or add the address to `TRUSTED_ORIGINS`.
 
 ### Traefik
 

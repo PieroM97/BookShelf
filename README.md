@@ -335,6 +335,7 @@ The files appear in your library, ready for metadata lookup.
 |----------|:--------:|---------|-------------|
 | `SESSION_SECRET` | ✅ | - | Random string for session encryption |
 | `ORIGIN` | ✅ | `http://localhost:3000` | Your server URL |
+| `TRUSTED_ORIGINS` | ➖ | - | Extra addresses allowed to send changes, comma-separated (only for proxies that rewrite the host) |
 | `PORT` | ➖ | `3000` | Server port |
 | `DATABASE_PATH` | ➖ | `/data/bookshelf.sqlite` | SQLite database location |
 | `PUID` / `PGID` | ➖ | `1000` | User/group ID for file permissions |

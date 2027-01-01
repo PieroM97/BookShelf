@@ -4,6 +4,12 @@ import crypto from 'crypto';
 import type { AuthUser } from './authService';
 
 const TOKEN_PREFIX = 'bks_';
+
+/** Whether a string has the shape of an API token (it may still be unknown, expired or revoked) */
+export function looksLikeApiToken(value: string): boolean {
+	return value.startsWith(TOKEN_PREFIX);
+}
+
 const TOKEN_BYTES = 32;
 
 export interface ApiTokenInfo {

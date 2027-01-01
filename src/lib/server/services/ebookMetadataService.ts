@@ -4,10 +4,12 @@ import path from 'path';
 import { pipeline } from 'stream/promises';
 import { createWriteStream } from 'fs';
 import { randomBytes } from 'crypto';
-import { mkdir } from 'fs/promises';
+import { mkdir, writeFile, copyFile, unlink } from 'fs/promises';
+import { constants as fsConstants } from 'fs';
 import { getStoragePaths, resolvePathPattern, type PathPatternContext } from './settingsService';
 import { computeKoreaderMd5 } from './ebookService';
 import { createLogger } from './loggerService';
+import { resolveInside } from '#lib/server/utils/safePath.ts';
 import type AdmZip from 'adm-zip';
 
 const log = createLogger('ebook-metadata');
@@ -427,6 +429,41 @@ export interface SaveContext {
 	title: string;
 }
 
+/**
+ * Writes a file where the storage pattern puts it, under base: the resolved pattern, plus the
+ * extension when the pattern has no {filename} (which carries its own). The place must stay inside
+ * base, and an existing file is never replaced: a taken name gets a random suffix before the
+ * extension. write() must fail with EEXIST when the file is already there.
+ * @returns The path relative to base that the file was written to
+ */
+async function writeUnderPattern(
+	base: string,
+	resolvedPath: string,
+	pattern: string,
+	ext: string,
+	write: (fullPath: string) => Promise<void>
+): Promise<string> {
+	const extension = ext.toLowerCase();
+	const first = pattern.includes('{filename}') ? resolvedPath : `${resolvedPath}${extension}`;
+	const stem = extension && first.endsWith(extension) ? first.slice(0, -extension.length) : first;
+	const candidates = [first, `${stem}_${randomBytes(4).toString('hex')}${extension}`];
+
+	for (const relative of candidates) {
+		const fullPath = resolveInside(base, relative);
+		if (!fullPath) {
+			throw new Error(`The storage pattern gives a path outside the storage folder: ${relative}`);
+		}
+		await mkdir(path.dirname(fullPath), { recursive: true });
+		try {
+			await write(fullPath);
+			return relative;
+		} catch (err) {
+			if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
+		}
+	}
+	throw new Error(`No free file name for ${resolvedPath}`);
+}
+
 // Save cover image and return path
 export async function saveCoverImage(
 	coverBuffer: Buffer,
@@ -450,27 +487,22 @@ export async function saveCoverImage(
 	};
 
 	const resolvedPath = resolvePathPattern(coverPathPattern, patternContext);
-	const fullPath = path.join(coversPath, resolvedPath);
-	const directory = path.dirname(fullPath);
+	log.debug(`Cover path: resolved="${resolvedPath}"`);
 
-	log.debug(`Cover path: resolved="${resolvedPath}", full="${fullPath}", dir="${directory}"`);
-
+	let storedPath: string;
 	try {
-		// Create directory structure
-		await mkdir(directory, { recursive: true });
-
-		// Write the file
-		await import('fs/promises').then(fs => fs.writeFile(fullPath, coverBuffer));
-
-		log.info(`Cover saved: ${fullPath} (${coverBuffer.length} bytes)`);
+		storedPath = await writeUnderPattern(coversPath, resolvedPath, coverPathPattern, ext, (fullPath) =>
+			writeFile(fullPath, coverBuffer, { flag: 'wx' })
+		);
+		log.info(`Cover saved: ${storedPath} (${coverBuffer.length} bytes)`);
 	} catch (err) {
-		log.error(`Failed to save cover: ${fullPath}`, { error: err });
+		log.error(`Failed to save cover: ${resolvedPath}`, { error: err });
 		throw err;
 	}
 
 	// Return web-accessible path
 	const webBasePath = coversPath.startsWith('./static') ? coversPath.slice(8) : '/covers';
-	return `${webBasePath}/${resolvedPath}`;
+	return `${webBasePath}/${storedPath}`;
 }
 
 // Move ebook to permanent storage
@@ -499,24 +531,19 @@ export async function saveEbookFile(
 	};
 
 	const resolvedPath = resolvePathPattern(ebookPathPattern, patternContext);
-	const fullPath = path.join(ebooksPath, resolvedPath);
-	const directory = path.dirname(fullPath);
-
-	// Create directory structure
-	await mkdir(directory, { recursive: true });
-
-	const fs = await import('fs/promises');
 
 	// Read file to compute KOReader-compatible partial MD5 hash for sync
-	const fileBuffer = await fs.readFile(tempPath);
+	const fileBuffer = await readFile(tempPath);
 	const md5 = computeKoreaderMd5(fileBuffer);
 
-	// Copy file to destination
-	await fs.copyFile(tempPath, fullPath);
+	// Copy file to destination, never over another book's file
+	const storedPath = await writeUnderPattern(ebooksPath, resolvedPath, ebookPathPattern, ext, (fullPath) =>
+		copyFile(tempPath, fullPath, fsConstants.COPYFILE_EXCL)
+	);
 
 	// Clean up temp file
 	try {
-		await fs.unlink(tempPath);
+		await unlink(tempPath);
 	} catch {
 		// Ignore cleanup errors
 	}
@@ -524,7 +551,7 @@ export async function saveEbookFile(
 	// Return web-accessible path and MD5 hash
 	const webBasePath = ebooksPath.startsWith('./static') ? ebooksPath.slice(8) : '/ebooks';
 	return {
-		path: `${webBasePath}/${resolvedPath}`,
+		path: `${webBasePath}/${storedPath}`,
 		md5
 	};
 }

@@ -31,6 +31,22 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
 	}
 }
 
+/**
+ * Counts a wrong password toward the account lockout (the sign-in form and OPDS Basic Auth).
+ * previousAttempts is 0 once an expired lockout has been left behind.
+ * @returns true when this attempt locked the account
+ */
+async function recordFailedPassword(userId: number, previousAttempts: number): Promise<boolean> {
+	const attempts = previousAttempts + 1;
+	if (attempts >= MAX_LOGIN_ATTEMPTS) {
+		const lockoutUntil = new Date(Date.now() + LOCKOUT_MINUTES * 60000).toISOString();
+		await db.update(users).set({ failedLoginAttempts: attempts, lockoutUntil }).where(eq(users.id, userId));
+		return true;
+	}
+	await db.update(users).set({ failedLoginAttempts: attempts, lockoutUntil: null }).where(eq(users.id, userId));
+	return false;
+}
+
 export function generateSessionId(): string {
 	return crypto.randomBytes(32).toString('hex');
 }
@@ -56,6 +72,7 @@ export async function login(
 	}
 
 	// Check if locked out
+	let previousAttempts = user.failedLoginAttempts || 0;
 	if (user.lockoutUntil) {
 		const lockoutTime = new Date(user.lockoutUntil);
 		if (lockoutTime > new Date()) {
@@ -66,6 +83,7 @@ export async function login(
 			};
 		}
 		// Lockout expired, reset attempts
+		previousAttempts = 0;
 		await db
 			.update(users)
 			.set({ failedLoginAttempts: 0, lockoutUntil: null })
@@ -75,21 +93,12 @@ export async function login(
 	const passwordValid = await verifyPassword(password, user.password);
 
 	if (!passwordValid) {
-		const attempts = (user.failedLoginAttempts || 0) + 1;
-
-		if (attempts >= MAX_LOGIN_ATTEMPTS) {
-			const lockoutUntil = new Date(Date.now() + LOCKOUT_MINUTES * 60000).toISOString();
-			await db
-				.update(users)
-				.set({ failedLoginAttempts: attempts, lockoutUntil })
-				.where(eq(users.id, user.id));
+		if (await recordFailedPassword(user.id, previousAttempts)) {
 			return {
 				success: false,
 				error: `Too many failed attempts. Account locked for ${LOCKOUT_MINUTES} minutes`
 			};
 		}
-
-		await db.update(users).set({ failedLoginAttempts: attempts }).where(eq(users.id, user.id));
 		return { success: false, error: 'Invalid email or password' };
 	}
 
@@ -179,7 +188,8 @@ export async function cleanExpiredSessions(): Promise<number> {
 	return result.changes;
 }
 
-// Validate credentials without creating a session (for Basic Auth)
+// Validate credentials without creating a session (for Basic Auth). Wrong passwords count toward
+// the same lockout as the sign-in form; the sign-in switch, approval and verification are the caller's
 export async function validateCredentials(email: string, password: string): Promise<AuthUser | null> {
 	const user = await getUserByEmail(email);
 
@@ -188,17 +198,25 @@ export async function validateCredentials(email: string, password: string): Prom
 	}
 
 	// Check if locked out
+	let previousAttempts = user.failedLoginAttempts || 0;
 	if (user.lockoutUntil) {
 		const lockoutTime = new Date(user.lockoutUntil);
 		if (lockoutTime > new Date()) {
 			return null;
 		}
+		previousAttempts = 0;
 	}
 
 	const passwordValid = await verifyPassword(password, user.password);
 
 	if (!passwordValid) {
+		await recordFailedPassword(user.id, previousAttempts);
 		return null;
+	}
+
+	// Basic Auth arrives with every request: write only when there is something to clear
+	if (user.failedLoginAttempts || user.lockoutUntil) {
+		await db.update(users).set({ failedLoginAttempts: 0, lockoutUntil: null }).where(eq(users.id, user.id));
 	}
 
 	const role = user.role || 'user';

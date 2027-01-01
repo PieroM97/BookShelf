@@ -13,40 +13,12 @@ import { db } from '#lib/server/db/index.ts';
 import { books } from '#lib/server/db/schema.ts';
 import { eq } from 'drizzle-orm';
 import { getEbookStream, getContentType, ebookExists } from '#lib/server/services/ebookService.ts';
-import { validateCredentials } from '#lib/server/services/authService.ts';
 import { canReadEbook } from '#lib/server/services/libraryShareService.ts';
 import { basename } from 'path';
 
-// Handle Basic Auth for OPDS
-async function authenticateBasicAuth(request: Request): Promise<boolean> {
-	const authHeader = request.headers.get('Authorization');
-
-	if (!authHeader || !authHeader.startsWith('Basic ')) {
-		return false;
-	}
-
-	try {
-		const base64Credentials = authHeader.slice(6);
-		const credentials = atob(base64Credentials);
-		const [email, password] = credentials.split(':');
-
-		if (!email || !password) {
-			return false;
-		}
-
-		const user = await validateCredentials(email, password);
-		return !!user;
-	} catch {
-		return false;
-	}
-}
-
-export const GET: RequestHandler = async ({ params, request, locals }) => {
-	// Verify Basic Auth
-	const isAuthenticated = await authenticateBasicAuth(request);
-
-	// locals.user comes from the same credentials, through the OPDS branch of the hook
-	if (!isAuthenticated || !locals.user) {
+export const GET: RequestHandler = async ({ params, locals }) => {
+	// The OPDS branch of the hook checked the Basic Auth credentials (opdsAuthService) and set locals.user
+	if (!locals.user) {
 		return new Response('Unauthorized', {
 			status: 401,
 			headers: {

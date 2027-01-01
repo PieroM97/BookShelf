@@ -12,9 +12,10 @@ export default defineConfig({
 		sveltekit({
 			adapter: adapter(),
 			preprocess: vitePreprocess(),
-			// Allow all origins for self-hosted deployments
-			// Users may access via different origins (IP, hostname, reverse proxy)
-			// API routes are protected by session authentication
+			// SvelteKit's origin check is fixed at build time, and one Docker image serves installs
+			// reached at many addresses (IP, hostname, reverse proxy). It stays off here; the hook
+			// checks the Origin at run time instead (src/lib/server/utils/originCheck.ts: ORIGIN,
+			// the Host the browser used, and TRUSTED_ORIGINS).
 			csrf: {
 				trustedOrigins: ['*']
 			}

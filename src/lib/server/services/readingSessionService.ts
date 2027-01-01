@@ -73,6 +73,22 @@ export async function startSession(
 }
 
 /**
+ * A session when it belongs to userId; null when it is missing or someone else's
+ */
+export async function getOwnSession(sessionId: number, userId: number): Promise<ReadingSessionData | null> {
+	const [session] = await db
+		.select()
+		.from(readingSessions)
+		.where(and(eq(readingSessions.id, sessionId), eq(readingSessions.userId, userId)))
+		.limit(1);
+	return session ?? null;
+}
+
+export async function deleteSession(sessionId: number): Promise<void> {
+	await db.delete(readingSessions).where(eq(readingSessions.id, sessionId));
+}
+
+/**
  * End an active reading session
  */
 export async function endSession(
