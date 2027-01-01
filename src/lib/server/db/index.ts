@@ -151,6 +151,30 @@ function columnExists(tableName: string, columnName: string): boolean {
 	}
 }
 
+/**
+ * Reading goals used to be one set for the whole instance. Each user now has their own:
+ * copy every shared goal (no userId) to every user, then drop the shared rows.
+ * Nothing happens until a user exists, so a goal made before setup isn't lost.
+ */
+export function giveEveryUserTheSharedGoals(): void {
+	if (!columnExists('readinggoals', 'userId') || !tableExists('users')) return;
+	const { shared } = sqlite.prepare('SELECT COUNT(*) AS shared FROM readinggoals WHERE userId IS NULL').get() as { shared: number };
+	const { people } = sqlite.prepare('SELECT COUNT(*) AS people FROM users').get() as { people: number };
+	if (shared === 0 || people === 0) return;
+
+	const columns = 'year, targetBooks, booksRead, isActive, challengeType, name, icon, targetGenres, targetAuthors, targetFormats, targetPages, targetMonthly, createdAt, updatedAt';
+	sqlite.transaction(() => {
+		sqlite.prepare(`
+			INSERT INTO readinggoals (userId, ${columns})
+			SELECT u.id, ${columns.split(', ').map((c) => `g.${c}`).join(', ')}
+			FROM readinggoals g CROSS JOIN users u
+			WHERE g.userId IS NULL
+		`).run();
+		sqlite.prepare('DELETE FROM readinggoals WHERE userId IS NULL').run();
+	})();
+	console.log(`[migration] Gave each of ${people} users their own copy of ${shared} shared reading goals`);
+}
+
 function safeAddColumn(tableName: string, columnName: string, columnDef: string): boolean {
 	if (!columnExists(tableName, columnName)) {
 		ensureBackup(); // Create backup before first change
@@ -1388,6 +1412,8 @@ function runMigrations() {
 		safeAddColumn('readinggoals', 'targetFormats', 'INTEGER');
 		safeAddColumn('readinggoals', 'targetPages', 'INTEGER');
 		safeAddColumn('readinggoals', 'targetMonthly', 'INTEGER');
+		safeAddColumn('readinggoals', 'userId', 'INTEGER REFERENCES users(id) ON DELETE CASCADE');
+		giveEveryUserTheSharedGoals();
 	}
 	completeStep('Adding new columns');
 

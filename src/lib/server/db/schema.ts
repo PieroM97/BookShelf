@@ -218,6 +218,8 @@ export const settings = sqliteTable('settings', {
 
 export const readingGoals = sqliteTable('readinggoals', {
 	id: integer('id').primaryKey({ autoIncrement: true }),
+	// Each user sets their own goals (older databases had one shared set: see db/index.ts)
+	userId: integer('userId').references(() => users.id, { onDelete: 'cascade' }),
 	year: integer('year').notNull(),
 	targetBooks: integer('targetBooks').default(12),
 	booksRead: integer('booksRead').default(0),

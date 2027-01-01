@@ -16,7 +16,7 @@ Goals live under **Stats → Goals**. BookShelf supports 6 types of reading chal
 - Goals count your own finished books. An omnibus counts as the number of books it contains (the **Books Contained** field).
 - The year and month roll over at midnight in the server's timezone (`APP_TIMEZONE`), so finishing a book late on December 31 still counts for that year.
 - Your **current streak** counts consecutive days with reading activity, grouped by local day.
-- Managing goals is limited to admins and librarians; everyone sees their own progress on the dashboard and the stats page.
+- Each user sets their own goals and challenges (members, librarians and admins); viewers and guests, who can't mark books as read, can look but not set them. Before 2.50.0 one set of goals was shared by everyone: on upgrade, every user gets their own copy of it.
 
 ### Goal Insights
 

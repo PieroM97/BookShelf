@@ -35,7 +35,7 @@
 	const challengeTypes = data.challengeTypes;
 	const goalIcons = data.goalIcons;
 	const currentYear = data.currentYear;
-	// Goals are instance-wide: only admins add, edit or delete them
+	// Each user sets their own goals; viewers and guests only look
 	const canEdit = data.canEdit;
 
 	// UI state
@@ -480,7 +480,7 @@
 		<div class="card mb-8 text-center py-12">
 			<Target class="w-16 h-16 mx-auto mb-4" style="color: var(--text-muted);" />
 			<h2 class="text-xl font-bold mb-2" style="color: var(--text-primary);">No Reading Goal Set</h2>
-			<p class="mb-6" style="color: var(--text-muted);">{canEdit ? 'Set a reading goal to track your progress this year' : 'An admin sets the reading goals'}</p>
+			<p class="mb-6" style="color: var(--text-muted);">{canEdit ? 'Set a reading goal to track your progress this year' : 'Your role can look at reading goals but not set them'}</p>
 			{#if canEdit}
 			<button
 				onclick={() => (showNewGoalForm = true)}

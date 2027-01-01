@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.50.0] - 2027-01-01
+
+### Added
+- Reading goals and challenges are now per user: everyone sets their own under **Stats → Goals**, and the dashboard and the goal widget show the owner's own goal. Members, librarians and admins can set goals; viewers and guests can look at them.
+
+### Changed
+- On upgrade, every user gets their own copy of the goals that used to be shared by the whole instance.
+- Deleting a user also deletes their goals.
+
 ## [2.49.1] - 2027-01-01
 
 ### Added

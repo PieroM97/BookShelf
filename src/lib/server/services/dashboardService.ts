@@ -872,7 +872,8 @@ export async function getFullDashboardData(viewer: Viewer): Promise<DashboardDat
 		companionSmartCollectionData
 	] = await Promise.all([
 		getStatsOverview(viewer),
-		getGoalForDashboard(userId),
+		// Goals belong to a user: no user, no goal
+		userId ? getGoalForDashboard(userId) : Promise.resolve(null),
 		getContinueReading(userId, 6),
 		getRecentlyAdded(userId, 12),
 		getRecentlyCompleted(userId, 6),

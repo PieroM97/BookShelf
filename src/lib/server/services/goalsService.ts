@@ -341,15 +341,16 @@ function getChallengeTarget(challenge: ReadingGoal): number {
 	}
 }
 
-export async function getActiveGoal(year?: number, userId?: number): Promise<GoalProgress | null> {
+export async function getActiveGoal(year: number | undefined, userId: number): Promise<GoalProgress | null> {
 	const targetYear = year || currentYearInAppTz();
 
-	// Get the main book goal for this year (challengeType = 'books' or null)
+	// Get the user's main book goal for this year (challengeType = 'books' or null)
 	const goals = await db
 		.select()
 		.from(readingGoals)
 		.where(
 			and(
+				eq(readingGoals.userId, userId),
 				eq(readingGoals.year, targetYear),
 				eq(readingGoals.isActive, true),
 				or(eq(readingGoals.challengeType, 'books'), sql`challengeType IS NULL`)
@@ -466,12 +467,12 @@ export async function getActiveGoal(year?: number, userId?: number): Promise<Goa
 // Get all challenges for a year with progress
 export async function getChallengesForYear(
 	year: number,
-	userId?: number
+	userId: number
 ): Promise<ChallengeProgress[]> {
 	const challenges = await db
 		.select()
 		.from(readingGoals)
-		.where(and(eq(readingGoals.year, year), eq(readingGoals.isActive, true)));
+		.where(and(eq(readingGoals.userId, userId), eq(readingGoals.year, year), eq(readingGoals.isActive, true)));
 
 	const result: ChallengeProgress[] = [];
 
@@ -499,7 +500,7 @@ export async function getChallengesForYear(
 }
 
 // Get goal data formatted for dashboard display
-export async function getGoalForDashboard(userId?: number): Promise<{
+export async function getGoalForDashboard(userId: number): Promise<{
 	year: number;
 	targetBooks: number;
 	booksRead: number;
@@ -532,16 +533,21 @@ export async function getGoalForDashboard(userId?: number): Promise<{
 	};
 }
 
-export async function getAllGoals(): Promise<ReadingGoal[]> {
-	return db.select().from(readingGoals).orderBy(sql`year DESC`);
+export async function getAllGoals(userId: number): Promise<ReadingGoal[]> {
+	return db.select().from(readingGoals).where(eq(readingGoals.userId, userId)).orderBy(sql`year DESC`);
 }
 
-export async function getGoalById(id: number): Promise<ReadingGoal | null> {
-	const goals = await db.select().from(readingGoals).where(eq(readingGoals.id, id)).limit(1);
+/** One of the user's goals: another user's goal is not found */
+export async function getGoalById(id: number, userId: number): Promise<ReadingGoal | null> {
+	const goals = await db
+		.select()
+		.from(readingGoals)
+		.where(and(eq(readingGoals.id, id), eq(readingGoals.userId, userId)))
+		.limit(1);
 	return goals[0] || null;
 }
 
-export async function createGoal(data: NewReadingGoal): Promise<ReadingGoal> {
+export async function createGoal(data: NewReadingGoal & { userId: number }): Promise<ReadingGoal> {
 	const now = new Date().toISOString();
 	const result = await db
 		.insert(readingGoals)
@@ -556,20 +562,22 @@ export async function createGoal(data: NewReadingGoal): Promise<ReadingGoal> {
 }
 
 export async function createChallenge(data: {
+	userId: number;
 	year: number;
 	challengeType: ChallengeType;
 	target: number;
 	name?: string;
 	icon?: string;
 }): Promise<ReadingGoal> {
-	const { year, challengeType, target, name, icon } = data;
+	const { userId, year, challengeType, target, name, icon } = data;
 
-	// Check if challenge type already exists for this year
+	// Check if the user already has this challenge type for this year
 	const existing = await db
 		.select()
 		.from(readingGoals)
 		.where(
 			and(
+				eq(readingGoals.userId, userId),
 				eq(readingGoals.year, year),
 				eq(readingGoals.challengeType, challengeType),
 				eq(readingGoals.isActive, true)
@@ -586,6 +594,7 @@ export async function createChallenge(data: {
 
 	// Build the target field dynamically
 	const targetData: Partial<NewReadingGoal> = {
+		userId,
 		year,
 		challengeType,
 		name,
@@ -621,33 +630,41 @@ export async function createChallenge(data: {
 	return result[0];
 }
 
+/** Changes one of the user's goals; null when the goal is missing or someone else's */
 export async function updateGoal(
 	id: number,
+	userId: number,
 	data: Partial<NewReadingGoal>
 ): Promise<ReadingGoal | null> {
 	const now = new Date().toISOString();
+	// Owner and id never change through an update
+	const { id: _id, userId: _owner, ...changes } = data;
 	const result = await db
 		.update(readingGoals)
-		.set({ ...data, updatedAt: now })
-		.where(eq(readingGoals.id, id))
+		.set({ ...changes, updatedAt: now })
+		.where(and(eq(readingGoals.id, id), eq(readingGoals.userId, userId)))
 		.returning();
 	return result[0] || null;
 }
 
-export async function deleteGoal(id: number): Promise<boolean> {
-	const result = await db.delete(readingGoals).where(eq(readingGoals.id, id));
+/** Deletes one of the user's goals; false when it is missing or someone else's */
+export async function deleteGoal(id: number, userId: number): Promise<boolean> {
+	const result = await db
+		.delete(readingGoals)
+		.where(and(eq(readingGoals.id, id), eq(readingGoals.userId, userId)));
 	return result.changes > 0;
 }
 
-export async function getOrCreateCurrentYearGoal(): Promise<ReadingGoal> {
+export async function getOrCreateCurrentYearGoal(userId: number): Promise<ReadingGoal> {
 	const currentYear = currentYearInAppTz();
 
-	// Check if a book goal exists for current year
+	// Check if the user has a book goal for the current year
 	const existing = await db
 		.select()
 		.from(readingGoals)
 		.where(
 			and(
+				eq(readingGoals.userId, userId),
 				eq(readingGoals.year, currentYear),
 				or(eq(readingGoals.challengeType, 'books'), sql`challengeType IS NULL`)
 			)
@@ -660,6 +677,7 @@ export async function getOrCreateCurrentYearGoal(): Promise<ReadingGoal> {
 
 	// Create a new book goal
 	return createGoal({
+		userId,
 		year: currentYear,
 		targetBooks: 12,
 		challengeType: 'books',

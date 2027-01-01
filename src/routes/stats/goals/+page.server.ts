@@ -1,7 +1,7 @@
 import type { PageServerLoad, Actions } from './$types';
 import { fail, redirect } from '@sveltejs/kit';
 import { currentYearInAppTz } from '#lib/server/utils/appTime.ts';
-import { isAdmin } from '#lib/server/services/permissionService.ts';
+import { hasPermission, Permission } from '#lib/server/services/permissionService.ts';
 import {
 	getActiveGoal,
 	getAllGoals,
@@ -24,12 +24,14 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const userId = locals.user.id;
 	const currentYear = currentYearInAppTz();
 
-	// Ensure a goal exists for the current year
-	await getOrCreateCurrentYearGoal();
+	const canEdit = canSetGoals(locals.user);
+
+	// Start people who track their reading with a goal for the current year
+	if (canEdit) await getOrCreateCurrentYearGoal(userId);
 
 	const [currentGoal, allGoals, challenges] = await Promise.all([
 		getActiveGoal(undefined, userId),
-		getAllGoals(),
+		getAllGoals(userId),
 		getChallengesForYear(currentYear, userId)
 	]);
 
@@ -40,15 +42,20 @@ export const load: PageServerLoad = async ({ locals }) => {
 		challengeTypes: CHALLENGE_TYPES,
 		goalIcons: GOAL_ICONS,
 		currentYear,
-		// Goals are instance-wide until per-user goals land, so only admins change them
-		canEdit: isAdmin(locals.user)
+		// Each user sets their own goals; viewers and guests, who can't mark books read, only look
+		canEdit
 	};
 };
 
-/** Goal writes change every user's goals: login, then admin, before the form is read */
+/** Whoever can track their own books (member and up) sets their own goals */
+function canSetGoals(user: App.Locals['user']): boolean {
+	return hasPermission(user, Permission.EDIT_OWN_BOOKS);
+}
+
+/** Login, then the permission, before the form is read */
 function goalWriteDenied(user: App.Locals['user']) {
 	if (!user) return fail(401, { error: 'Unauthorized' });
-	if (!isAdmin(user)) return fail(403, { error: 'Only admins can change reading goals' });
+	if (!canSetGoals(user)) return fail(403, { error: 'Your role cannot set reading goals' });
 	return null;
 }
 
@@ -94,7 +101,8 @@ export const actions: Actions = {
 				break;
 		}
 
-		await updateGoal(id, updateData);
+		const updated = await updateGoal(id, locals.user!.id, updateData);
+		if (!updated) return fail(404, { error: 'Goal not found' });
 		return { success: true };
 	},
 
@@ -112,6 +120,7 @@ export const actions: Actions = {
 		}
 
 		await createGoal({
+			userId: locals.user!.id,
 			year,
 			targetBooks,
 			challengeType: 'books',
@@ -143,6 +152,7 @@ export const actions: Actions = {
 
 		try {
 			await createChallenge({
+				userId: locals.user!.id,
 				year,
 				challengeType,
 				target,
@@ -166,7 +176,7 @@ export const actions: Actions = {
 			return fail(400, { error: 'Invalid input' });
 		}
 
-		await deleteGoal(id);
+		if (!(await deleteGoal(id, locals.user!.id))) return fail(404, { error: 'Goal not found' });
 		return { success: true };
 	}
 };

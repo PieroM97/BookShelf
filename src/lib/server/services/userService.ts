@@ -3,7 +3,7 @@
  * CRUD operations for user management (admin functions)
  */
 
-import { db, users, userPreferences, widgetInstances } from '#lib/server/db/index.ts';
+import { db, users, userPreferences, widgetInstances, readingGoals } from '#lib/server/db/index.ts';
 import { eq, desc, asc, like, or, count } from 'drizzle-orm';
 import { hashPassword, deleteUserSessions } from './authService';
 import { getSetting, setSetting } from './settingsService';
@@ -323,6 +323,9 @@ export async function deleteUser(id: number): Promise<{ success: boolean; error?
 
 	// Delete user's widgets explicitly (older databases may lack the ON DELETE CASCADE)
 	await db.delete(widgetInstances).where(eq(widgetInstances.userId, id));
+
+	// And their reading goals
+	await db.delete(readingGoals).where(eq(readingGoals.userId, id));
 
 	// Widgets this user disabled as an admin stay disabled; drop the reference so it doesn't block the delete
 	await db.update(widgetInstances).set({ disabledBy: null }).where(eq(widgetInstances.disabledBy, id));

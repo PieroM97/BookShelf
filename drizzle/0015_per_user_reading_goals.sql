@@ -1,0 +1,3 @@
+ALTER TABLE `readinggoals` ADD `userId` integer REFERENCES users(id) ON DELETE cascade;--> statement-breakpoint
+INSERT INTO `readinggoals` (`userId`, `year`, `targetBooks`, `booksRead`, `isActive`, `challengeType`, `name`, `icon`, `targetGenres`, `targetAuthors`, `targetFormats`, `targetPages`, `targetMonthly`, `createdAt`, `updatedAt`) SELECT u.`id`, g.`year`, g.`targetBooks`, g.`booksRead`, g.`isActive`, g.`challengeType`, g.`name`, g.`icon`, g.`targetGenres`, g.`targetAuthors`, g.`targetFormats`, g.`targetPages`, g.`targetMonthly`, g.`createdAt`, g.`updatedAt` FROM `readinggoals` g CROSS JOIN `users` u WHERE g.`userId` IS NULL;--> statement-breakpoint
+DELETE FROM `readinggoals` WHERE `userId` IS NULL AND EXISTS (SELECT 1 FROM `users`);

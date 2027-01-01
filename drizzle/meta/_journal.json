@@ -106,6 +106,13 @@
       "when": 1798813188276,
       "tag": "0014_koreader_forget_plaintext_password",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1798817588238,
+      "tag": "0015_per_user_reading_goals",
+      "breakpoints": true
     }
   ]
 }

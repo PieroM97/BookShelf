@@ -819,18 +819,18 @@ export async function getWidgetStats(ownerId: number): Promise<WidgetStats> {
 }
 
 /**
- * Get the owner's progress toward this year's reading goal.
- * The target is the global goal row (goals have no owner); the count is the owner's.
+ * Get the owner's progress toward their reading goal for this year.
  */
 export async function getWidgetGoal(ownerId: number): Promise<WidgetGoal | null> {
 	const currentYear = currentYearInAppTz();
 
-	// Same pick as goalsService.getActiveGoal: active, challengeType 'books' or null
+	// Same pick as goalsService.getActiveGoal: the owner's, active, challengeType 'books' or null
 	const [goal] = await db
 		.select()
 		.from(readingGoals)
 		.where(
 			and(
+				eq(readingGoals.userId, ownerId),
 				eq(readingGoals.year, currentYear),
 				eq(readingGoals.isActive, true),
 				or(eq(readingGoals.challengeType, 'books'), isNull(readingGoals.challengeType))
