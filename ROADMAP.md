@@ -137,7 +137,7 @@ Users can optionally share their library with other users (e.g., family members 
 ## Planned
 
 ### Short Term
-- [ ] Barcode/ISBN scanner (mobile camera)
+- [x] Barcode/ISBN scanner (mobile camera)
 - [ ] Public landing page (optional)
 - [x] "What's New" changelog modal - Shows latest changes after updates (admin only)
 - [x] **Data Cleanup Tool** - Find and merge duplicate authors, series, and books

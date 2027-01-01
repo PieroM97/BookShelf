@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { X, Search, Loader2, Check, ExternalLink, Star, Book, Database } from '@lucide/svelte';
+	import { untrack } from 'svelte';
 	import { fade, scale } from 'svelte/transition';
 	import { pushLayer } from '#lib/utils/layers.ts';
 	import { t, tp, currentLocale, type MessageKey } from '#lib/i18n/index.ts';
@@ -33,11 +34,13 @@
 		initialTitle?: string;
 		initialAuthor?: string;
 		initialIsbn?: string;
+		/** Run the search as soon as the dialog opens with an ISBN (after a barcode scan) */
+		autoSearch?: boolean;
 		onClose: () => void;
 		onApply: (data: MetadataResult, selectedFields: string[]) => void;
 	}
 
-	let { open, initialTitle = '', initialAuthor = '', initialIsbn = '', onClose, onApply }: Props = $props();
+	let { open, initialTitle = '', initialAuthor = '', initialIsbn = '', autoSearch = false, onClose, onApply }: Props = $props();
 	const uid = $props.id();
 
 	$effect(() => {
@@ -114,6 +117,8 @@
 			selectedResult = null;
 			selectedProvider = '';
 			searchError = '';
+			// untrack: the search reads the form fields, which must not re-run this reset
+			if (autoSearch && initialIsbn.trim()) untrack(() => handleSearch());
 		}
 	});
 

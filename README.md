@@ -59,7 +59,7 @@ and discover patterns in their reading habits. Think of it as your cozy digital 
 <td width="50%" valign="top">
 
 ### 📖 Organize Your Collection
-- Add books manually or import from **Goodreads**, **Audible**, or **CSV**
+- Add books manually, by **scanning the ISBN barcode** with a phone or webcam, or import from **Goodreads**, **Audible**, or **CSV**
 - Organize with **tags**, **genres**, and **series** tracking
 - Create **Smart Collections** (Magic Shelves) that auto-populate based on rules
 - **Collapsible sidebar** for a cleaner, focused interface

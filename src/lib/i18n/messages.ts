@@ -19,6 +19,7 @@ import * as bookEdit from './messages/bookEdit.ts';
 import * as series from './messages/series.ts';
 import * as people from './messages/people.ts';
 import * as lists from './messages/lists.ts';
+import * as barcodeScan from './messages/barcodeScan.ts';
 import * as adminUsers from './messages/adminUsers.ts';
 import * as adminSettings from './messages/adminSettings.ts';
 import * as adminOidc from './messages/adminOidc.ts';
@@ -39,6 +40,7 @@ export const AREAS = {
 	series,
 	people,
 	lists,
+	barcodeScan,
 	adminUsers,
 	adminSettings,
 	adminOidc,
@@ -59,6 +61,7 @@ export const en = {
 	...series.en,
 	...people.en,
 	...lists.en,
+	...barcodeScan.en,
 	...adminUsers.en,
 	...adminSettings.en,
 	...adminOidc.en,
@@ -81,6 +84,7 @@ export const it: Record<MessageKey, string> = {
 	...series.it,
 	...people.it,
 	...lists.it,
+	...barcodeScan.it,
 	...adminUsers.it,
 	...adminSettings.it,
 	...adminOidc.it,

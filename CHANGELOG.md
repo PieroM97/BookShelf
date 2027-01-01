@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.67.0] - 2027-01-01
+
+### Added
+- **Add a book by scanning its ISBN barcode** - the Add Book page has a **Scan barcode** button, on a phone or on a computer with a webcam. With HTTPS (or on localhost) the rear camera reads the barcode live; over plain http, where browsers refuse the live camera, you take a photo of the barcode instead; the ISBN can always be typed too (ISBN-10 or ISBN-13). Only book barcodes (978/979 with a valid check digit) are accepted. If a book with that ISBN is already in BookShelf, a notice offers **Open** or **Add anyway**; otherwise the metadata search opens with the ISBN and searches at once. Reading happens in the browser with a decoder served by BookShelf itself (no CDN, no image leaves the device). The server now allows the camera for its own pages (`Permissions-Policy: camera=(self)`).
+
 ## [2.66.2] - 2027-01-01
 
 ### Fixed

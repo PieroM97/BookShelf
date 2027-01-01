@@ -70,7 +70,8 @@ const securityHeaders: Record<string, string> = {
 	'X-Frame-Options': 'SAMEORIGIN',
 	'X-Content-Type-Options': 'nosniff',
 	'Referrer-Policy': 'strict-origin-when-cross-origin',
-	'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+	// The camera is for the ISBN barcode scanner on the Add book page, this origin only
+	'Permissions-Policy': 'camera=(self), microphone=(), geolocation=()',
 	// Pages keep SvelteKit's stricter per-request policy (kit.csp); this covers everything else
 	'Content-Security-Policy': FALLBACK_CSP
 };

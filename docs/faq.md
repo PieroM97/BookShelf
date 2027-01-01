@@ -133,12 +133,13 @@ Yes, once at least one provider is enabled and your own account is linked to it.
 Multiple ways:
 
 1. **Add Book with Lookup** - fetch metadata from Google Books, Open Library, Audible, Hardcover or ComicVine
-2. **Manual entry** - fill out the form
-3. **CSV import** - from Goodreads or a spreadsheet
-4. **Audible import** - from your library page saved as HTML
-5. **BookDrop** - drop ebook files in a folder
-6. **Public library** - add a book someone already shared
-7. **Audiobookshelf sync** - audiobooks arrive on their own
+2. **Scan barcode** - read the ISBN on the back cover with a phone or webcam camera (live over HTTPS, from a photo over http)
+3. **Manual entry** - fill out the form
+4. **CSV import** - from Goodreads or a spreadsheet
+5. **Audible import** - from your library page saved as HTML
+6. **BookDrop** - drop ebook files in a folder
+7. **Public library** - add a book someone already shared
+8. **Audiobookshelf sync** - audiobooks arrive on their own
 
 ### What happened to the Goodreads and Amazon metadata providers?
 

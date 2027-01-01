@@ -41,6 +41,16 @@ The **Lookup** button works the same on the Add Book window, the edit page, the 
 
 Audible results can also fill the **narrator** (the first listed narrator, marked "first of N" when there are several). A provider's rating is saved as the book's community rating; your own star rating is never overwritten.
 
+### Scanning a Barcode
+
+On the **Add Book** page, **Scan barcode** reads the ISBN barcode on the back cover, from a phone or from a computer with a webcam:
+
+- **Live camera** - when BookShelf is opened over **HTTPS** (or on `localhost`), point the camera at the barcode; it is read on its own, and the phone vibrates
+- **Photo** - over plain `http://` browsers refuse the live camera, so tap **Take or choose a photo**: the phone opens its camera app (a computer opens a file picker)
+- **Type it** - an ISBN-10 or ISBN-13, with or without hyphens
+
+Only book barcodes (starting with 978 or 979) are accepted. If a book with that ISBN is already in BookShelf you can open it or add it anyway; otherwise the Lookup opens with the ISBN and its results. The barcode is read in your browser: the picture is never uploaded.
+
 ### Changing a Cover
 
 The quickest way is to paste it:

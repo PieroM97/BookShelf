@@ -5,10 +5,12 @@
 		Upload, FileText, BookOpen, ChevronLeft, X, Loader2,
 		Library, User, Search, Info, AlignLeft, Image, Fingerprint,
 		Music, Check, AlertCircle, Star, Tag, Database,
-		Calendar, Globe, AlertTriangle, Link, Plus
+		Calendar, Globe, AlertTriangle, Link, Plus, ScanBarcode
 	} from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import MetadataSearchModal from '#lib/components/book/MetadataSearchModal.svelte';
+	import BarcodeScannerModal from '#lib/components/book/BarcodeScannerModal.svelte';
+	import { t } from '#lib/i18n/index.ts';
 	import ReleaseDateInput from '#lib/components/book/ReleaseDateInput.svelte';
 	import { isReleaseDate } from '#lib/utils/date.ts';
 	import { applyMetadataResult, metadataApplyToast, type MetadataResult } from '#lib/utils/bookMetadataApply.ts';
@@ -40,6 +42,11 @@
 
 	// Metadata search modal
 	let showMetadataModal = $state(false);
+
+	// ISBN barcode scanner: a scanned ISBN runs the metadata search, unless the book is already here
+	let showScanner = $state(false);
+	let metadataAutoSearch = $state(false);
+	let scannedDuplicate = $state<{ id: number; title: string; isbn13: string } | null>(null);
 
 	// Form fields - Basic
 	let title = $state('');
@@ -370,6 +377,32 @@
 
 		const toast = metadataApplyToast(outcome);
 		toasts[toast.level](toast.message);
+	}
+
+	async function handleScanned(code: string) {
+		showScanner = false;
+		scannedDuplicate = null;
+		try {
+			const res = await fetch(`/api/books/duplicates?${new URLSearchParams({ isbn13: code })}`);
+			if (!res.ok) throw new Error(`HTTP ${res.status}`);
+			const { matches } = (await res.json()) as { matches: { id: number; title: string; matchType: string }[] };
+			const match = matches.find((m) => m.matchType === 'exact_isbn');
+			if (match) {
+				scannedDuplicate = { id: match.id, title: match.title, isbn13: code };
+				return;
+			}
+		} catch {
+			toasts.info(t('barcodeScan.lookupFailed'));
+		}
+		continueWithIsbn(code);
+	}
+
+	function continueWithIsbn(code: string) {
+		scannedDuplicate = null;
+		isbn13 = code;
+		step = 'form';
+		metadataAutoSearch = true;
+		showMetadataModal = true;
 	}
 
 	function skipFileUpload() {
@@ -921,6 +954,32 @@
 				<div class="h-px flex-1 max-w-[100px]" style="background: var(--border-color);"></div>
 			</div>
 
+			{#if scannedDuplicate}
+				<div class="flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-3 rounded-lg" role="status" style="background: rgba(234, 179, 8, 0.1); border: 1px solid rgba(234, 179, 8, 0.3);">
+					<p class="flex-1 text-sm" style="color: var(--text-primary);">
+						<AlertTriangle class="w-4 h-4 inline mr-1" style="color: #ca8a04;" />
+						{t('barcodeScan.alreadyInLibrary', { title: scannedDuplicate.title })}
+					</p>
+					<div class="flex gap-2">
+						<a
+							href="/books/{scannedDuplicate.id}"
+							class="px-3 py-1.5 rounded-lg text-sm font-medium"
+							style="background: var(--accent); color: var(--accent-contrast, white);"
+						>
+							{t('barcodeScan.open')}
+						</a>
+						<button
+							type="button"
+							class="px-3 py-1.5 rounded-lg text-sm"
+							style="background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color);"
+							onclick={() => scannedDuplicate && continueWithIsbn(scannedDuplicate.isbn13)}
+						>
+							{t('barcodeScan.addAnyway')}
+						</button>
+					</div>
+				</div>
+			{/if}
+
 			<div class="flex flex-col sm:flex-row justify-center gap-4">
 				{#if data.isPublic}
 					<!-- Public library requires a file - show info message -->
@@ -931,6 +990,17 @@
 						</p>
 					</div>
 				{:else}
+					<!-- Scan the ISBN barcode with the camera or a photo -->
+					<button
+						type="button"
+						class="px-6 py-3 rounded-lg transition-colors flex items-center justify-center gap-2"
+						style="background: var(--accent); color: var(--accent-contrast, white);"
+						onclick={() => { scannedDuplicate = null; showScanner = true; }}
+					>
+						<ScanBarcode class="w-5 h-5" />
+						{t('barcodeScan.button')}
+					</button>
+
 					<!-- Search metadata button -->
 					<button
 						type="button"
@@ -1697,6 +1767,13 @@
 	initialTitle={title}
 	initialAuthor={selectedAuthors[0]?.name || ''}
 	initialIsbn={isbn13 || isbn10 || ''}
-	onClose={() => showMetadataModal = false}
+	autoSearch={metadataAutoSearch}
+	onClose={() => { showMetadataModal = false; metadataAutoSearch = false; }}
 	onApply={handleMetadataApply}
+/>
+
+<BarcodeScannerModal
+	open={showScanner}
+	onClose={() => showScanner = false}
+	onDetected={handleScanned}
 />
