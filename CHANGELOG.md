@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.56.0] - 2027-01-01
+
+### Added
+- **"What's New" in Italian** - the dialog shown after an update follows the interface language: its title, buttons, release date and the usual section headings (Added, Changed, Fixed…). The changelog entries themselves stay in English.
+
 ## [2.55.0] - 2027-01-01
 
 ### Added

@@ -21,6 +21,7 @@
 	import type { ChangelogVersion } from '#lib/server/services/changelogService.ts';
 	import { formatDate } from '#lib/utils/date.ts';
 	import { pushLayer } from '#lib/utils/layers.ts';
+	import { t, currentLocale, type MessageKey } from '#lib/i18n/index.ts';
 
 	interface Props {
 		version: string;
@@ -82,6 +83,21 @@
 		return icons[iconName] || CheckCircle;
 	}
 
+	const SECTION_KEYS: Record<string, MessageKey> = {
+		added: 'whatsNew.section.added',
+		changed: 'whatsNew.section.changed',
+		fixed: 'whatsNew.section.fixed',
+		removed: 'whatsNew.section.removed',
+		deprecated: 'whatsNew.section.deprecated',
+		security: 'whatsNew.section.security'
+	};
+
+	/** The standard headings in the interface language; any other heading as written */
+	function sectionTitle(title: string): string {
+		const key = SECTION_KEYS[title.trim().toLowerCase()];
+		return key ? t(key) : title;
+	}
+
 	// Escape closes the modal (topmost layer only)
 	$effect(() => {
 		if (open && changelog) return pushLayer(() => handleClose());
@@ -112,13 +128,13 @@
 				<div class="flex items-center gap-3">
 					<Sparkles class="w-6 h-6 text-white" />
 					<div>
-						<h2 id="whats-new-title" class="text-xl font-bold text-white">What's New</h2>
+						<h2 id="whats-new-title" class="text-xl font-bold text-white">{t('whatsNew.title')}</h2>
 						<div class="flex items-center gap-2 text-white/80 text-sm">
 							<span class="px-2 py-0.5 bg-white/20 rounded-full text-xs font-medium">
 								v{changelog.version}
 							</span>
 							{#if changelog.date}
-								<span>{formatDate(changelog.date)}</span>
+								<span>{formatDate(changelog.date, 'long', currentLocale())}</span>
 							{/if}
 						</div>
 					</div>
@@ -127,7 +143,7 @@
 					type="button"
 					class="p-2 rounded-lg transition-colors hover:bg-white/20 text-white"
 					onclick={handleClose}
-					aria-label="Close"
+					aria-label={t('common.close')}
 				>
 					<X class="w-5 h-5" />
 				</button>
@@ -154,7 +170,7 @@
 								<IconComponent class="w-4 h-4" style="color: var(--accent);" />
 							</div>
 							<h3 class="text-lg font-semibold" style="color: var(--text-primary);">
-								{section.title}
+								{sectionTitle(section.title)}
 							</h3>
 						</div>
 
@@ -202,7 +218,7 @@
 						style="border-color: var(--border-color); accent-color: var(--accent);"
 					/>
 					<span class="text-sm" style="color: var(--text-muted);">
-						Don't show again for this version
+						{t('whatsNew.dontShowAgain')}
 					</span>
 				</label>
 
@@ -213,14 +229,14 @@
 						style="color: var(--accent);"
 						onclick={handleClose}
 					>
-						View full changelog
+						{t('whatsNew.viewChangelog')}
 					</a>
 					<button
 						type="button"
 						class="btn-accent px-4 py-2"
 						onclick={handleClose}
 					>
-						Got it!
+						{t('whatsNew.gotIt')}
 					</button>
 				</div>
 			</div>

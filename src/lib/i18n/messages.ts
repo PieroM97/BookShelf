@@ -14,9 +14,10 @@ import * as books from './messages/books.ts';
 import * as bookDetail from './messages/bookDetail.ts';
 import * as stats from './messages/stats.ts';
 import * as account from './messages/account.ts';
+import * as whatsNew from './messages/whatsNew.ts';
 
 /** Every area, for the tests */
-export const AREAS = { shell, common, dashboard, books, bookDetail, stats, account };
+export const AREAS = { shell, common, dashboard, books, bookDetail, stats, account, whatsNew };
 
 export const en = {
 	...shell.en,
@@ -25,7 +26,8 @@ export const en = {
 	...books.en,
 	...bookDetail.en,
 	...stats.en,
-	...account.en
+	...account.en,
+	...whatsNew.en
 };
 
 export type MessageKey = keyof typeof en;
@@ -37,5 +39,6 @@ export const it: Record<MessageKey, string> = {
 	...books.it,
 	...bookDetail.it,
 	...stats.it,
-	...account.it
+	...account.it,
+	...whatsNew.it
 };
