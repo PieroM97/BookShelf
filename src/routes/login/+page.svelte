@@ -3,6 +3,7 @@
 	import { Mail, Lock, Eye, EyeOff, Loader2, AlertCircle, Info } from '@lucide/svelte';
 	import BrandLogo from '#lib/components/ui/BrandLogo.svelte';
 	import { APP_CONFIG } from '#lib/config/app.ts';
+	import { t, currentLocale, setLocale, LOCALES, LOCALE_NAMES } from '#lib/i18n/index.ts';
 
 	let { data } = $props();
 
@@ -32,7 +33,7 @@
 
 			if (!res.ok) {
 				const data = await res.json();
-				error = data.message || 'Login failed';
+				error = data.message || t('login.failed');
 				return;
 			}
 
@@ -40,7 +41,7 @@
 			await invalidateAll();
 			goto('/');
 		} catch (err) {
-			error = 'An error occurred. Please try again.';
+			error = t('login.error');
 		} finally {
 			loading = false;
 		}
@@ -62,14 +63,14 @@
 			const data = await res.json();
 
 			if (!res.ok) {
-				resetError = data.message || 'Failed to send reset email';
+				resetError = data.message || t('login.resetFailed');
 				return;
 			}
 
-			resetSuccess = 'If an account exists with that email, you will receive a password reset link.';
+			resetSuccess = t('login.resetSent');
 			resetSent = true;
 		} catch (err) {
-			resetError = 'An error occurred. Please try again.';
+			resetError = t('login.error');
 		} finally {
 			resetLoading = false;
 		}
@@ -84,7 +85,7 @@
 </script>
 
 <svelte:head>
-	<title>Login - BookShelf</title>
+	<title>{t('login.pageTitle')} - BookShelf</title>
 </svelte:head>
 
 <div class="min-h-screen flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8" style="background: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);">
@@ -95,7 +96,7 @@
 				<BrandLogo />
 			</div>
 			<p class="mt-2 text-sm" style="color: var(--text-secondary);">
-				Your personal library, organized
+				{t('login.tagline')}
 			</p>
 		</div>
 
@@ -105,11 +106,11 @@
 				<!-- Login Form -->
 				<form onsubmit={handleSubmit} class="space-y-6">
 					<div class="text-center mb-6">
-						<h2 class="text-xl font-semibold" style="color: var(--text-primary);">Welcome back</h2>
+						<h2 class="text-xl font-semibold" style="color: var(--text-primary);">{t('login.welcome')}</h2>
 						{#if data.localLogin.formVisible}
-							<p class="text-sm mt-1" style="color: var(--text-muted);">Sign in to continue to your library</p>
+							<p class="text-sm mt-1" style="color: var(--text-muted);">{t('login.subtitle')}</p>
 						{:else}
-							<p class="text-sm mt-1" style="color: var(--text-muted);">Sign in with your single sign-on provider</p>
+							<p class="text-sm mt-1" style="color: var(--text-muted);">{t('login.ssoSubtitle')}</p>
 						{/if}
 					</div>
 
@@ -126,7 +127,7 @@
 					{/if}{#if data.localLogin.emergency}
 						<div class="oidc-notice local-login-emergency flex items-center gap-3 p-4 rounded-lg border" style="background: var(--bg-tertiary); border-color: var(--border-color);">
 							<Info class="w-5 h-5 flex-shrink-0" style="color: var(--text-muted);" />
-							<span class="text-sm" style="color: var(--text-secondary);">Emergency sign-in is open for 15 minutes. This sign-in is recorded.</span>
+							<span class="text-sm" style="color: var(--text-secondary);">{t('login.emergency')}</span>
 						</div>
 					{/if}{#if data.localLogin.noProviderMessage}
 						<div class="oidc-notice local-login-no-provider flex items-center gap-3 p-4 rounded-lg border" style="background: var(--bg-tertiary); border-color: var(--border-color);">
@@ -139,7 +140,7 @@
 					<div class="space-y-4">
 						<div>
 							<label for="email" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
-								Email address
+								{t('login.emailAddress')}
 							</label>
 							<div class="relative">
 								<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -159,7 +160,7 @@
 
 						<div>
 							<label for="password" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
-								Password
+								{t('login.password')}
 							</label>
 							<div class="relative">
 								<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -171,13 +172,14 @@
 									bind:value={password}
 									required
 									autocomplete="current-password"
-									placeholder="Enter your password"
+									placeholder={t('login.passwordPlaceholder')}
 									class="input pl-10 pr-10"
 								/>
 								<button
 									type="button"
 									class="absolute inset-y-0 right-0 pr-3 flex items-center"
 									onclick={() => showPassword = !showPassword}
+									aria-label={showPassword ? t('login.hidePassword') : t('login.showPassword')}
 								>
 									{#if showPassword}
 										<EyeOff class="w-5 h-5" style="color: var(--text-muted);" />
@@ -196,7 +198,7 @@
 							style="color: var(--accent);"
 							onclick={toggleForgotPassword}
 						>
-							Forgot password?
+							{t('login.forgotPassword')}
 						</button>
 					</div>
 
@@ -207,9 +209,9 @@
 					>
 						{#if loading}
 							<Loader2 class="w-5 h-5 animate-spin mr-2" />
-							Signing in...
+							{t('login.signingIn')}
 						{:else}
-							Sign in
+							{t('login.signIn')}
 						{/if}
 					</button>
 					{/if}
@@ -222,7 +224,7 @@
 							</div>
 							<div class="relative flex justify-center text-sm">
 								<span class="px-2" style="background: var(--bg-secondary); color: var(--text-muted);">
-									or continue with
+									{t('login.orContinueWith')}
 								</span>
 							</div>
 						</div>
@@ -240,7 +242,7 @@
 									{#if provider.iconUrl}
 										<img src={provider.iconUrl} alt="" class="w-5 h-5" />
 									{/if}
-									Sign in with {provider.name}
+									{t('login.signInWith', { provider: provider.name })}
 								</a>
 							{/each}
 						</div>
@@ -249,9 +251,9 @@
 					{#if data.signupEnabled}
 						<div class="text-center">
 							<p class="text-sm" style="color: var(--text-muted);">
-								Don't have an account?
+								{t('login.noAccount')}
 								<a href="/signup" class="hover:underline" style="color: var(--accent);">
-									Sign up
+									{t('login.signUp')}
 								</a>
 							</p>
 						</div>
@@ -261,9 +263,9 @@
 				<!-- Forgot Password Form -->
 				<form onsubmit={handleForgotPassword} class="space-y-6">
 					<div class="text-center mb-6">
-						<h2 class="text-xl font-semibold" style="color: var(--text-primary);">Reset password</h2>
+						<h2 class="text-xl font-semibold" style="color: var(--text-primary);">{t('login.resetTitle')}</h2>
 						<p class="text-sm mt-1" style="color: var(--text-muted);">
-							Enter your email and we'll send you a reset link
+							{t('login.resetSubtitle')}
 						</p>
 					</div>
 
@@ -284,7 +286,7 @@
 					{#if !resetSent}
 						<div>
 							<label for="reset-email" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
-								Email address
+								{t('login.emailAddress')}
 							</label>
 							<div class="relative">
 								<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -309,9 +311,9 @@
 						>
 							{#if resetLoading}
 								<Loader2 class="w-5 h-5 animate-spin mr-2" />
-								Sending...
+								{t('login.sending')}
 							{:else}
-								Send reset link
+								{t('login.sendResetLink')}
 							{/if}
 						</button>
 					{/if}
@@ -322,7 +324,7 @@
 						style="color: var(--accent);"
 						onclick={toggleForgotPassword}
 					>
-						Back to sign in
+						{t('login.backToSignIn')}
 					</button>
 				</form>
 			{/if}
@@ -332,6 +334,18 @@
 		<div class="mt-6 text-center text-xs" style="color: var(--text-muted);">
 			<p>{APP_CONFIG.name} {APP_CONFIG.versionString}</p>
 			<p>&copy; {APP_CONFIG.copyrightString}</p>
+			<!-- Language before signing in: remembered in this browser -->
+			<div class="mt-3 flex justify-center gap-3" role="group" aria-label={t('top.language')}>
+				{#each LOCALES as code}
+					<button
+						type="button"
+						class="hover:underline"
+						style={currentLocale() === code ? 'color: var(--text-primary); font-weight: 600;' : ''}
+						aria-pressed={currentLocale() === code}
+						onclick={() => setLocale(code)}
+					>{LOCALE_NAMES[code]}</button>
+				{/each}
+			</div>
 		</div>
 	</div>
 </div>

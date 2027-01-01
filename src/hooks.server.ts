@@ -17,6 +17,7 @@ import { logSecretBoxStatusAtBoot } from '#lib/server/services/absConnectionServ
 import { isCrossSiteRequest, trustedOriginsFromEnv } from '#lib/server/utils/originCheck.ts';
 import { rememberClientAddress, resolveClientAddress } from '#lib/server/middleware/rateLimiter.ts';
 import { FALLBACK_CSP, WIDGET_CSP, addSources, nonceOf, snippetOrigins, withNonce } from '#lib/server/utils/csp.ts';
+import { LOCALE_COOKIE, pickLocale } from '#lib/i18n/locale.ts';
 
 const log = createLogger('hooks');
 
@@ -156,6 +157,8 @@ async function handleOPDSAuth(event: Parameters<Handle>[0]['event']): Promise<bo
 }
 
 export const handle: Handle = async ({ event, resolve }) => {
+	// Interface language: the account menu's choice (cookie), else the browser's, else English
+	event.locals.locale = pickLocale(event.cookies.get(LOCALE_COOKIE), event.request.headers.get('accept-language'));
 	// Who connected, for rate limits and logs (see resolveClientAddress)
 	try {
 		rememberClientAddress(event.request, resolveClientAddress(event.getClientAddress(), event.request.headers));
@@ -306,14 +309,17 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const start = Date.now();
 	// The snippet runs under the page's policy: it takes the nonce SvelteKit gave its own scripts
 	let pageNonce: string | null = null;
-	const response = await resolve(event, UMAMI_SNIPPET ? {
+	const response = await resolve(event, {
 		transformPageChunk: ({ html, done }) => {
-			pageNonce ??= nonceOf(html);
-			return done && html.includes('</body>')
-				? html.replace('</body>', `${withNonce(UMAMI_SNIPPET, pageNonce)}</body>`)
-				: html;
+			// The page's language, for screen readers, hyphenation and the browser's translate offer
+			let out = html.replace('<html lang="en">', `<html lang="${event.locals.locale}">`);
+			if (UMAMI_SNIPPET) {
+				pageNonce ??= nonceOf(html);
+				if (done && out.includes('</body>')) out = out.replace('</body>', `${withNonce(UMAMI_SNIPPET, pageNonce)}</body>`);
+			}
+			return out;
 		}
-	} : undefined);
+	});
 	const duration = Date.now() - start;
 
 	logRequest(event.request.method, redactWidgetKey(event.url.pathname), response.status, duration);

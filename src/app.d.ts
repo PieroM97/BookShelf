@@ -16,6 +16,8 @@ declare global {
 				lastName: string | null;
 				avatarPath: string | null;
 			} | null;
+			/** Interface language, picked in hooks.server.ts from the cookie or Accept-Language */
+			locale: import('#lib/i18n/locale.ts').Locale;
 		}
 		interface PageData {
 			user: App.Locals['user'];

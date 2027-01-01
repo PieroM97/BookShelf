@@ -95,6 +95,8 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 
 	return {
 		user: locals.user,
+		// Interface language (cookie or browser); t() in components reads it from here
+		locale: locals.locale,
 		sidebar: {
 			genres: genresWithCounts,
 			statuses: statusesWithCounts,

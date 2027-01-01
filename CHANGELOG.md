@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.51.0] - 2027-01-01
+
+### Added
+- **Interface language** - English and Italian. The first visit follows the browser's language; the account menu (**Language**) and the bottom of the sign-in page switch it, and the choice is kept in the browser. The page's `lang` follows it too.
+- Translated so far: sidebar, top bar, account menu and sign-in page. Other pages are still in English; new text goes into `src/lib/i18n/messages.ts`, where each language must list every key.
+
+### Fixed
+- **Sign-in page** - the show/hide password button has a label for screen readers.
+
 ## [2.50.4] - 2027-01-01
 
 ### Fixed

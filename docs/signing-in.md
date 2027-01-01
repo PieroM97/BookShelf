@@ -13,6 +13,12 @@ There are two ways to sign in, and you can use both at once.
 - In **My Account**, **Change photo** picks a JPG, PNG, WebP or GIF up to 10 MB; it is cropped to a centred square automatically. **Remove photo** goes back to your initial.
 - The photo appears in the top bar and in the admin's user list. Each person manages only their own photo.
 
+## Interface Language
+
+- English or Italian. The first visit follows the browser's language; any other language shows English.
+- Switch it in the account menu (**Language**) or at the bottom of the sign-in page. The choice is kept in this browser.
+- Translated so far: sidebar, top bar, account menu and sign-in page. Other pages, and messages from the server, are still in English.
+
 ## Single Sign-On
 
 - OpenID Connect through an identity provider such as Authentik, Keycloak, Google or GitHub.

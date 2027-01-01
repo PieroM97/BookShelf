@@ -44,6 +44,7 @@
 	import DynamicIcon from '#lib/components/ui/DynamicIcon.svelte';
 	import { APP_CONFIG } from '#lib/config/app.ts';
 	import { sidebarCollapsed } from '#lib/stores/sidebar.ts';
+	import { t } from '#lib/i18n/index.ts';
 
 	interface MagicShelf {
 		id: number;
@@ -115,40 +116,40 @@
 	<nav class="flex-1 overflow-y-auto py-2" class:px-3={!collapsed} class:px-2={collapsed}>
 		<!-- Main Nav -->
 		<div class="space-y-1">
-			<a href="/" class="sidebar-item" class:active={isActive('/')} class:collapsed title={collapsed ? 'Dashboard' : undefined}>
+			<a href="/" class="sidebar-item" class:active={isActive('/')} class:collapsed title={collapsed ? t('nav.dashboard') : undefined}>
 				<Home class="w-5 h-5 flex-shrink-0" />
-				{#if !collapsed}<span>Dashboard</span>{/if}
+				{#if !collapsed}<span>{t('nav.dashboard')}</span>{/if}
 			</a>
 
-			<a href="/books" class="sidebar-item" class:active={currentPath === '/books'} class:collapsed title={collapsed ? `My Books (${data.totalBooks})` : undefined}>
+			<a href="/books" class="sidebar-item" class:active={currentPath === '/books'} class:collapsed title={collapsed ? t('nav.myBooksCount', { count: data.totalBooks }) : undefined}>
 				<BookOpen class="w-5 h-5 flex-shrink-0" />
 				{#if !collapsed}
-					<span>My Books</span>
+					<span>{t('nav.myBooks')}</span>
 					<span class="ml-auto text-xs px-2 py-0.5 rounded-full" style="background-color: var(--bg-tertiary); color: var(--accent);">
 						{data.totalBooks}
 					</span>
 				{/if}
 			</a>
 
-			<a href="/series" class="sidebar-item" class:active={isActive('/series')} class:collapsed title={collapsed ? 'Series' : undefined}>
+			<a href="/series" class="sidebar-item" class:active={isActive('/series')} class:collapsed title={collapsed ? t('nav.series') : undefined}>
 				<Library class="w-5 h-5 flex-shrink-0" />
-				{#if !collapsed}<span>Series</span>{/if}
+				{#if !collapsed}<span>{t('nav.series')}</span>{/if}
 			</a>
 
-			<a href="/authors" class="sidebar-item" class:active={isActive('/authors')} class:collapsed title={collapsed ? 'Authors' : undefined}>
+			<a href="/authors" class="sidebar-item" class:active={isActive('/authors')} class:collapsed title={collapsed ? t('nav.authors') : undefined}>
 				<Users class="w-5 h-5 flex-shrink-0" />
-				{#if !collapsed}<span>Authors</span>{/if}
+				{#if !collapsed}<span>{t('nav.authors')}</span>{/if}
 			</a>
 
-			<a href="/narrators" class="sidebar-item" class:active={isActive('/narrators')} class:collapsed title={collapsed ? 'Narrators' : undefined}>
+			<a href="/narrators" class="sidebar-item" class:active={isActive('/narrators')} class:collapsed title={collapsed ? t('nav.narrators') : undefined}>
 				<Mic class="w-5 h-5 flex-shrink-0" />
-				{#if !collapsed}<span>Narrators</span>{/if}
+				{#if !collapsed}<span>{t('nav.narrators')}</span>{/if}
 			</a>
 
 			{#if data.publicLibraryEnabled !== false}
-				<a href="/library" class="sidebar-item" class:active={currentPath === '/library'} class:collapsed title={collapsed ? 'Public Library' : undefined}>
+				<a href="/library" class="sidebar-item" class:active={currentPath === '/library'} class:collapsed title={collapsed ? t('nav.publicLibrary') : undefined}>
 					<Library class="w-5 h-5 flex-shrink-0" />
-					{#if !collapsed}<span>Public Library</span>{/if}
+					{#if !collapsed}<span>{t('nav.publicLibrary')}</span>{/if}
 				</a>
 			{/if}
 		</div>
@@ -160,7 +161,7 @@
 				class="sidebar-section w-full flex items-center justify-between"
 				onclick={() => librariesOpen = !librariesOpen}
 			>
-				<span>Genres</span>
+				<span>{t('nav.genres')}</span>
 				{#if librariesOpen}
 					<ChevronDown class="w-4 h-4" />
 				{:else}
@@ -184,7 +185,7 @@
 					{#if data.genres.length > 6}
 						<a href="/genres" class="sidebar-item text-sm" style="color: var(--accent);">
 							<Plus class="w-4 h-4" />
-							<span>View all genres</span>
+							<span>{t('nav.viewAllGenres')}</span>
 						</a>
 					{/if}
 				</div>
@@ -199,7 +200,7 @@
 				class="sidebar-section w-full flex items-center justify-between"
 				onclick={() => statusesOpen = !statusesOpen}
 			>
-				<span>Statuses</span>
+				<span>{t('nav.statuses')}</span>
 				{#if statusesOpen}
 					<ChevronDown class="w-4 h-4" />
 				{:else}
@@ -231,7 +232,7 @@
 			>
 				<span class="flex items-center gap-1">
 					<Wand2 class="w-3 h-3" style="color: var(--accent);" />
-					Smart Collections
+					{t('nav.smartCollections')}
 				</span>
 				{#if smartCollectionsOpen}
 					<ChevronDown class="w-4 h-4" />
@@ -254,7 +255,7 @@
 					<!-- Always show link to manage collections -->
 					<a href="/shelves" class="sidebar-item text-sm" class:active={currentPath === '/shelves'} style="color: var(--accent);">
 						<Plus class="w-4 h-4" />
-						<span>{data.magicShelves && data.magicShelves.length > 0 ? 'Manage Collections' : 'Create Collection'}</span>
+						<span>{data.magicShelves && data.magicShelves.length > 0 ? t('nav.manageCollections') : t('nav.createCollection')}</span>
 					</a>
 				</div>
 			{/if}
@@ -264,27 +265,27 @@
 		<!-- Management Section -->
 		{#if !collapsed}
 		<div class="mt-6">
-			<div class="sidebar-section">Manage</div>
+			<div class="sidebar-section">{t('nav.manage')}</div>
 			<div class="mt-1 space-y-1">
 				<a href="/catalog" class="sidebar-item text-sm" class:active={isActive('/catalog')} style="color: var(--accent);">
 					<Database class="w-4 h-4" />
-					<span>Catalog Manager</span>
+					<span>{t('nav.catalogManager')}</span>
 				</a>
 				<a href="/tags" class="sidebar-item text-sm" class:active={isActive('/tags')}>
 					<Tag class="w-4 h-4" />
-					<span>Tags</span>
+					<span>{t('nav.tags')}</span>
 				</a>
 				<a href="/genres" class="sidebar-item text-sm" class:active={isActive('/genres')}>
 					<FolderOpen class="w-4 h-4" />
-					<span>Genres</span>
+					<span>{t('nav.genres')}</span>
 				</a>
 				<a href="/formats" class="sidebar-item text-sm" class:active={isActive('/formats')}>
 					<Layers class="w-4 h-4" />
-					<span>Formats</span>
+					<span>{t('nav.formats')}</span>
 				</a>
 				<a href="/statuses" class="sidebar-item text-sm" class:active={isActive('/statuses')}>
 					<ListChecks class="w-4 h-4" />
-					<span>Statuses</span>
+					<span>{t('nav.statuses')}</span>
 				</a>
 			</div>
 		</div>
@@ -293,15 +294,15 @@
 		<!-- Import/Export Section -->
 		{#if !collapsed}
 		<div class="mt-6">
-			<div class="sidebar-section">Data</div>
+			<div class="sidebar-section">{t('nav.data')}</div>
 			<div class="mt-1 space-y-1">
 				<a href="/import" class="sidebar-item text-sm" class:active={isActive('/import')}>
 					<Upload class="w-4 h-4" />
-					<span>Import</span>
+					<span>{t('nav.import')}</span>
 				</a>
 				<a href="/export" class="sidebar-item text-sm" class:active={isActive('/export')}>
 					<Download class="w-4 h-4" />
-					<span>Export</span>
+					<span>{t('nav.export')}</span>
 				</a>
 			</div>
 		</div>
@@ -309,21 +310,21 @@
 
 		<!-- Stats & More -->
 		<div class="mt-6">
-			{#if !collapsed}<div class="sidebar-section">More</div>{/if}
+			{#if !collapsed}<div class="sidebar-section">{t('nav.more')}</div>{/if}
 			<div class="mt-1 space-y-1">
-				<a href="/stats" class="sidebar-item text-sm" class:active={isActive('/stats')} class:collapsed title={collapsed ? 'Statistics' : undefined}>
+				<a href="/stats" class="sidebar-item text-sm" class:active={isActive('/stats')} class:collapsed title={collapsed ? t('nav.statistics') : undefined}>
 					<BarChart2 class="w-4 h-4 flex-shrink-0" />
-					{#if !collapsed}<span>Statistics</span>{/if}
+					{#if !collapsed}<span>{t('nav.statistics')}</span>{/if}
 				</a>
-				<a href="/recommendations" class="sidebar-item text-sm" class:active={isActive('/recommendations')} class:collapsed title={collapsed ? 'Recommendations' : undefined}>
+				<a href="/recommendations" class="sidebar-item text-sm" class:active={isActive('/recommendations')} class:collapsed title={collapsed ? t('nav.recommendations') : undefined}>
 					<Lightbulb class="w-4 h-4 flex-shrink-0" />
-					{#if !collapsed}<span>Recommendations</span>{/if}
+					{#if !collapsed}<span>{t('nav.recommendations')}</span>{/if}
 				</a>
-				<a href="/search" class="sidebar-item text-sm" class:active={isActive('/search')} class:collapsed title={collapsed ? 'Advanced Search' : undefined}>
+				<a href="/search" class="sidebar-item text-sm" class:active={isActive('/search')} class:collapsed title={collapsed ? t('nav.advancedSearch') : undefined}>
 					<svg class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
 						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
 					</svg>
-					{#if !collapsed}<span>Advanced Search</span>{/if}
+					{#if !collapsed}<span>{t('nav.advancedSearch')}</span>{/if}
 				</a>
 			</div>
 		</div>
@@ -338,7 +339,7 @@
 			>
 				<span class="flex items-center gap-1">
 					<Shield class="w-3 h-3" style="color: var(--accent);" />
-					Admin
+					{t('nav.admin')}
 				</span>
 				{#if adminOpen}
 					<ChevronDown class="w-4 h-4" />
@@ -351,31 +352,31 @@
 				<div class="mt-1 space-y-1">
 					<a href="/admin/users" class="sidebar-item text-sm" class:active={isActive('/admin/users')}>
 						<Users class="w-4 h-4" />
-						<span>Users</span>
+						<span>{t('nav.users')}</span>
 					</a>
 					<a href="/admin/invite-codes" class="sidebar-item text-sm" class:active={isActive('/admin/invite-codes')}>
 						<Ticket class="w-4 h-4" />
-						<span>Invite Codes</span>
+						<span>{t('nav.inviteCodes')}</span>
 					</a>
 					<a href="/admin/bookdrop" class="sidebar-item text-sm" class:active={isActive('/admin/bookdrop')}>
 						<Inbox class="w-4 h-4" />
-						<span>BookDrop</span>
+						<span>{t('nav.bookdrop')}</span>
 					</a>
 					<a href="/admin/media-sources" class="sidebar-item text-sm" class:active={isActive('/admin/media-sources')}>
 						<ShoppingBag class="w-4 h-4" />
-						<span>Media Sources</span>
+						<span>{t('nav.mediaSources')}</span>
 					</a>
 					<a href="/admin/diagnostics" class="sidebar-item text-sm" class:active={isActive('/admin/diagnostics')}>
 						<Activity class="w-4 h-4" />
-						<span>Diagnostics</span>
+						<span>{t('nav.diagnostics')}</span>
 					</a>
 					<a href="/admin/data-cleanup" class="sidebar-item text-sm" class:active={isActive('/admin/data-cleanup')}>
 						<Merge class="w-4 h-4" />
-						<span>Data Cleanup</span>
+						<span>{t('nav.dataCleanup')}</span>
 					</a>
 					<a href="/admin/settings" class="sidebar-item text-sm" class:active={isActive('/admin/settings')}>
 						<Settings class="w-4 h-4" />
-						<span>Settings</span>
+						<span>{t('nav.settings')}</span>
 					</a>
 				</div>
 			{/if}
@@ -383,7 +384,7 @@
 		{:else}
 			<!-- Collapsed admin view -->
 			<div class="mt-6 space-y-1">
-				<a href="/admin/settings" class="sidebar-item text-sm collapsed" class:active={isActive('/admin')} title="Admin">
+				<a href="/admin/settings" class="sidebar-item text-sm collapsed" class:active={isActive('/admin')} title={t('nav.admin')}>
 					<Shield class="w-4 h-4 flex-shrink-0" style="color: var(--accent);" />
 				</a>
 			</div>
@@ -398,13 +399,13 @@
 			onclick={toggleCollapse}
 			class="sidebar-item text-sm w-full"
 			class:collapsed
-			title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+			title={collapsed ? t('nav.expandSidebar') : t('nav.collapseSidebar')}
 		>
 			{#if collapsed}
 				<PanelLeft class="w-4 h-4 flex-shrink-0" />
 			{:else}
 				<PanelLeftClose class="w-4 h-4 flex-shrink-0" />
-				<span>Collapse</span>
+				<span>{t('nav.collapse')}</span>
 			{/if}
 		</button>
 
@@ -421,7 +422,7 @@
 						rel="noopener noreferrer"
 						class="transition-colors hover:opacity-80"
 						style="color: var(--text-muted);"
-						title="View on GitHub"
+						title={t('nav.viewOnGithub')}
 					>
 						<!-- Lucide no longer ships brand logos: a generic code icon stands for the repository -->
 						<Code class="w-3.5 h-3.5" />
@@ -437,7 +438,7 @@
 					rel="noopener noreferrer"
 					class="flex justify-center transition-colors hover:opacity-80"
 					style="color: var(--text-muted);"
-					title="View on GitHub"
+					title={t('nav.viewOnGithub')}
 				>
 					<Code class="w-4 h-4" />
 				</a>
