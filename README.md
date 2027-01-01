@@ -1,50 +1,111 @@
-# BookShelf
+<div align="center">
 
-**I created this project to organize My book collection, it's morphed over the years to where it is today.  It started off with me generating all of the code, and now it's a mix of me and AI with the coding. I don't advertise this project, feel free to use it, and if you have issues I'll try to resolve them.**
+<img src="docs/assets/logo.png" alt="BookShelf logo" width="112" />
+
+# BookShelf
 
 **Your personal book library, beautifully organized.**
 
-BookShelf is a self-hosted web app for book lovers who want to track their reading, organize their digital library, and discover patterns in their reading habits. Think of it as your cozy digital bookshelf that lives on your own server.
+A self-hosted web app for book lovers who want to track their reading, organize their digital library,<br/>
+and discover patterns in their reading habits. Think of it as your cozy digital bookshelf that lives on your own server.
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-22c55e?style=for-the-badge)](LICENSE)
+[![Self-hosted](https://img.shields.io/badge/Self--hosted-Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)](#-quick-start-docker)
+[![Docs](https://img.shields.io/badge/Docs-online-8b5cf6?style=for-the-badge&logo=materialformkdocs&logoColor=white)](https://iamernie.github.io/BookShelf/)
+
+![SvelteKit](https://img.shields.io/badge/SvelteKit_2-FF3E00?style=flat-square&logo=svelte&logoColor=white)
+![Svelte 5](https://img.shields.io/badge/Svelte_5_runes-FF3E00?style=flat-square&logo=svelte&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-Drizzle_ORM-003B57?style=flat-square&logo=sqlite&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
+![Node.js 22](https://img.shields.io/badge/Node.js-22-5FA04E?style=flat-square&logo=nodedotjs&logoColor=white)
+
+[✨ Features](#-what-can-it-do) ·
+[📸 Screenshots](#-screenshots) ·
+[🚀 Quick Start](#-quick-start-docker) ·
+[🧪 Examples](#-examples) ·
+[⚙️ Configuration](#%EF%B8%8F-configuration) ·
+[📚 Docs](https://iamernie.github.io/BookShelf/) ·
+[🗺️ Roadmap](ROADMAP.md) ·
+[📝 Changelog](CHANGELOG.md)
+
+<br/>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screenshots/shelf-dark.webp" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/screenshots/shelf-light.webp" />
+  <img src="docs/assets/screenshots/shelf-dark.webp" alt="BookShelf shelf view: book covers standing on shelves with a coloured status ribbon" width="100%" />
+</picture>
+
+<sub>The Shelf view in My Books. The image follows your GitHub theme: light or dark.</sub>
+
+</div>
 
 ---
-# Desgin Update
 
-I've made the decision to streamline BookShelf.  Begining in version 2.11 I'll be removing the Audiobook features, and instead create and integration with Audiobook Shelf.  It has a much more robust enivronment, and being everything in one was driving me insane.  Even if this project is AI assisted.  I'll be looking for other optimizations over the next few releases.
+> **A word from the author**
+>
+> *I created this project to organize My book collection, it's morphed over the years to where it is today. It started off with me generating all of the code, and now it's a mix of me and AI with the coding. I don't advertise this project, feel free to use it, and if you have issues I'll try to resolve them.*
+
+> [!NOTE]
+> **Design update.** I've made the decision to streamline BookShelf. Beginning in version 2.11 I'll be removing the Audiobook features, and instead create an integration with Audiobook Shelf. It has a much more robust environment, and being everything in one was driving me insane. Even if this project is AI assisted. I'll be looking for other optimizations over the next few releases.
 
 ---
 
-## What Can It Do?
+## ✨ What Can It Do?
 
-### Organize Your Collection
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 📖 Organize Your Collection
 - Add books manually or import from **Goodreads**, **Audible**, or **CSV**
 - Organize with **tags**, **genres**, and **series** tracking
 - Create **Smart Collections** (Magic Shelves) that auto-populate based on rules
 - **Collapsible sidebar** for a cleaner, focused interface
 
-### Read Your Ebooks
+</td>
+<td width="50%" valign="top">
+
+### 📱 Read Your Ebooks
 - Built-in reader for **EPUB**, **PDF**, and **CBZ/comics**
 - Themes (light, dark, sepia), zoom, and bookmarks
 - **Reading progress sync** - your position is always saved
 - Reading sessions tracked for statistics
 
-### Track Your Reading
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 🎯 Track Your Reading
 - Set **reading goals**: books per year, pages per month, genres to explore
 - 6 challenge types: total books, genre-specific, author challenges, format goals, page counts, monthly targets
 - **Reading heatmap** (like GitHub's contribution graph, but for books!)
 - Watch your reading streaks grow
 
-### Fetch Metadata Automatically
+</td>
+<td valign="top">
+
+### 🔎 Fetch Metadata Automatically
 - Pull book details from **6 providers**: Google Books, Open Library, Goodreads, Hardcover, Amazon, ComicVine
 - Grab author bios from **Wikipedia** and Speculative Fiction Fandom
 - Cover images, descriptions, page counts, ISBNs - all fetched for you
 - **Metadata search modal** with provider tabs and field selection
 
-### Discover New Books
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 💡 Discover New Books
 - **Similar Books** recommendations based on shared authors, series, and genres
 - Browse by author, series, or genre to find your next read
 
-### Modern Interface
+</td>
+<td valign="top">
+
+### 🎨 Modern Interface
 - **Shelf view** - your books standing on shelves, with title, author and a status ribbon
 - **BookCard hover actions** - quick access to read, view details, or open menu
 - **Book detail tabs** - organized view with Details and Similar Books sections
@@ -52,20 +113,86 @@ I've made the decision to streamline BookShelf.  Begining in version 2.11 I'll b
 - **Dark mode** with system preference detection
 - Responsive design for desktop and mobile
 
-### Sync With Your E-Reader
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 🔄 Sync With Your E-Reader
 - **Kobo Device Sync** - your Kobo e-reader syncs directly with BookShelf
 - Tag books with "kobo" to send them to your device
 - Reading progress syncs bidirectionally
 - Still access your purchased Kobo Store books
 - **OPDS catalog** for other e-reader apps (Calibre, KOReader, Moon+ Reader)
 
-### More Goodies
+</td>
+<td valign="top">
+
+### 🎁 More Goodies
 - **BookDrop** folder watching - drop files in, they appear in your library
 - **Public Library** for bulk imports and shared collections (Optional)
 - **Per-user embeddable widgets** for blogs and websites, each showing only its creator's reading
 - **Multi-user** with admin/member roles
 - **Statistics dashboard** with charts, timelines, and reading analytics
 - **Admin console** with log viewer and diagnostics
+
+</td>
+</tr>
+</table>
+
+Every book carries a reading status, shown as a coloured ribbon on its cover:
+
+![Unread](https://img.shields.io/badge/Unread-6c757d?style=flat-square)
+![Done](https://img.shields.io/badge/Done-198754?style=flat-square)
+![Current](https://img.shields.io/badge/Current-0d6efd?style=flat-square)
+![Next](https://img.shields.io/badge/Next-ffc107?style=flat-square)
+![On Hold](https://img.shields.io/badge/On_Hold-fd7e14?style=flat-square)
+![DNF](https://img.shields.io/badge/DNF-dc3545?style=flat-square)
+
+---
+
+## 📸 Screenshots
+
+<table>
+<tr>
+<td width="50%" align="center">
+<img src="docs/assets/screenshots/dashboard.webp" alt="Dashboard with counters, yearly goal, currently reading and format breakdown" /><br/>
+<b>🏠 Dashboard</b><br/><sub>Counters, yearly goal, currently reading, up next in series</sub>
+</td>
+<td width="50%" align="center">
+<img src="docs/assets/screenshots/grid-light.webp" alt="Grid view of the library in the light theme" /><br/>
+<b>📚 Grid view (light theme)</b><br/><sub>Series number, status band, tags on every card</sub>
+</td>
+</tr>
+<tr>
+<td align="center">
+<img src="docs/assets/screenshots/book-detail.webp" alt="Book page with cover, rating, status, summary and notes" /><br/>
+<b>📕 Book page</b><br/><sub>Rating, status, dates, summary, personal and series notes</sub>
+</td>
+<td align="center">
+<img src="docs/assets/screenshots/series.webp" alt="Series list with progress bars and next book to read" /><br/>
+<b>🔢 Series</b><br/><sub>Progress per series and the next book to read</sub>
+</td>
+</tr>
+<tr>
+<td align="center">
+<img src="docs/assets/screenshots/goals.webp" alt="Reading goals page with yearly challenge and monthly breakdown" /><br/>
+<b>🎯 Reading goals</b><br/><sub>Yearly challenge, monthly breakdown, extra challenges</sub>
+</td>
+<td align="center">
+<img src="docs/assets/screenshots/mobile-shelf.webp" alt="Shelf view on a phone" width="46%" /><br/>
+<b>📱 On your phone</b><br/><sub>Three books per shelf, no hover needed</sub>
+</td>
+</tr>
+</table>
+
+<details>
+<summary><b>📊 Statistics and reading heatmap</b> (click to expand)</summary>
+<br/>
+<img src="docs/assets/screenshots/stats.webp" alt="Statistics page with reading heatmap, status breakdown, ratings, top authors and genres" />
+</details>
+
+<sub>Screenshots use a demo library: public-domain classics with generated covers and made-up reading history.</sub>
 
 ---
 
@@ -75,9 +202,20 @@ I've made the decision to streamline BookShelf.  Begining in version 2.11 I'll b
 
 Complete user guides, installation instructions, and API reference available on our documentation site.
 
+| Guide | What's inside |
+|-------|---------------|
+| [Getting started](docs/getting-started.md) | First run, setup wizard, adding books |
+| [Library](docs/library.md) · [Series](docs/series.md) | Organizing books, authors and series |
+| [Smart shelves](docs/smart-shelves.md) | Rule-based collections |
+| [Ebook reader](docs/ebook-reader.md) · [E-readers](docs/e-readers.md) | Reading in the browser, KOReader, OPDS, Kobo |
+| [Goals](docs/goals.md) | Reading goals and challenges |
+| [Import / export](docs/import-export.md) | Goodreads, Audible, CSV |
+| [Admin](docs/admin.md) · [Signing in](docs/signing-in.md) | Users, roles, SSO |
+| [API.md](API.md) | REST API with token authentication |
+
 ---
 
-## Quick Start (Docker)
+## 🚀 Quick Start (Docker)
 
 The easiest way to run BookShelf:
 
@@ -100,27 +238,129 @@ EOF
 docker compose up -d
 ```
 
-Open **http://localhost:3000** and the setup wizard will guide you through creating your account.
+Open **http://localhost:3000** and the setup wizard will guide you through creating your account. 🎉
 
 ---
 
-## Configuration
+## 🧪 Examples
+
+<details open>
+<summary><b>🔑 Use the REST API with a token</b></summary>
+
+Create a token in **Account → API Tokens**, then:
+
+```bash
+# Your 10 most recently finished books
+curl -H "Authorization: Bearer bks_your_token_here" \
+  "https://bookshelf.example.com/api/books?sort=completedDate&order=desc&limit=10"
+
+# Add a book
+curl -X POST \
+  -H "Authorization: Bearer bks_your_token_here" \
+  -H "Content-Type: application/json" \
+  -d '{"title": "Frankenstein", "authorIds": [1], "pageCount": 280}' \
+  https://bookshelf.example.com/api/books
+```
+
+Every endpoint is listed in [API.md](API.md).
+</details>
+
+<details>
+<summary><b>📡 Browse your library from an e-reader (OPDS)</b></summary>
+
+1. An admin turns on **Enable OPDS** in **Admin → Settings → OPDS**
+2. In KOReader, Moon+ Reader or Calibre, add a catalog with this URL:
+
+   ```text
+   https://bookshelf.example.com/opds
+   ```
+3. Sign in with your BookShelf email and password. The feed only lists ebooks in your own library
+</details>
+
+<details>
+<summary><b>📘 Send books to a Kobo</b></summary>
+
+1. Open **Account → Settings → Kobo Sync** and follow the device instructions
+2. Tag any book **kobo** ![kobo](https://img.shields.io/badge/kobo-0ea5e9?style=flat-square)
+3. Sync the Kobo: the book arrives, and reading progress flows both ways
+</details>
+
+<details>
+<summary><b>🔁 Keep KOReader progress in sync</b></summary>
+
+1. In **Account → Settings → KOReader Sync**, create your KOReader login and turn sync on
+2. Copy the **Sync Server URL** (it looks like `https://bookshelf.example.com/api/koreader`)
+3. In KOReader, open **Progress sync**, set a custom sync server to that URL and use **Login**
+</details>
+
+<details>
+<summary><b>🪄 Build a smart shelf</b></summary>
+
+A "Quick Reads" shelf that fills itself:
+
+| Field | Operator | Value |
+|-------|----------|-------|
+| Page count | ≤ | `300` |
+| Status | is | ![Next](https://img.shields.io/badge/Next-ffc107?style=flat-square) |
+
+More recipes in [docs/smart-shelves.md](docs/smart-shelves.md).
+</details>
+
+<details>
+<summary><b>📥 Import by dropping files (BookDrop)</b></summary>
+
+Mount a folder on `/app/bookdrop` and drop ebooks into it:
+
+```yaml
+services:
+  bookshelf:
+    volumes:
+      - ./bookdrop:/app/bookdrop
+```
+
+```bash
+cp ~/Downloads/*.epub ./bookdrop/
+```
+
+The files appear in your library, ready for metadata lookup.
+</details>
+
+---
+
+## ⚙️ Configuration
 
 ### Environment Variables
 
 | Variable | Required | Default | Description |
-|----------|----------|---------|-------------|
-| `SESSION_SECRET` | Yes | - | Random string for session encryption |
-| `ORIGIN` | Yes | `http://localhost:3000` | Your server URL |
-| `PORT` | No | `3000` | Server port |
-| `DATABASE_PATH` | No | `/data/bookshelf.sqlite` | SQLite database location |
-| `PUID` / `PGID` | No | `1000` | User/group ID for file permissions |
+|----------|:--------:|---------|-------------|
+| `SESSION_SECRET` | ✅ | - | Random string for session encryption |
+| `ORIGIN` | ✅ | `http://localhost:3000` | Your server URL |
+| `PORT` | ➖ | `3000` | Server port |
+| `DATABASE_PATH` | ➖ | `/data/bookshelf.sqlite` | SQLite database location |
+| `PUID` / `PGID` | ➖ | `1000` | User/group ID for file permissions |
+| `APP_TIMEZONE` | ➖ | `America/Toronto` | IANA timezone for reading dates, streaks and heatmap days |
 
-**Tip:** Run `id` to find your UID/GID for proper file permissions.
+> [!TIP]
+> Run `id` to find your UID/GID for proper file permissions.
 
-### Audiobookshelf Integration
+### Volumes
+
+BookShelf stores data in these locations:
+
+| Volume | Purpose |
+|--------|---------|
+| 🗄️ `/data` | SQLite database |
+| 📜 `/logs` | Application logs |
+| 🖼️ `/app/static/covers` | Book cover images |
+| 📚 `/app/static/ebooks` | Uploaded ebook files |
+| 📥 `/app/bookdrop` | BookDrop auto-import folder |
+
+### 🎧 Audiobookshelf Integration
 
 Connect BookShelf to an [Audiobookshelf](https://www.audiobookshelf.org) server from **Admin → Settings → Integrations**: turn on **Enable Audiobookshelf**, enter the server URL and an API key, click **Test Connection**, then **Save Changes**. That gives you linking and the Listen button. To have BookShelf keep its library in step with Audiobookshelf, also turn on **Sync library items**, pick a **Sync owner** (an admin or librarian who owns the books the sync adds) and a **Sync schedule** (every 15 or 30 minutes, every 1, 6, 12 or 24 hours, or Off for **Sync Now** only).
+
+<details>
+<summary><b>How each sync works</b> (click to expand)</summary>
 
 Each sync reads the whole audiobook library:
 
@@ -133,13 +373,16 @@ Each sync reads the whole audiobook library:
 - **Preview:** a Preview run changes no books and sends nothing to Audiobookshelf, but fills the Needs attention list and shows what a real run would do
 - **Admin → Audiobookshelf Sync** lists every run (manual or scheduled, with what it linked, created, pushed, queued and any errors) and the attention list. After three scheduled runs fail in a row, the admin ntfy topic gets one alert and the schedule backs off (up to once a day) until a run succeeds
 
+</details>
+
 Linked books get a **Listen on Audiobookshelf** button, and their **Media** tab shows the audiobook's details and your listening progress. Admins can link, re-link or unlink a book by hand from its book page (**Find on Audiobookshelf**, **Change link**, **Unlink**); an item can only be linked to one book. The Integrations tab lists every audiobook that isn't linked yet with a **Find match** button.
 
-### Turning Off Password Sign-In
+### 🔐 Turning Off Password Sign-In
 
 Once single sign-on works for you, you can make it the only way in: **Admin → Settings → SSO → Manage SSO Providers → Password sign-in → Turn off password sign-in**. It can't be turned off until at least one provider is enabled and your own account is linked to one. The confirm step lists any accounts with no single sign-on link; they can't sign in until they link one, or until you turn password sign-in back on. Existing sessions are not ended.
 
-While it is off:
+<details>
+<summary><b>While it is off</b> (click to expand)</summary>
 
 - The sign-in page shows only the single sign-on buttons. The email and password form and the "Forgot password?" link are hidden. Password reset emails still work, but a reset password only signs someone in through the emergency URL.
 - **Emergency sign-in URL:** the panel shows a URL (`/login?local=1&t=…`) that brings the password form back for 15 minutes on that browser, for one sign-in. Save it somewhere outside BookShelf, such as a password manager. Every use is logged and shown as "Last used". **Rotate URL** replaces it and ends any windows already open. The secret never appears in BookShelf's own logs, but a reverse proxy in front of BookShelf probably logs full URLs, query string included, so rotate after each use. Repeated wrong URLs are rate limited by the `X-Forwarded-For` address; the secret's length is the real protection.
@@ -147,23 +390,14 @@ While it is off:
 - **OPDS** catalogs for e-readers still sign in with an email and password, because they can't use single sign-on.
 - Public signup, if on, still creates accounts, but those accounts can only sign in through single sign-on or after linking.
 
-The displayed URL uses the `ORIGIN` environment variable, so set it to your public address.
+</details>
 
-### Volumes
-
-BookShelf stores data in these locations:
-
-| Volume | Purpose |
-|--------|---------|
-| `/data` | SQLite database |
-| `/logs` | Application logs |
-| `/app/static/covers` | Book cover images |
-| `/app/static/ebooks` | Uploaded ebook files |
-| `/app/bookdrop` | BookDrop auto-import folder |
+> [!IMPORTANT]
+> The displayed URL uses the `ORIGIN` environment variable, so set it to your public address.
 
 ---
 
-## Running Locally (Development)
+## 🛠️ Running Locally (Development)
 
 ```bash
 # Clone and install
@@ -181,57 +415,51 @@ npm run dev
 
 Visit **http://localhost:5173** (Vite's default port).
 
----
-
-## Features at a Glance
-
-| Feature | Status |
-|---------|--------|
-| Ebook Reader (EPUB/PDF/CBZ) | ✅ |
-| Reading Progress Tracking | ✅ |
-| Reading Goals (6 types) | ✅ |
-| Reading Heatmap | ✅ |
-| Smart Collections | ✅ |
-| Metadata Providers (6 sources) | ✅ |
-| Author Wikipedia Fetch | ✅ |
-| Similar Books | ✅ |
-| Kobo Device Sync | ✅ |
-| OPDS Catalog | ✅ |
-| BookDrop Auto-Import | ✅ |
-| Public Library | ✅ |
-| Per-user Embeddable Widgets | ✅ |
-| Multi-user | ✅ |
-| Dark Theme | ✅ |
-| Collapsible Sidebar | ✅ |
-| Docker Support | ✅ |
+| Command | What it does |
+|---------|--------------|
+| `npm run dev` | Start the dev server |
+| `npm run check` | TypeScript / Svelte type checking |
+| `npm test` | Run the test suite (Vitest) |
+| `npm run build` | Production build |
+| `npm run db:studio` | Browse the database in Drizzle Studio |
 
 ---
 
-## Tech Stack
+## ✅ Features at a Glance
+
+| Feature | Status | Feature | Status |
+|---------|:------:|---------|:------:|
+| 📱 Ebook Reader (EPUB/PDF/CBZ) | ✅ | 📘 Kobo Device Sync | ✅ |
+| 📈 Reading Progress Tracking | ✅ | 📡 OPDS Catalog | ✅ |
+| 🎯 Reading Goals (6 types) | ✅ | 📥 BookDrop Auto-Import | ✅ |
+| 🟩 Reading Heatmap | ✅ | 🏛️ Public Library | ✅ |
+| 🪄 Smart Collections | ✅ | 🧩 Per-user Embeddable Widgets | ✅ |
+| 🔎 Metadata Providers (6 sources) | ✅ | 👥 Multi-user | ✅ |
+| 🌐 Author Wikipedia Fetch | ✅ | 🌙 Dark Theme | ✅ |
+| 💡 Similar Books | ✅ | ↔️ Collapsible Sidebar | ✅ |
+| 🐳 Docker Support | ✅ | | |
+
+---
+
+## 🧱 Tech Stack
 
 | Layer | Tech |
 |-------|------|
-| Frontend | SvelteKit 2, Svelte 5 (runes), TailwindCSS |
-| Backend | SvelteKit API routes |
-| Database | SQLite + Drizzle ORM |
+| Frontend | ![SvelteKit](https://img.shields.io/badge/SvelteKit_2-FF3E00?style=flat-square&logo=svelte&logoColor=white) ![Svelte](https://img.shields.io/badge/Svelte_5_(runes)-FF3E00?style=flat-square&logo=svelte&logoColor=white) ![Tailwind](https://img.shields.io/badge/TailwindCSS-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white) |
+| Backend | ![SvelteKit](https://img.shields.io/badge/SvelteKit_API_routes-FF3E00?style=flat-square&logo=svelte&logoColor=white) |
+| Database | ![SQLite](https://img.shields.io/badge/SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white) ![Drizzle](https://img.shields.io/badge/Drizzle_ORM-C5F74F?style=flat-square&logo=drizzle&logoColor=black) |
 | Ebook Reader | epub.js, PDF.js, JSZip |
-| Deployment | Docker, GitHub Actions |
+| Deployment | ![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white) |
 
 ---
 
-## Screenshots
-
-*Coming soon!*
-
----
-
-## Migrating from V1?
+## 🔄 Migrating from V1?
 
 V2 is a complete rewrite with a fresh database schema. Your V1 database can be used - migrations run automatically on startup to update the schema.
 
 ---
 
-## Roadmap
+## 🗺️ Roadmap
 
 Check out [ROADMAP.md](ROADMAP.md) for:
 - Planned features and in-progress work
@@ -240,24 +468,29 @@ Check out [ROADMAP.md](ROADMAP.md) for:
 
 ---
 
-## Contributing
+## 🤝 Contributing
 
 Found a bug? Have a feature idea? Open an issue or PR!
 
----
-
-## License
-
-MIT - Do what you want, just don't blame me if it eats your homework.
-
----
-
-**Happy reading!**
-
----
-
-## Development & Contributions
-
-> **Note:** The GitHub copy of this repository (github.com/iamernie/BookShelf) is a **read-only mirror used for CI/CD builds only** (Docker images via GitHub Actions + Dependabot scanning).
+> [!NOTE]
+> **Development & Contributions.** The GitHub copy of this repository (github.com/iamernie/BookShelf) is a **read-only mirror used for CI/CD builds only** (Docker images via GitHub Actions + Dependabot scanning).
 >
 > **All pull requests, issues, and bug reports should go to the primary repo on Forgejo:** [https://git.ernieverse.net/ernie/BookShelf](https://git.ernieverse.net/ernie/BookShelf)
+
+---
+
+## 📄 License
+
+[MIT](LICENSE) - Do what you want, just don't blame me if it eats your homework.
+
+Copyright (c) 2026 Ernie. You may use, copy, modify, merge, publish, distribute, sublicense and/or sell copies of BookShelf, provided the copyright notice and the permission notice in [LICENSE](LICENSE) are included in all copies or substantial portions of the software. The software is provided "as is", without warranty of any kind.
+
+---
+
+<div align="center">
+
+### 📚 Happy reading!
+
+<sub>Made with ☕ and a lot of books.</sub>
+
+</div>

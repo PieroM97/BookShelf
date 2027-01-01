@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.43.1] - 2027-01-01
+
+### Changed
+- README: badges, a feature grid, a screenshot gallery taken from a demo library (public-domain classics with generated covers), and examples for the API, OPDS, Kobo, KOReader, smart shelves and BookDrop. The long Audiobookshelf and password sign-in sections fold open on click. The MIT licence and its copyright notice are unchanged.
+
 ## [2.43.0] - 2027-01-01
 
 ### Added
