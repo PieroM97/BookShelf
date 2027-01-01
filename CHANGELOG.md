@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.68.0] - 2027-01-01
+
+### Added
+- **Home-server install with automatic updates** - a new `deploy/` folder runs BookShelf on a Linux server with Docker, reached only through Tailscale (`tailscale serve`), with its data in `/mnt/data/bookshelf`. `install.sh` sets it all up: a system user, the folders, a `.env` with a fresh session secret that is never printed, the container, and a timer.
+  - Every 10 minutes `bookshelf-update` looks for a newer release of this fork and installs its image: it stops BookShelf, copies the database, starts the new version and waits for `/health` to answer with it.
+  - If the new version does not answer, the previous one comes back with the database as it was, and that release is never tried again; the phone hears about it when the server has the photo backup's alerts.
+  - An image that is not built yet is simply tried again next time; an hour after the release it raises an alert instead, since the build probably failed. It never goes to an older version.
+  - A run cut short (server switched off, run stopped) is picked up by the next one, which finishes that update or rolls it back. See `deploy/README.md`.
+
+### Fixed
+- **Health check before setup** - `/health` answered with a redirect to `/setup` until the first admin account existed, so an install script (or anything else asking it) could not tell a brand-new server was up. It now always answers with its status and version.
+
 ## [2.67.2] - 2027-01-01
 
 ### Fixed

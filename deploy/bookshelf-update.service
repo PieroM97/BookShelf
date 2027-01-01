@@ -1,0 +1,12 @@
+# Installs the newest BookShelf release (started by bookshelf-update.timer, or by hand:
+# `sudo systemctl start bookshelf-update.service`). Runs as root: it drives docker compose.
+[Unit]
+Description=BookShelf update from GitHub Releases
+Wants=network-online.target docker.service
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/node /usr/local/lib/bookshelf/bookshelf-update.mjs
+# A pull, up to 5 minutes waiting for the new version, and as much again when it has to go back.
+TimeoutStartSec=30min

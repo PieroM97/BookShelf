@@ -16,6 +16,10 @@ BookShelf can be installed in several ways:
 
 - For development or custom deployments with Node.js 22.
 
+### Home server, updated by itself
+
+- A Linux server with Docker, reached through Tailscale: the [`deploy/` folder](https://github.com/PieroM97/BookShelf/tree/main/deploy) installs BookShelf and then every new release by itself, going back to the previous version (and its database) if the new one does not start.
+
 ## Docker Compose Setup
 
 The image is published as `ghcr.io/pierom97/bookshelf:latest`. This is the quickest way to a permanent install.

@@ -15,6 +15,7 @@ import { startBackupScheduler } from '#lib/server/services/backupService.ts';
 import { bypassNeedsRepair } from '#lib/server/services/localLoginService.ts';
 import { logSecretBoxStatusAtBoot } from '#lib/server/services/absConnectionService.ts';
 import { isCrossSiteRequest, trustedOriginsFromEnv } from '#lib/server/utils/originCheck.ts';
+import { skipsSetupRedirect } from '#lib/server/utils/setupRedirect.ts';
 import { rememberClientAddress, resolveClientAddress } from '#lib/server/middleware/rateLimiter.ts';
 import { FALLBACK_CSP, WIDGET_CSP, addSources, nonceOf, snippetOrigins, withNonce } from '#lib/server/utils/csp.ts';
 import { LOCALE_COOKIE, pickLocale } from '#lib/i18n/locale.ts';
@@ -278,10 +279,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	// Check if route requires authentication
 	const isPublicPath = PUBLIC_PATHS.some((path) => event.url.pathname.startsWith(path));
-	const isSetupPath = event.url.pathname.startsWith('/setup') || event.url.pathname.startsWith('/api/setup');
-
-	// Check if setup is needed (only for non-setup paths)
-	if (!isSetupPath) {
+	// Check if setup is needed (not for the setup pages themselves, nor for the health check)
+	if (!skipsSetupRedirect(event.url.pathname)) {
 		try {
 			const setupStatus = await checkSetupNeeded();
 			if (setupStatus.needsSetup) {

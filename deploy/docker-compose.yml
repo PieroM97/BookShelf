@@ -1,0 +1,44 @@
+# BookShelf on the home server (see deploy/README.md).
+# install.sh puts this file in /mnt/data/app-configs/bookshelf/, next to its .env (version, secrets, paths).
+# bookshelf-update changes BOOKSHELF_VERSION in .env and restarts: the version is pinned, never `latest`,
+# so going back is a matter of writing the previous number.
+name: bookshelf
+
+services:
+  bookshelf:
+    image: ghcr.io/pierom97/bookshelf:${BOOKSHELF_VERSION:?BOOKSHELF_VERSION is required}
+    container_name: bookshelf
+    restart: unless-stopped
+
+    # Local only: `tailscale serve` decides who reaches it.
+    ports:
+      - "127.0.0.1:${HOST_PORT:-3030}:3000"
+
+    environment:
+      - SESSION_SECRET=${SESSION_SECRET:?SESSION_SECRET is required}
+      - ORIGIN=${ORIGIN:?ORIGIN is required}
+      - APP_TIMEZONE=${APP_TIMEZONE:-Europe/Rome}
+      - PUID=${PUID:?PUID is required}
+      - PGID=${PGID:?PGID is required}
+      - NODE_ENV=production
+      - PORT=3000
+      - BODY_SIZE_LIMIT=500M
+      - DATABASE_PATH=/data/bookshelf.sqlite
+      - LOG_DIR=/logs
+
+    # Everything the app writes lives on the host, so a new image never loses data.
+    # data/ holds the database and, next to it, backups/ (Admin › Backup).
+    volumes:
+      - ${DATA_DIR:-/mnt/data/bookshelf}/data:/data
+      - ${DATA_DIR:-/mnt/data/bookshelf}/logs:/logs
+      - ${DATA_DIR:-/mnt/data/bookshelf}/covers:/app/static/covers
+      - ${DATA_DIR:-/mnt/data/bookshelf}/ebooks:/app/static/ebooks
+      - ${DATA_DIR:-/mnt/data/bookshelf}/photos:/app/static/photos
+      - ${DATA_DIR:-/mnt/data/bookshelf}/audiobooks:/app/data/audiobooks
+
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s

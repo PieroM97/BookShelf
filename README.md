@@ -241,6 +241,8 @@ docker compose up -d
 
 Open **http://localhost:3000** and the setup wizard will guide you through creating your account. 🎉
 
+**A home server that updates itself:** the [`deploy/`](deploy/README.md) folder installs BookShelf on a Linux server with Docker, reached through Tailscale, and installs every new release by itself, going back to the previous version (and its database) if the new one does not start.
+
 ---
 
 ## 🧪 Examples
