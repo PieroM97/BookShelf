@@ -24,7 +24,7 @@ This page covers the admin settings, the other admin pages and data cleanup.
 - **Audiobookshelf Sync** - sync runs, Needs attention, Members
 - **BookDrop** - the auto-import queue
 - **Widgets & API** - widget and v1 API switches
-- **Media Sources** - the shared "Owned On" list
+- **Media Sources** - the shared "Owned On" list; a new source is for everyone unless you untick **Visible to all users**
 - **Data Cleanup** and **Diagnostics** - see below
 - **Console** - the log viewer; expected errors (a missing page, an e-reader polling for a removed book) stay out of the error log
 - **Changelog** - what changed in each release

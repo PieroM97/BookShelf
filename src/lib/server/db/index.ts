@@ -813,6 +813,46 @@ export function blankEntityComments(): EntityCommentsBlankReport {
 	return report;
 }
 
+interface DefaultMediaSource {
+	name: string;
+	icon: string;
+	color: string;
+	url: string | null;
+}
+
+// Seeded into an empty media_sources table on first start
+const FIRST_MEDIA_SOURCES: DefaultMediaSource[] = [
+	{ name: 'Audible', icon: 'headphones', color: '#f7971e', url: 'https://audible.com' },
+	{ name: 'Kindle', icon: 'tablet', color: '#ff9900', url: 'https://amazon.com/kindle-dbs' },
+	{ name: 'Physical', icon: 'book', color: '#8b4513', url: null },
+	{ name: 'Kobo', icon: 'book-open', color: '#bf0811', url: 'https://kobo.com' },
+	{ name: 'Apple Books', icon: 'apple', color: '#000000', url: 'https://books.apple.com' },
+	{ name: 'Google Play Books', icon: 'play', color: '#4285f4', url: 'https://play.google.com/books' },
+	{ name: 'Library', icon: 'library', color: '#2e7d32', url: null },
+	{ name: 'Libby', icon: 'smartphone', color: '#f5a623', url: 'https://libbyapp.com' }
+];
+
+// Added in 2.47.0: stores, subscriptions, free sources and the ways a book comes without a store
+const MORE_MEDIA_SOURCES: DefaultMediaSource[] = [
+	{ name: 'Amazon', icon: 'shopping-cart', color: '#232f3e', url: 'https://www.amazon.com' },
+	{ name: 'Storytel', icon: 'headphones', color: '#ff5722', url: 'https://www.storytel.com' },
+	{ name: 'Everand', icon: 'book-open', color: '#009688', url: 'https://www.everand.com' },
+	{ name: 'BookBeat', icon: 'headphones', color: '#e91e63', url: 'https://www.bookbeat.com' },
+	{ name: 'Libro.fm', icon: 'headphones', color: '#00bcd4', url: 'https://libro.fm' },
+	{ name: 'Humble Bundle', icon: 'package', color: '#cc2929', url: 'https://www.humblebundle.com/books' },
+	{ name: 'Project Gutenberg', icon: 'globe', color: '#5d4037', url: 'https://www.gutenberg.org' },
+	{ name: 'IBS', icon: 'store', color: '#d32f2f', url: 'https://www.ibs.it' },
+	{ name: 'Feltrinelli', icon: 'store', color: '#e2001a', url: 'https://www.lafeltrinelli.it' },
+	{ name: 'Mondadori Store', icon: 'store', color: '#3f51b5', url: 'https://www.mondadoristore.it' },
+	{ name: 'MLOL', icon: 'library', color: '#2196f3', url: 'https://www.medialibrary.it' },
+	{ name: 'Gift', icon: 'gift', color: '#9c27b0', url: null },
+	{ name: 'Borrowed', icon: 'handshake', color: '#673ab7', url: null },
+	{ name: 'Second-hand', icon: 'recycle', color: '#795548', url: null }
+];
+
+// Settings key set once MORE_MEDIA_SOURCES have been seeded into an existing table
+const MORE_MEDIA_SOURCES_SEEDED_SETTING = 'migration.more_media_sources_seeded_at';
+
 function runMigrations() {
 	migrationStatus.inProgress = true;
 	migrationStatus.startTime = Date.now();
@@ -1865,31 +1905,39 @@ function runMigrations() {
 	// Add userId column for per-user private sources (null = system-wide, userId = private to that user)
 	safeAddColumn('media_sources', 'userId', 'INTEGER REFERENCES users(id) ON DELETE CASCADE');
 
-	// Seed default media sources if table is empty
+	// Seed default media sources: all of them into an empty table, and the ones added in 2.47.0
+	// once into an existing one (marker row), so a default the admin renamed or deleted stays gone
 	try {
 		const sourceCount = sqlite.prepare('SELECT COUNT(*) as count FROM media_sources').get() as { count: number };
-		if (sourceCount.count === 0) {
+		const moreSeeded = tableExists('settings')
+			&& !!sqlite.prepare('SELECT 1 FROM settings WHERE key = ?').get(MORE_MEDIA_SOURCES_SEEDED_SETTING);
+		if (sourceCount.count === 0 || !moreSeeded) {
 			ensureBackup();
-			const defaultSources = [
-				{ name: 'Audible', icon: 'headphones', color: '#f7971e', url: 'https://audible.com', displayOrder: 1 },
-				{ name: 'Kindle', icon: 'tablet', color: '#ff9900', url: 'https://amazon.com/kindle-dbs', displayOrder: 2 },
-				{ name: 'Physical', icon: 'book', color: '#8b4513', url: null, displayOrder: 3 },
-				{ name: 'Kobo', icon: 'book-open', color: '#bf0811', url: 'https://kobo.com', displayOrder: 4 },
-				{ name: 'Apple Books', icon: 'apple', color: '#000000', url: 'https://books.apple.com', displayOrder: 5 },
-				{ name: 'Google Play Books', icon: 'play', color: '#4285f4', url: 'https://play.google.com/books', displayOrder: 6 },
-				{ name: 'Library', icon: 'library', color: '#2e7d32', url: null, displayOrder: 7 },
-				{ name: 'Libby', icon: 'smartphone', color: '#f5a623', url: 'https://libbyapp.com', displayOrder: 8 }
-			];
+			const toSeed = sourceCount.count === 0 ? [...FIRST_MEDIA_SOURCES, ...MORE_MEDIA_SOURCES] : MORE_MEDIA_SOURCES;
+			const { maxOrder } = sqlite.prepare('SELECT COALESCE(MAX(displayOrder), 0) as maxOrder FROM media_sources').get() as { maxOrder: number };
 
+			// A source of the same name (any case, system or private) keeps its place: names are unique
 			const insertStmt = sqlite.prepare(`
 				INSERT INTO media_sources (name, icon, color, url, isSystem, displayOrder, createdAt, updatedAt)
-				VALUES (?, ?, ?, ?, 1, ?, datetime('now'), datetime('now'))
+				SELECT ?, ?, ?, ?, 1, ?, datetime('now'), datetime('now')
+				WHERE NOT EXISTS (SELECT 1 FROM media_sources WHERE name = ? COLLATE NOCASE)
 			`);
 
-			for (const source of defaultSources) {
-				insertStmt.run(source.name, source.icon, source.color, source.url, source.displayOrder);
-			}
-			console.log('[db] Seeded default media sources');
+			const added = sqlite.transaction(() => {
+				let count = 0;
+				toSeed.forEach((source, i) => {
+					count += insertStmt.run(source.name, source.icon, source.color, source.url, maxOrder + i + 1, source.name).changes;
+				});
+				if (tableExists('settings')) {
+					// Every column set: older settings tables have createdAt/updatedAt NOT NULL with no default
+					sqlite.prepare(`
+						INSERT OR IGNORE INTO settings (key, value, type, category, label, description, isSystem, createdAt, updatedAt)
+						VALUES (?, datetime('now'), 'string', 'migration', 'More media sources added', 'Default media sources added in 2.47.0 were seeded once', 1, datetime('now'), datetime('now'))
+					`).run(MORE_MEDIA_SOURCES_SEEDED_SETTING);
+				}
+				return count;
+			})();
+			console.log(`[db] Seeded ${added} default media source(s)`);
 			migrationsMade = true;
 		}
 	} catch (e) {

@@ -3,8 +3,8 @@
  *
  * GET /api/media-sources - Get all media sources (system + user's own)
  * POST /api/media-sources - Create a new media source
- *   - Admins can create system-wide sources (isSystem: true)
- *   - Regular users create private sources (linked to their userId)
+ *   - Admins can create system-wide sources (isSystem: true) or shared ones (shared: true)
+ *   - Other sources are private (linked to their creator's userId)
  */
 
 import { json, error } from '@sveltejs/kit';
@@ -37,6 +37,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 
 		// Only admins can create system-wide sources
 		const isSystemSource = isAdmin && data.isSystem === true;
+		// Admins can also share a source with everyone without locking it as a system source
+		const isShared = isSystemSource || (isAdmin && data.shared === true);
 
 		const source = await createMediaSource(
 			{
@@ -47,7 +49,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 				isSystem: isSystemSource,
 				displayOrder: data.displayOrder || 0
 			},
-			isSystemSource ? undefined : locals.user.id // userId for non-system sources
+			isShared ? undefined : locals.user.id // userId for private sources
 		);
 
 		return json(source, { status: 201 });

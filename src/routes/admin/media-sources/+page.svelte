@@ -9,6 +9,7 @@
 		Check,
 		ExternalLink,
 		Lock,
+		User,
 		GripVertical
 	} from 'lucide-svelte';
 	import { toasts } from '#lib/stores/toast.ts';
@@ -20,7 +21,8 @@
 	const availableIcons = [
 		'shopping-bag', 'headphones', 'tablet', 'book', 'book-open', 'smartphone',
 		'library', 'play', 'music', 'disc', 'radio', 'tv', 'monitor', 'globe',
-		'store', 'package', 'gift', 'credit-card', 'bookmark', 'folder'
+		'store', 'package', 'gift', 'credit-card', 'bookmark', 'folder',
+		'shopping-cart', 'handshake', 'recycle'
 	];
 
 	// Predefined colors
@@ -40,6 +42,8 @@
 	let icon = $state('shopping-bag');
 	let color = $state('#6c757d');
 	let url = $state('');
+	// New sources from this page are for everyone unless unticked (then private to this admin)
+	let shared = $state(true);
 
 	function openAddModal() {
 		editingSource = null;
@@ -47,6 +51,7 @@
 		icon = 'shopping-bag';
 		color = '#6c757d';
 		url = '';
+		shared = true;
 		showModal = true;
 	}
 
@@ -99,7 +104,7 @@
 				const res = await fetch('/api/media-sources', {
 					method: 'POST',
 					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify(payload)
+					body: JSON.stringify({ ...payload, shared })
 				});
 				if (res.ok) {
 					toasts.success('Media source created');
@@ -194,6 +199,11 @@
 									<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs" style="background: var(--bg-tertiary); color: var(--text-muted);">
 										<Lock class="w-3 h-3" />
 										System
+									</span>
+								{:else if source.userId}
+									<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs" style="background: var(--bg-tertiary); color: var(--text-muted);" title="Only its creator sees this source">
+										<User class="w-3 h-3" />
+										Private
 									</span>
 								{/if}
 							</div>
@@ -351,6 +361,17 @@
 						style="background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color);"
 					/>
 				</div>
+
+				{#if !editingSource}
+					<!-- Visibility -->
+					<label class="flex items-start gap-2 cursor-pointer">
+						<input type="checkbox" bind:checked={shared} class="mt-0.5" />
+						<span class="text-sm" style="color: var(--text-secondary);">
+							Visible to all users
+							<span class="block text-xs" style="color: var(--text-muted);">Unticked, only you can see and use it</span>
+						</span>
+					</label>
+				{/if}
 
 				<!-- Preview -->
 				<div class="pt-2">

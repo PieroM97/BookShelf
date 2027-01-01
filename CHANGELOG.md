@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.48.0] - 2027-01-01
+
+### Added
+- Media sources: 14 more defaults to record where you own a book: Amazon, Storytel, Everand, BookBeat, Libro.fm, Humble Bundle, Project Gutenberg, IBS, Feltrinelli, Mondadori Store, MLOL, Gift, Borrowed and Second-hand. An existing library gets them once, at the next start: a source you already have under the same name stays as it is, and a default you rename later doesn't come back.
+- Admin → Media Sources: a new source is visible to all users unless you untick **Visible to all users**, and private sources carry a **Private** badge. Before, every source added there was private to the admin who created it.
+
 ## [2.47.0] - 2027-01-01
 
 ### Added

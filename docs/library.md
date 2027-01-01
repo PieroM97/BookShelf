@@ -104,4 +104,4 @@ Moving a book to Current or Done fills in the start or completion date if it is 
 - **Shelf view** (My Books): covers stand on shelves at their real proportions, with the title and author under each book and the reading status as a coloured ribbon. Books without a cover get a plain generated one. Select mode works there too.
 - Sorts include Author, Recently Updated (includes reading activity), Series Order and Status (Current, Next, On Hold, Unread, Done, DNF). Unrated books always sort last.
 - Books with a future release date show a **Pre-release** banner until the date arrives.
-- **Media sources** ("Owned On" badges such as Kindle, Audible, Physical) record where you own a book. Admins manage the shared list; anyone can add private sources.
+- **Media sources** ("Owned On" badges such as Kindle, Audible, Physical) record where you own a book. The defaults cover the main ebook and audiobook stores, subscriptions (Storytel, Everand, BookBeat, Libro.fm), Italian shops and libraries (IBS, Feltrinelli, Mondadori Store, MLOL), and Gift, Borrowed and Second-hand. Admins manage the shared list; anyone can add private sources.
