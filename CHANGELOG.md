@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.46.4] - 2027-01-01
+
+### Fixed
+- Reading dates follow the status: a book moved back to No Status, Unread or Next loses its Started and Finished dates, and one moved to Current, On Hold or DNF keeps its start date but loses the Finished one. Before, a book set back to unread still showed "Finished" on its page. Dates you type in the edit form are kept as typed.
+- Book page: the reading dates and the tags have more room between them and the tabs, and the tag icon lines up with the tags.
+
 ## [2.46.3] - 2027-01-01
 
 ### Security

@@ -241,6 +241,8 @@ const isEmptyDate = (value: string | null | undefined): boolean => value == null
  * Move books to a status on the acting user's own reading record (user_books), creating the row
  * when the user has none. Books already in that status for the user are left alone. Stamps
  * startReadingDate on Current and completedDate on Done (only when empty; explicit dates win),
+ * clears completedDate on any other status and both dates on a not-started one (none, Unread,
+ * Next, Wishlist),
  * recomputes the series statuses and notifies on completion with series checked once per user.
  * books.statusId is never written.
  */
@@ -254,9 +256,17 @@ export async function applyStatusChange(
 	if (ids.length === 0) return result;
 	if (opts.userBooksOnly && opts.userId == null) throw new Error('applyStatusChange: userBooksOnly needs a userId');
 
-	const [currentStatus, readStatus] = await Promise.all([getStatusByKey('CURRENT'), getStatusByKey('READ')]);
+	const [currentStatus, readStatus, unreadStatus, nextStatus, wishlistStatus] = await Promise.all([
+		getStatusByKey('CURRENT'),
+		getStatusByKey('READ'),
+		getStatusByKey('UNREAD'),
+		getStatusByKey('NEXT'),
+		getStatusByKey('WISHLIST')
+	]);
 	const isCurrent = statusId !== null && statusId === currentStatus?.id;
 	const isRead = statusId !== null && statusId === readStatus?.id;
+	// No status, Unread, Next, Wishlist: not started, so no reading dates either
+	const notStarted = statusId === null || [unreadStatus?.id, nextStatus?.id, wishlistStatus?.id].includes(statusId);
 
 	const bookRows = await db
 		.select({ id: books.id, title: books.title, ownerId: books.ownerId })
@@ -294,6 +304,8 @@ export async function applyStatusChange(
 		let startReadingDate = row?.startReadingDate ?? null;
 		if (explicit.startReadingDate !== undefined) {
 			startReadingDate = explicit.startReadingDate;
+		} else if (notStarted) {
+			startReadingDate = null;
 		} else if (isCurrent && isEmptyDate(startReadingDate)) {
 			startReadingDate = opts.stampDates?.startReadingDate ?? today;
 		} else if (isRead && isEmptyDate(startReadingDate) && opts.stampDates?.startReadingDate) {
@@ -303,7 +315,10 @@ export async function applyStatusChange(
 		let completedDate = row?.completedDate ?? null;
 		if (explicit.completedDate !== undefined) {
 			completedDate = explicit.completedDate;
-		} else if (isRead && isEmptyDate(completedDate)) {
+		} else if (!isRead) {
+			// Only a Done book has a finish date
+			completedDate = null;
+		} else if (isEmptyDate(completedDate)) {
 			completedDate = opts.stampDates?.completedDate ?? today;
 		}
 

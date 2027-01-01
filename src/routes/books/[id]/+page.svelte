@@ -1011,7 +1011,7 @@
 
 				<!-- Authors -->
 				{#if data.book.authors.length > 0}
-					<div class="flex items-center gap-1.5 mb-2">
+					<div class="flex items-center gap-1.5 mb-3">
 						<User class="w-4 h-4" style="color: var(--text-muted);" />
 						<div class="flex flex-wrap gap-1">
 							{#each data.book.authors as author}
@@ -1034,6 +1034,7 @@
 				{/if}
 
 				<!-- Series & Narrator Row -->
+				{#if data.book.series.length > 0 || data.book.narrator}
 				<div class="flex flex-wrap items-center gap-x-4 gap-y-1 mb-2 text-sm">
 					{#if data.book.series.length > 0}
 						<div class="flex items-center gap-1.5">
@@ -1056,10 +1057,11 @@
 						</div>
 					{/if}
 				</div>
+				{/if}
 
 				<!-- Reading Dates -->
 				{#if data.book.startReadingDate || data.book.completedDate}
-					<div class="flex flex-wrap items-center gap-x-4 gap-y-1 mb-2 text-sm">
+					<div class="flex flex-wrap items-center gap-x-4 gap-y-1 mb-4 text-sm">
 						{#if data.book.startReadingDate}
 							<div class="flex items-center gap-1.5">
 								<Calendar class="w-4 h-4" style="color: var(--text-muted);" />
@@ -1076,8 +1078,8 @@
 				{/if}
 
 				<!-- Tags -->
-				<div class="flex items-start gap-1.5 mb-4">
-					<Tag class="w-4 h-4 mt-1 flex-shrink-0" style="color: var(--text-muted);" />
+				<div class="flex items-start gap-1.5 mb-5">
+					<Tag class="w-4 h-4 mt-1.5 flex-shrink-0" style="color: var(--text-muted);" />
 					<InlineTagEditor
 						entityType="book"
 						entityId={data.book.id}
