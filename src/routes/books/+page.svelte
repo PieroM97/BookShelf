@@ -7,6 +7,8 @@
 	import BookCard from '#lib/components/book/BookCard.svelte';
 	import BookGrid from '#lib/components/book/BookGrid.svelte';
 	import BookRow from '#lib/components/book/BookRow.svelte';
+	import BookShelf from '#lib/components/book/BookShelf.svelte';
+	import ShelfBook from '#lib/components/book/ShelfBook.svelte';
 	import BookListHeader from '#lib/components/book/BookListHeader.svelte';
 	import BookModal from '#lib/components/book/BookModal.svelte';
 	import BookFilters from '#lib/components/book/BookFilters.svelte';
@@ -490,6 +492,19 @@
 							/>
 						{/each}
 					</BookGrid>
+				{:else if viewMode === 'shelf'}
+					<BookShelf>
+						{#each data.items as book (book.id)}
+							<ShelfBook
+								book={toBookCardData(book)}
+								absBaseUrl={data.absBaseUrl ?? ''}
+								selectable={selectMode}
+								selected={$selectedBooks.has(book.id)}
+								onSelect={(id) => selectedBooks.toggle(id)}
+								onClick={handleRowClick}
+							/>
+						{/each}
+					</BookShelf>
 				{:else if viewMode === 'series'}
 					<!-- Series View -->
 					<div class="space-y-8">

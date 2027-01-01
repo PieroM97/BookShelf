@@ -45,6 +45,7 @@ I've made the decision to streamline BookShelf.  Begining in version 2.11 I'll b
 - Browse by author, series, or genre to find your next read
 
 ### Modern Interface
+- **Shelf view** - your books standing on shelves, with title, author and a status ribbon
 - **BookCard hover actions** - quick access to read, view details, or open menu
 - **Book detail tabs** - organized view with Details and Similar Books sections
 - **Quick edit overlay** - change rating and status without leaving the page

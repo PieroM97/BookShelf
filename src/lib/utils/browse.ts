@@ -10,7 +10,7 @@
  */
 
 export type BrowseSurface = 'books' | 'series' | 'authors' | 'narrators';
-export type BrowseView = 'grid' | 'list' | 'series';
+export type BrowseView = 'grid' | 'list' | 'series' | 'shelf';
 export type SortOrder = 'asc' | 'desc';
 
 /** How a field's direction reads in a generated label: text A-Z, dates newest/oldest, numbers high/low */
@@ -48,7 +48,7 @@ const LIMITS = [12, 24, 48, 96] as const;
 
 export const BROWSE_SURFACES: Record<BrowseSurface, SurfaceConfig> = {
 	books: {
-		views: ['grid', 'series', 'list'],
+		views: ['grid', 'shelf', 'series', 'list'],
 		fields: {
 			createdAt: { label: 'Added', kind: 'date', defaultOrder: 'desc' },
 			updatedAt: { label: 'Updated', kind: 'date', defaultOrder: 'desc' },

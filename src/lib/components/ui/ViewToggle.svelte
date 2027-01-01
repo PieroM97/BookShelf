@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Grid, List, Library } from 'lucide-svelte';
+	import { Grid, List, Library, AlignEndHorizontal } from 'lucide-svelte';
 	import type { BrowseView } from '#lib/utils/browse.ts';
 
 	let {
@@ -12,8 +12,8 @@
 		onchange: (view: BrowseView) => void;
 	} = $props();
 
-	const labels: Record<BrowseView, string> = { grid: 'Grid view', series: 'Series view', list: 'List view' };
-	const icons = { grid: Grid, series: Library, list: List };
+	const labels: Record<BrowseView, string> = { grid: 'Grid view', shelf: 'Shelf view', series: 'Series view', list: 'List view' };
+	const icons = { grid: Grid, shelf: AlignEndHorizontal, series: Library, list: List };
 </script>
 
 <div class="view-toggle" role="group" aria-label="View">

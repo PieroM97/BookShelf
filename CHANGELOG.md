@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.43.0] - 2027-01-01
+
+### Added
+- **Shelf view** in My Books, beside Grid, Series and List: covers stand on thin shelves drawn in the theme's colours, at their real proportions, so audiobook squares and comics stand lower than novels. Each row rests on a shelf that runs the full width, the last one included.
+- On the shelf, the title and author sit under each book (readable on phones, no hover needed) and the reading status hangs from the top of the cover as a ribbon in the status colour. The Read and Listen buttons and the Pre-release band work as in the grid.
+- Books without a cover, or whose cover fails to load, get a plain generated cover with their title and author instead of the placeholder image.
+- Select mode, pagination, sorting, filters and the remembered view work in the shelf view as in the others. Three books per shelf on phones; light and dark themes.
+
 ## [2.42.0] - 2027-01-01
 
 ### Added

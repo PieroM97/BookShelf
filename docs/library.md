@@ -101,6 +101,7 @@ Moving a book to Current or Done fills in the start or completion date if it is 
 ### Browsing
 
 - **My Books, Series, Authors and Narrators** are in the main navigation, each with a grid or list view, sorting and a page-size picker. Your view and sort are remembered per page in this browser.
+- **Shelf view** (My Books): covers stand on shelves at their real proportions, with the title and author under each book and the reading status as a coloured ribbon. Books without a cover get a plain generated one. Select mode works there too.
 - Sorts include Author, Recently Updated (includes reading activity), Series Order and Status (Current, Next, On Hold, Unread, Done, DNF). Unrated books always sort last.
 - Books with a future release date show a **Pre-release** banner until the date arrives.
 - **Media sources** ("Owned On" badges such as Kindle, Audible, Physical) record where you own a book. Admins manage the shared list; anyone can add private sources.
