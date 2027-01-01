@@ -39,6 +39,7 @@
 			authorName: book.authors[0]?.name || null,
 			seriesName: book.series[0]?.title || null,
 			bookNum: book.series[0]?.bookNum ?? null,
+			series: book.series,
 			ebookPath: book.ebookPath,
 			absItemId: book.absItemId,
 			releaseDate: book.releaseDate,
@@ -574,6 +575,7 @@
 									statuses={data.options.statuses}
 									formats={data.options.formats}
 									genres={data.options.genres}
+									seriesOptions={data.options.series}
 									canEditCatalog={catalogEditable.has(book.id)}
 									onSelect={(id) => selectedBooks.toggle(id)}
 									onClick={handleRowClick}

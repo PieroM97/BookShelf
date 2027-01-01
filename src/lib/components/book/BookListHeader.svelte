@@ -194,8 +194,8 @@
 		grid-template-columns:
 			minmax(200px, 2fr)  /* Title */
 			minmax(100px, 1fr)  /* Series */
-			90px               /* Status */
-			80px               /* Format */
+			100px              /* Status */
+			96px               /* Format */
 			80px               /* Rating */
 			80px               /* Genre */
 			minmax(100px, 1fr); /* Tags */
@@ -217,8 +217,8 @@
 			28px               /* Checkbox */
 			minmax(180px, 2fr) /* Title */
 			minmax(100px, 1fr) /* Series */
-			90px               /* Status */
-			80px               /* Format */
+			100px              /* Status */
+			96px               /* Format */
 			80px               /* Rating */
 			80px               /* Genre */
 			minmax(100px, 1fr); /* Tags */
@@ -306,8 +306,8 @@
 			grid-template-columns:
 				minmax(200px, 2fr)
 				minmax(100px, 1fr)
-				90px
-				80px
+				100px
+				96px
 				80px
 				80px;
 		}
@@ -317,8 +317,8 @@
 				28px
 				minmax(180px, 2fr)
 				minmax(100px, 1fr)
-				90px
-				80px
+				100px
+				96px
 				80px
 				80px;
 		}
@@ -333,7 +333,7 @@
 			grid-template-columns:
 				minmax(180px, 2fr)
 				minmax(80px, 1fr)
-				85px
+				100px
 				80px;
 		}
 
@@ -342,7 +342,7 @@
 				28px
 				minmax(160px, 2fr)
 				minmax(80px, 1fr)
-				85px
+				100px
 				80px;
 		}
 
@@ -356,14 +356,14 @@
 		.list-header {
 			grid-template-columns:
 				minmax(150px, 1fr)
-				80px;
+				100px;
 		}
 
 		.list-header.with-checkbox {
 			grid-template-columns:
 				28px
 				minmax(130px, 1fr)
-				80px;
+				100px;
 		}
 
 		.col-series,

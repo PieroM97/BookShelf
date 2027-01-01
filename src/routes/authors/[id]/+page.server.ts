@@ -41,8 +41,10 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	const myNotes = locals.user ? await getEntityNotes(locals.user.id, 'author', id) : null;
 	// Share to public library (and the admin un-share) counts
 	const share = await entityShareState(locals.user, 'author', id);
-	// List rows offer the genre and format menus on these books only
+	// List rows offer the genre, format and series menus on these books only
 	const catalogEditableIds = await catalogEditableBookIds(locals.user, result.books.map((b) => b.id));
+	// The series menu's choices: a member who owns some of these books needs them too
+	const seriesChoices = canEdit || catalogEditableIds.length === 0 ? allSeries : await getAllSeries(locals.user);
 
 	return {
 		author: result.author,
@@ -51,6 +53,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		series: result.series,
 		canEdit,
 		catalogEditableIds,
+		seriesChoices,
 		myNotes,
 		canWriteNotes: hasPermission(locals.user ?? null, Permission.EDIT_OWN_BOOKS),
 		...share,

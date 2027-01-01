@@ -1,10 +1,11 @@
 <script lang="ts">
-	import { FileText, Headphones } from '@lucide/svelte';
+	import { ChevronDown, FileText, Headphones } from '@lucide/svelte';
 	import DynamicIcon from '#lib/components/ui/DynamicIcon.svelte';
 	import StarRating from '#lib/components/ui/StarRating.svelte';
+	import SeriesQuickEdit from '#lib/components/book/SeriesQuickEdit.svelte';
 	import type { Snippet } from 'svelte';
 	import type { BookCardData } from '#lib/types/index.ts';
-	import type { QuickEditField } from '#lib/utils/bookQuickEdit.ts';
+	import type { QuickEditFn } from '#lib/utils/bookQuickEdit.ts';
 	import { isPrerelease, formatReleaseDate } from '#lib/utils/date.ts';
 	import { t, currentLocale } from '#lib/i18n/index.ts';
 
@@ -20,6 +21,7 @@
 		statuses = [],
 		formats = [],
 		genres = [],
+		seriesOptions = [],
 		canEditCatalog = false,
 		onSelect,
 		onClick,
@@ -38,12 +40,14 @@
 		statuses?: SelectOption[];
 		formats?: SelectOption[];
 		genres?: SelectOption[];
-		/** The viewer may change this book's shared catalog fields (format, genre) */
+		/** Series the series panel offers */
+		seriesOptions?: { id: number; title: string }[];
+		/** The viewer may change this book's shared catalog fields (format, genre, series) */
 		canEditCatalog?: boolean;
 		onSelect?: (id: number) => void;
 		onClick?: (book: BookCardData) => void;
 		/** Saves one field in place; without it the row is read-only. Resolves once the data reloaded. */
-		onQuickEdit?: (bookId: number, field: QuickEditField, value: number | null) => Promise<void>;
+		onQuickEdit?: QuickEditFn;
 	} = $props();
 
 	type SelectOption = { id: number; name: string };
@@ -54,6 +58,8 @@
 	let canEditStatus = $derived(editable && statuses.length > 0);
 	let canEditFormat = $derived(editable && canEditCatalog && formats.length > 0);
 	let canEditGenre = $derived(editable && canEditCatalog && genres.length > 0);
+	let canEditSeries = $derived(editable && canEditCatalog && seriesOptions.length > 0);
+	let seriesEditor = $state<ReturnType<typeof SeriesQuickEdit>>();
 	let savingField = $state<SelectField | null>(null);
 
 	function fieldValue(field: SelectField): number | null {
@@ -125,6 +131,19 @@
 	{/if}
 {/snippet}
 
+{#snippet seriesText()}
+	{#if book.seriesName}
+		<span class="series-stack">
+			<span class="series-name">{book.seriesName}</span>
+			{#if book.bookNum != null}
+				<span class="book-num">#{book.bookNum}</span>
+			{/if}
+		</span>
+	{:else}
+		<span class="empty-cell">—</span>
+	{/if}
+{/snippet}
+
 {#snippet genreText()}
 	{#if book.genre}
 		<span class="genre-text">{book.genre.name}</span>
@@ -135,7 +154,8 @@
 
 {#snippet inlineSelect(field: SelectField, label: string, options: SelectOption[], display: Snippet)}
 	<span class="inline-edit" class:saving={savingField === field} data-row-control>
-		{@render display()}
+		<span class="inline-edit-value">{@render display()}</span>
+		<ChevronDown size={12} class="inline-edit-chevron" aria-hidden="true" />
 		<select
 			aria-label={label}
 			title={label}
@@ -219,13 +239,27 @@
 	<!-- Series Column -->
 	{#if showSeries}
 		<div class="col col-series">
-			{#if book.seriesName}
-				<span class="series-name">{book.seriesName}</span>
-				{#if book.bookNum != null}
-					<span class="book-num">#{book.bookNum}</span>
-				{/if}
+			{#if canEditSeries}
+				<button
+					type="button"
+					class="inline-edit series-trigger"
+					data-row-control
+					aria-label={t('bookRow.changeSeries')}
+					title={t('bookRow.changeSeries')}
+					aria-haspopup="dialog"
+					onclick={(e) => seriesEditor?.open(e.currentTarget)}
+				>
+					<span class="inline-edit-value">{@render seriesText()}</span>
+					<ChevronDown size={12} class="inline-edit-chevron" aria-hidden="true" />
+				</button>
+				<SeriesQuickEdit
+					bind:this={seriesEditor}
+					current={book.series ?? []}
+					options={seriesOptions}
+					onSave={(series) => onQuickEdit?.(book.id, 'series', series) ?? Promise.resolve()}
+				/>
 			{:else}
-				<span class="empty-cell">—</span>
+				{@render seriesText()}
 			{/if}
 		</div>
 	{/if}
@@ -303,8 +337,8 @@
 		grid-template-columns:
 			minmax(200px, 2fr)  /* Title */
 			minmax(100px, 1fr)  /* Series */
-			90px               /* Status */
-			80px               /* Format */
+			100px              /* Status */
+			96px               /* Format */
 			80px               /* Rating */
 			80px               /* Genre */
 			minmax(100px, 1fr); /* Tags */
@@ -325,8 +359,8 @@
 			28px               /* Checkbox */
 			minmax(180px, 2fr) /* Title */
 			minmax(100px, 1fr) /* Series */
-			90px               /* Status */
-			80px               /* Format */
+			100px              /* Status */
+			96px               /* Format */
 			80px               /* Rating */
 			80px               /* Genre */
 			minmax(100px, 1fr); /* Tags */
@@ -536,21 +570,48 @@
 		justify-content: flex-start;
 	}
 
-	/* Inline menus: an invisible native select over the badge opens the choices */
+	/* Inline menus: an invisible native select over the badge opens the choices; the chevron says
+	   the value can be changed (it used to read as a fixed label) */
 	.inline-edit {
 		position: relative;
 		display: inline-flex;
 		align-items: center;
+		gap: 0.125rem;
 		max-width: 100%;
-		min-width: 1.5rem;
-		min-height: 1.25rem;
-		border-radius: 0.25rem;
+		min-height: 1.5rem;
+		padding: 0.125rem 0.125rem 0.125rem 0.1875rem;
+		margin-left: -0.1875rem;
+		border: 1px solid transparent;
+		border-radius: 0.375rem;
 		cursor: pointer;
+		transition: background-color 0.15s, border-color 0.15s;
+	}
+
+	.inline-edit-value {
+		display: inline-flex;
+		min-width: 0;
+		overflow: hidden;
+	}
+
+	.inline-edit :global(.inline-edit-chevron) {
+		flex-shrink: 0;
+		color: var(--text-muted);
+		opacity: 0.55;
+		transition: opacity 0.15s;
+	}
+
+	.book-row:hover .inline-edit :global(.inline-edit-chevron) {
+		opacity: 0.9;
 	}
 
 	.inline-edit:hover,
 	.inline-edit:has(select:focus-visible) {
-		box-shadow: 0 0 0 1px var(--border-color);
+		background-color: var(--bg-tertiary);
+		border-color: var(--border-color);
+	}
+
+	.inline-edit:hover :global(.inline-edit-chevron) {
+		opacity: 1;
 	}
 
 	.inline-edit:has(select:focus-visible) {
@@ -560,6 +621,25 @@
 
 	.inline-edit.saving {
 		opacity: 0.6;
+	}
+
+	/* The series cell opens a panel instead of a native menu */
+	.series-trigger {
+		font: inherit;
+		color: inherit;
+		text-align: left;
+		background: none;
+	}
+
+	.series-trigger:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: 1px;
+	}
+
+	.series-stack {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
 	}
 
 	.inline-edit select {
@@ -628,8 +708,8 @@
 			grid-template-columns:
 				minmax(200px, 2fr)
 				minmax(100px, 1fr)
-				90px
-				80px
+				100px
+				96px
 				80px
 				80px;
 		}
@@ -639,8 +719,8 @@
 				28px
 				minmax(180px, 2fr)
 				minmax(100px, 1fr)
-				90px
-				80px
+				100px
+				96px
 				80px
 				80px;
 		}
@@ -655,7 +735,7 @@
 			grid-template-columns:
 				minmax(180px, 2fr)
 				minmax(80px, 1fr)
-				85px
+				100px
 				80px;
 		}
 
@@ -664,7 +744,7 @@
 				28px
 				minmax(160px, 2fr)
 				minmax(80px, 1fr)
-				85px
+				100px
 				80px;
 		}
 
@@ -678,14 +758,14 @@
 		.book-row {
 			grid-template-columns:
 				minmax(150px, 1fr)
-				80px;
+				100px;
 		}
 
 		.book-row:has(.col-checkbox) {
 			grid-template-columns:
 				28px
 				minmax(130px, 1fr)
-				80px;
+				100px;
 		}
 
 		.col-series,

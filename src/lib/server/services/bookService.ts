@@ -712,6 +712,7 @@ export async function getBooksCardData(bookIds: number[], viewerId: number | nul
 	releaseDate: string | null;
 	authorName: string | null;
 	seriesName: string | null;
+	series: { id: number; title: string; bookNum: number | null; bookNumEnd: number | null }[];
 	summary: string | null;
 	completedDate: string | null;
 	status: { id: number; name: string; color: string | null; icon: string | null } | null;
@@ -749,6 +750,7 @@ export async function getBooksCardData(bookIds: number[], viewerId: number | nul
 			releaseDate: book.releaseDate,
 			authorName: primaryAuthor?.name ?? null,
 			seriesName: primarySeries?.title ?? null,
+			series: bookSeriesData.map(({ id, title, bookNum, bookNumEnd }) => ({ id, title, bookNum, bookNumEnd })),
 			summary: book.summary,
 			completedDate: book.completedDate,
 			status: rel.status(book.statusId),

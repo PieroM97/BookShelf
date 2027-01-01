@@ -17,6 +17,8 @@ export interface BookCardData {
 	releaseDate?: string | null;
 	authorName?: string | null;
 	seriesName?: string | null;
+	/** Every series the book is in, primary first (seriesName and bookNum show the first) */
+	series?: BookSeriesData[];
 	summary?: string | null;
 	status?: {
 		id: number;

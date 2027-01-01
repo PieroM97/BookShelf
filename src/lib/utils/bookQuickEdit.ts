@@ -1,22 +1,33 @@
 import { invalidateAll } from '$app/navigation';
 import { toasts } from '#lib/stores/toast.ts';
 import { t } from '#lib/i18n/index.ts';
+import type { BookSeriesEntry } from '#lib/utils/bookSeriesEdit.ts';
 
-/** The book fields the grid overlay and the list rows change in place */
-export type QuickEditField = 'rating' | 'statusId' | 'formatId' | 'genreId';
+/** The book fields the grid overlay and the list rows change in place, with the value each takes */
+export type QuickEditValues = {
+	rating: number | null;
+	statusId: number | null;
+	formatId: number | null;
+	genreId: number | null;
+	/** The whole series list, primary first */
+	series: BookSeriesEntry[];
+};
+export type QuickEditField = keyof QuickEditValues;
+export type QuickEditFn = <F extends QuickEditField>(bookId: number, field: F, value: QuickEditValues[F]) => Promise<void>;
 
 const FIELD_LABELS = {
 	rating: 'books.fieldRating',
 	statusId: 'books.fieldStatus',
 	formatId: 'books.fieldFormat',
-	genreId: 'books.fieldGenre'
+	genreId: 'books.fieldGenre',
+	series: 'books.fieldSeries'
 } as const;
 
 /**
  * Save one field of a book from a list or grid, toast the outcome, and resolve once the page data
  * has reloaded, so the caller can show its own pending value until then
  */
-export async function quickEditBook(bookId: number, field: QuickEditField, value: number | null): Promise<void> {
+export const quickEditBook: QuickEditFn = async (bookId, field, value) => {
 	const label = t(FIELD_LABELS[field]);
 	try {
 		const res = await fetch(`/api/books/${bookId}`, {
@@ -39,4 +50,4 @@ export async function quickEditBook(bookId: number, field: QuickEditField, value
 	} catch {
 		toasts.error(t('books.fieldUpdateFailed', { field: label }));
 	}
-}
+};

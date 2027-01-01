@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.73.0] - 2027-01-01
+
+### Added
+- **Series from the book list** - in list view the *Series* cell opens a small panel to pick one of your series and the book number, for whoever can edit the book (as for format and genre). It changes the series the row shows; the book's other series stay.
+
+### Changed
+- **Editable cells look editable** - the status, format and genre badges in the list read as fixed labels. Each now has a small arrow and a background on hover, and the *Status* and *Format* columns are a little wider so the badges are not cut off.
+
 ## [2.72.0] - 2027-01-01
 
 ### Added

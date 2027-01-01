@@ -637,6 +637,7 @@
 							statuses={data.options.statuses}
 							formats={data.options.formats}
 							genres={data.options.genres}
+							seriesOptions={data.seriesChoices}
 							canEditCatalog={catalogEditable.has(book.id)}
 							onSelect={(id) => selectedBooks.toggle(id)}
 							onClick={() => openBook(book)}
