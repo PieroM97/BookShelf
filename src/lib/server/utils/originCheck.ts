@@ -30,6 +30,16 @@ export function trustedOriginsFromEnv(env: Record<string, string | undefined> = 
 		.filter((origin): origin is string => origin !== null);
 }
 
+/**
+ * The address to put in links that leave the app (password reset and verification emails): ORIGIN
+ * when it is set, so a forged Host header can never point a reset link at someone else's site.
+ * Without ORIGIN it falls back to the address the request came in on.
+ */
+export function publicOrigin(url: URL, env: Record<string, string | undefined> = process.env): string {
+	const configured = env.ORIGIN?.trim() ? originOf(env.ORIGIN.trim()) : null;
+	return configured ?? url.origin;
+}
+
 /** True when a browser page on another site (or another port or subdomain) sent this request */
 export function isCrossSiteRequest(request: Request, url: URL, trustedOrigins: string[]): boolean {
 	if (!UNSAFE_METHODS.has(request.method)) return false;

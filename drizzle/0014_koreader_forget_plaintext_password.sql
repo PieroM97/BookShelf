@@ -1,0 +1,1 @@
+ALTER TABLE `koreader_users` DROP COLUMN `password`;

@@ -14,13 +14,15 @@ E-readers only ever see books in your own library.
 - A push from KOReader updates your progress and last-read date. It never changes a reading status, and it only adds a book to your library if the book is public or yours.
 - PDF and comic pages sync both ways. For EPUB, KOReader's position opens in the browser, but a browser EPUB position isn't something KOReader can open, so it keeps its own.
 - Unmatched entries can be linked to a book by hand from the same settings card, or deleted.
+- BookShelf keeps only the hash KOReader signs in with, so the settings card can't show your KOReader password again. Forgot it? Use **Edit Credentials** to set a new one and log in again on each device.
+- After 20 wrong passwords in 15 minutes, a device's address is refused for 15 minutes.
 
 !!! note "Admins: after upgrading from an older release"
     Run **Admin → Settings → Storage → Verify & Add Hashes** once so every ebook has its KOReader hash. It never removes a hash, so existing devices keep working.
 
 ## OPDS Catalog
 
-Apps such as KOReader, Moon+ Reader and Calibre can browse and download from `https://bookshelf.example.com/opds`. Sign in with your BookShelf email and password (OPDS can't use single sign-on, even when password sign-in is turned off for the website). The feed is private to you and lists only the ebooks in your library. Admins turn it on with **Enable OPDS** in **Admin → Settings → OPDS**.
+Apps such as KOReader, Moon+ Reader and Calibre can browse and download from `https://bookshelf.example.com/opds`. Sign in with your BookShelf email and password, or with your email and a personal API token (**Account → API Tokens**) as the password. Accounts that use single sign-on, and everyone while password sign-in is turned off for the website, need the token. The feed is private to you and lists only the ebooks in your library. Admins turn it on with **Enable OPDS** in **Admin → Settings → OPDS**.
 
 ## Kobo Sync
 

@@ -49,6 +49,8 @@ Audiobooks are not stored by BookShelf. They live in [Audiobookshelf](listening.
 
 Put BookShelf behind a reverse proxy for HTTPS, then set `ORIGIN` to the https address. With an `https://` origin, session cookies are marked secure; with `http://` (for example a LAN IP) they are not, so plain-HTTP access on your home network still works.
 
+Sign-in limits count failed attempts per visitor address. A proxy on the same machine or network (a private or loopback address) is recognised by itself: BookShelf takes the visitor's address from the last `X-Forwarded-For` entry, the one your proxy adds. `X-Forwarded-For` sent by anyone else is ignored. If your proxy reaches BookShelf from a public address, or sits behind another proxy, set the adapter's `ADDRESS_HEADER=X-Forwarded-For` and `XFF_DEPTH` (the number of proxies) instead.
+
 ### Nginx
 
 ```nginx

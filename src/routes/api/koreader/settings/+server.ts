@@ -32,7 +32,6 @@ export const GET: RequestHandler = async ({ locals }) => {
 	return json({
 		configured: !!koreaderUser,
 		username: koreaderUser?.username || null,
-		password: koreaderUser?.password || null, // For display in settings
 		syncEnabled: koreaderUser?.syncEnabled ?? false,
 		progressEntries: progress.length,
 		recentActivity: recentActivity.map((entry) => ({

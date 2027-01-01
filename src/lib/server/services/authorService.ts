@@ -9,6 +9,7 @@ import type { BookCardData } from '#lib/types/index.ts';
 import { dateInAppTz } from '#lib/server/utils/appTime.ts';
 import { duplicateNameKey } from '#lib/server/utils/nameNormalization.ts';
 import { nudgeEnrichment } from './enrichmentService';
+import { externalLink } from '#lib/utils/externalLink.ts';
 
 interface TagInfo {
 	id: number;
@@ -439,9 +440,17 @@ export async function getAuthorWithBooks(id: number, viewer: Viewer): Promise<{
 	return { author, books: authorBooks, series: authorSeries };
 }
 
+/** Website and Wikipedia links are kept only as http(s) addresses (see externalLink) */
+function withSafeLinks<T extends { website?: string | null; wikipediaUrl?: string | null }>(values: T): T {
+	const safe = { ...values };
+	if (safe.website !== undefined) safe.website = externalLink(safe.website);
+	if (safe.wikipediaUrl !== undefined) safe.wikipediaUrl = externalLink(safe.wikipediaUrl);
+	return safe;
+}
+
 export async function createAuthor(data: AuthorWrite): Promise<AuthorRow> {
 	const now = new Date().toISOString();
-	const { comments: _ignored, ...values } = data as NewAuthor;
+	const { comments: _ignored, ...values } = withSafeLinks(data as NewAuthor);
 	const [newAuthor] = await db
 		.insert(authors)
 		.values({
@@ -473,7 +482,7 @@ export async function findOrCreateAuthorByName(name: string): Promise<number | n
 
 export async function updateAuthor(id: number, data: Partial<AuthorWrite>): Promise<AuthorRow | null> {
 	const now = new Date().toISOString();
-	const { comments: _ignored, ...values } = data as Partial<NewAuthor>;
+	const { comments: _ignored, ...values } = withSafeLinks(data as Partial<NewAuthor>);
 	const [updated] = await db
 		.update(authors)
 		.set({

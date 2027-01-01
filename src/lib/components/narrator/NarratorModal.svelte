@@ -3,6 +3,7 @@
 	import Modal from '#lib/components/ui/Modal.svelte';
 	import { guardedClose, trackDirty } from '#lib/utils/unsavedChanges.ts';
 	import { Mic, BookOpen, Star, Edit2, Trash2, AlertCircle, ExternalLink } from 'lucide-svelte';
+	import { externalLink } from '#lib/utils/externalLink.ts';
 
 	let {
 		narrator,
@@ -100,7 +101,7 @@
 			</div>
 
 			{#if narrator.url}
-				<a href={narrator.url} target="_blank" rel="noopener" class="text-blue-600 hover:underline dark:text-blue-400 flex items-center gap-2 text-sm">
+				<a href={externalLink(narrator.url)} target="_blank" rel="noopener" class="text-blue-600 hover:underline dark:text-blue-400 flex items-center gap-2 text-sm">
 					<ExternalLink class="w-4 h-4" />
 					View Profile
 				</a>

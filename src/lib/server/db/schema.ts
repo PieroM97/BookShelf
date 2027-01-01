@@ -1012,8 +1012,7 @@ export const koreaderUsers = sqliteTable('koreader_users', {
 	id: integer('id').primaryKey({ autoIncrement: true }),
 	userId: integer('userId').notNull().references(() => users.id).unique(),
 	username: text('username').notNull().unique(),
-	password: text('password').notNull(), // Plain text for user reference
-	passwordMd5: text('passwordMd5').notNull(), // MD5 hash for KOReader auth
+	passwordMd5: text('passwordMd5').notNull(), // MD5 of the password, what KOReader sends as x-auth-key (the password itself is never stored)
 	syncEnabled: integer('syncEnabled', { mode: 'boolean' }).default(true),
 	createdAt: text('createdAt').default('CURRENT_TIMESTAMP'),
 	updatedAt: text('updatedAt').default('CURRENT_TIMESTAMP')

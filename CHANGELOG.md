@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.46.5] - 2027-01-01
+
+### Security
+- Sign-in limits can no longer be dodged by sending a made-up `X-Forwarded-For` header. BookShelf takes the visitor's address from the connection, and from the header only when the connection comes from a proxy on a private or loopback address (see `docs/configuration.md`). Before, anyone could pick a new address for every guess, and without a proxy every visitor shared one limit.
+- KOReader: BookShelf no longer keeps a readable copy of the KOReader password (the column is dropped on upgrade) and the settings page no longer shows it. After 20 wrong passwords in 15 minutes an address is refused for 15 minutes.
+- Changing your password signs out every other browser; resetting it by email, or an admin setting it, signs out all of them. Deleting a user no longer signs out the users whose id starts with the same digits.
+- Duplicate check when adding a book only compares against books you can see, so it no longer reveals the titles in other people's private libraries.
+- Removed the Kobo debug endpoint, which listed every user's Kobo books to any Kobo token.
+- API tokens can be read-only (the new option under My Account → API Tokens, or `"permissions": ["read"]`). A read-only token gets `403` for anything but reading. Before, permissions were stored but never checked.
+- Author and narrator website and Wikipedia links are kept only as http(s) addresses (a bare `example.com` gets `https://`), so a `javascript:` link can no longer run script when clicked.
+- Password reset and verification emails link to `ORIGIN` when it is set, not to whatever host the request named.
+- Open Library details only fetch real Open Library keys.
+- A `Content-Security-Policy` header forbids plugins, `<base>` tags, inline `on…=` handlers and framing by other sites (widget embeds keep their own rules).
+- `settings.local.json`, a local assistant file holding test passwords, is no longer in the repository.
+
+### Fixed
+- Admins can edit their own account on Admin → Users again (it failed with a server error).
+
 ## [2.46.4] - 2027-01-01
 
 ### Fixed

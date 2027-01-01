@@ -9,7 +9,8 @@ import { db } from '#lib/server/db/index.ts';
 import { koreaderUsers, koreaderProgress, books, userBooks } from '#lib/server/db/schema.ts';
 import { eq, and, desc } from 'drizzle-orm';
 import { writeOwnPosition } from './personalState';
-import { createHash } from 'crypto';
+import { createHash, timingSafeEqual } from 'crypto';
+import { createRateLimiter, getClientIP } from '#lib/server/middleware/rateLimiter.ts';
 import { findBookForHash } from './ebookHashService';
 import { holdsBook } from './libraryShareService';
 
@@ -63,12 +64,8 @@ export async function validateKoreaderAuth(
 		.where(eq(koreaderUsers.username, username))
 		.limit(1);
 
-	if (!koreaderUser) {
-		return null;
-	}
-
-	// KOReader sends MD5 hash of the password as x-auth-key
-	if (koreaderUser.passwordMd5 !== authKey) {
+	// KOReader sends MD5 hash of the password as x-auth-key; compared in constant time
+	if (!koreaderUser || !sameKey(koreaderUser.passwordMd5, authKey)) {
 		return null;
 	}
 
@@ -76,6 +73,59 @@ export async function validateKoreaderAuth(
 		userId: koreaderUser.userId,
 		syncEnabled: koreaderUser.syncEnabled ?? true
 	};
+}
+
+function sameKey(stored: string, given: string): boolean {
+	const a = Buffer.from(stored.toLowerCase(), 'utf8');
+	const b = Buffer.from(given.trim().toLowerCase(), 'utf8');
+	return a.length === b.length && timingSafeEqual(a, b);
+}
+
+// Wrong KOReader keys per address: 20 in 15 minutes, then 15 minutes refused. Successful syncs
+// (one per page turn on some devices) are never counted.
+const koreaderAuthLimiter = createRateLimiter({
+	windowMs: 15 * 60 * 1000,
+	maxRequests: 20,
+	blockDurationMs: 15 * 60 * 1000
+});
+
+export type KoreaderAuthResult =
+	| { ok: true; userId: number }
+	| { ok: false; status: 401 | 429; message: string; retryAfter?: number };
+
+/**
+ * The KOSync header sign-in (x-auth-user, x-auth-key) every KOReader endpoint uses: refuses
+ * while the address is over its limit of wrong keys, counts each wrong key, and refuses an
+ * account whose sync is turned off.
+ */
+export async function authenticateKoreader(request: Request): Promise<KoreaderAuthResult> {
+	const username = request.headers.get('x-auth-user');
+	const authKey = request.headers.get('x-auth-key');
+	if (!username || !authKey) {
+		return { ok: false, status: 401, message: 'Unauthorized' };
+	}
+
+	if (koreaderAuthLimiter.isBlocked(request, 'koreader')) {
+		return { ok: false, status: 429, message: 'Too many failed sign-ins. Try again later.', retryAfter: 15 * 60 };
+	}
+
+	const auth = await validateKoreaderAuth(username, authKey);
+	if (!auth) {
+		koreaderAuthLimiter.check(request, 'koreader');
+		console.warn('KOReader sign-in refused', { username, ip: getClientIP(request) });
+		return { ok: false, status: 401, message: 'Unauthorized' };
+	}
+	if (!auth.syncEnabled) {
+		return { ok: false, status: 401, message: 'Sync disabled' };
+	}
+	return { ok: true, userId: auth.userId };
+}
+
+/** The response KOReader expects for a refused sign-in */
+export function koreaderAuthFailure(failure: Extract<KoreaderAuthResult, { ok: false }>): Response {
+	const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+	if (failure.retryAfter) headers['Retry-After'] = String(failure.retryAfter);
+	return new Response(JSON.stringify({ message: failure.message }), { status: failure.status, headers });
 }
 
 /**
@@ -111,7 +161,6 @@ export async function upsertKoreaderUser(
 			.update(koreaderUsers)
 			.set({
 				username,
-				password,
 				passwordMd5,
 				updatedAt: now
 			})
@@ -123,7 +172,6 @@ export async function upsertKoreaderUser(
 		const result = await db.insert(koreaderUsers).values({
 			userId,
 			username,
-			password,
 			passwordMd5,
 			syncEnabled: true,
 			createdAt: now,

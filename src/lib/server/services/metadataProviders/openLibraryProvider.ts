@@ -19,6 +19,11 @@ import {
 
 const OPEN_LIBRARY_API = 'https://openlibrary.org';
 
+// Open Library keys look like /works/OL123W, /books/OL123M and /authors/OL123A. Anything else is
+// refused before it is glued to the host: "@other.host/x" would turn the URL into other.host.
+const WORK_OR_EDITION_KEY = /^\/(works|books)\/OL\d+[WM]$/;
+const AUTHOR_KEY = /^\/authors\/OL\d+A$/;
+
 // Open Library recommends identifying your app for 3x rate limit (3 req/sec vs 1 req/sec)
 const USER_AGENT = 'BookShelf/2.0 (https://github.com/iamernie/BookShelf)';
 
@@ -154,6 +159,7 @@ export class OpenLibraryProvider implements MetadataProviderInterface {
 
 	async fetchDetails(providerId: string): Promise<BookMetadataResult | null> {
 		// providerId is the Open Library key like "/works/OL123W"
+		if (!WORK_OR_EDITION_KEY.test(providerId)) return null;
 		const cacheKey = `ol:detail:${providerId}`;
 		const cached = cache.get(cacheKey);
 		if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
@@ -178,7 +184,7 @@ export class OpenLibraryProvider implements MetadataProviderInterface {
 				for (const authorRef of workData.authors.slice(0, 5)) {
 					try {
 						const authorKey = authorRef.author?.key || authorRef.key;
-						if (authorKey) {
+						if (typeof authorKey === 'string' && AUTHOR_KEY.test(authorKey)) {
 							const authorRes = await fetch(`${OPEN_LIBRARY_API}${authorKey}.json`, {
 								headers: {
 									'Accept': 'application/json',

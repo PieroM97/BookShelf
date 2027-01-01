@@ -144,7 +144,6 @@
 	let koreaderSettings = $state<{
 		configured: boolean;
 		username: string | null;
-		password: string | null;
 		syncEnabled: boolean;
 		progressEntries: number;
 		recentActivity: Array<{
@@ -160,7 +159,6 @@
 	} | null>(null);
 	let koreaderUsername = $state('');
 	let koreaderPassword = $state('');
-	let showKoreaderPassword = $state(false);
 	let linkingProgressId = $state<number | null>(null);
 	let showLinkModal = $state(false);
 	let linkSearchQuery = $state('');
@@ -201,9 +199,7 @@
 				if (koreaderSettings?.username) {
 					koreaderUsername = koreaderSettings.username;
 				}
-				if (koreaderSettings?.password) {
-					koreaderPassword = koreaderSettings.password;
-				}
+				koreaderPassword = '';
 			}
 		} catch {
 			// Failed to load
@@ -277,7 +273,7 @@
 			const res = await fetch('/api/koreader/settings', { method: 'DELETE' });
 
 			if (res.ok) {
-				koreaderSettings = { configured: false, username: null, password: null, syncEnabled: false, progressEntries: 0, recentActivity: [] };
+				koreaderSettings = { configured: false, username: null, syncEnabled: false, progressEntries: 0, recentActivity: [] };
 				koreaderUsername = '';
 				koreaderPassword = '';
 				toasts.success('KOReader credentials removed');
@@ -1274,28 +1270,10 @@
 						<div class="p-4 rounded-lg" style="background-color: var(--bg-tertiary);">
 							<div class="flex items-center justify-between mb-2">
 								<span class="text-sm font-medium" style="color: var(--text-secondary);">Password</span>
-								<div class="flex items-center gap-1">
-									<button
-										type="button"
-										class="p-1.5 rounded transition-colors hover:bg-black/10"
-										onclick={() => showKoreaderPassword = !showKoreaderPassword}
-										title={showKoreaderPassword ? 'Hide password' : 'Show password'}
-									>
-										<Eye class="w-4 h-4" style="color: var(--text-muted);" />
-									</button>
-									<button
-										type="button"
-										class="p-1.5 rounded transition-colors hover:bg-black/10"
-										onclick={() => copyToClipboard(koreaderSettings?.password || '', 'Password')}
-										title="Copy password"
-									>
-										<Copy class="w-4 h-4" style="color: var(--text-muted);" />
-									</button>
-								</div>
 							</div>
-							<code class="text-sm" style="color: var(--text-primary);">
-								{showKoreaderPassword ? koreaderSettings.password : '••••••••'}
-							</code>
+							<p class="text-sm" style="color: var(--text-muted);">
+								The one you chose. BookShelf doesn't keep a readable copy; to change it, use Edit Credentials.
+							</p>
 						</div>
 					</div>
 

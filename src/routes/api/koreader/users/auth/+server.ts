@@ -14,25 +14,11 @@
 
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { validateKoreaderAuth } from '#lib/server/services/koreaderService.ts';
+import { authenticateKoreader, koreaderAuthFailure } from '#lib/server/services/koreaderService.ts';
 
 export const GET: RequestHandler = async ({ request }) => {
-	const username = request.headers.get('x-auth-user');
-	const authKey = request.headers.get('x-auth-key');
+	const auth = await authenticateKoreader(request);
+	if (!auth.ok) return koreaderAuthFailure(auth);
 
-	if (!username || !authKey) {
-		return json({ message: 'Unauthorized' }, { status: 401 });
-	}
-
-	const auth = await validateKoreaderAuth(username, authKey);
-
-	if (!auth) {
-		return json({ message: 'Unauthorized' }, { status: 401 });
-	}
-
-	if (!auth.syncEnabled) {
-		return json({ message: 'Sync disabled' }, { status: 401 });
-	}
-
-	return json({ username });
+	return json({ username: request.headers.get('x-auth-user') });
 };

@@ -4,6 +4,7 @@ import { createPasswordResetToken } from '#lib/server/services/authService.ts';
 import { sendPasswordResetEmail, isEmailConfigured } from '#lib/server/services/emailService.ts';
 import { createLogger } from '#lib/server/services/loggerService.ts';
 import { passwordResetLimiter } from '#lib/server/middleware/rateLimiter.ts';
+import { publicOrigin } from '#lib/server/utils/originCheck.ts';
 
 const log = createLogger('forgot-password');
 
@@ -46,7 +47,7 @@ export const POST: RequestHandler = async ({ request, url }) => {
 
 		if (resetToken) {
 			// Build base URL for reset link
-			const baseUrl = `${url.protocol}//${url.host}`;
+			const baseUrl = publicOrigin(url);
 
 			// Send email
 			const emailSent = await sendPasswordResetEmail(email, resetToken, baseUrl);

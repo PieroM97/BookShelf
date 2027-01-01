@@ -19,6 +19,8 @@ build/
 #Claude
 .claude/
 CLAUDE.MD
+# Local assistant permissions (may hold test passwords): never committed
+settings.local.json
 # User content - covers, ebooks, and audiobooks
 static/covers/
 !static/covers/.gitkeep

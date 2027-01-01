@@ -3,7 +3,7 @@ import { redirect, error, json } from '@sveltejs/kit';
 import { dev } from '$app/env';
 import { getSession } from '#lib/server/services/authService.ts';
 import { authenticateOpds } from '#lib/server/services/opdsAuthService.ts';
-import { validateToken as validateApiToken } from '#lib/server/services/apiTokenService.ts';
+import { authenticateApiToken, tokenAllowsMethod } from '#lib/server/services/apiTokenService.ts';
 import { createLogger, logRequest, logError } from '#lib/server/services/loggerService.ts';
 import { checkSetupNeeded } from '#lib/server/services/setupService.ts';
 import { migrationStatus } from '#lib/server/db/index.ts';
@@ -13,6 +13,7 @@ import { startEnrichmentScheduler } from '#lib/server/services/enrichmentService
 import { bypassNeedsRepair } from '#lib/server/services/localLoginService.ts';
 import { logSecretBoxStatusAtBoot } from '#lib/server/services/absConnectionService.ts';
 import { isCrossSiteRequest, trustedOriginsFromEnv } from '#lib/server/utils/originCheck.ts';
+import { rememberClientAddress, resolveClientAddress } from '#lib/server/middleware/rateLimiter.ts';
 
 const log = createLogger('hooks');
 
@@ -57,8 +58,16 @@ const securityHeaders: Record<string, string> = {
 	'X-Frame-Options': 'SAMEORIGIN',
 	'X-Content-Type-Options': 'nosniff',
 	'Referrer-Policy': 'strict-origin-when-cross-origin',
-	'Permissions-Policy': 'camera=(), microphone=(), geolocation=()'
+	'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+	// Defence in depth: no plugins, no <base> to redirect relative URLs, no inline on*="" handlers
+	// (Svelte never writes them, so only injected markup, such as an EPUB's, would), and framing
+	// only by BookShelf itself. Scripts and styles are not restricted further: the theme script in
+	// app.html, inline styles and the reader libraries would need nonces or hashes first.
+	'Content-Security-Policy': "base-uri 'self'; object-src 'none'; script-src-attr 'none'; frame-ancestors 'self'"
 };
+
+// Widget embeds are framed by other sites and their cover fallback uses onerror
+const WIDGET_CSP = "base-uri 'self'; object-src 'none'";
 
 // Add HSTS only in production (requires HTTPS)
 if (!dev) {
@@ -128,6 +137,13 @@ async function handleOPDSAuth(event: Parameters<Handle>[0]['event']): Promise<bo
 }
 
 export const handle: Handle = async ({ event, resolve }) => {
+	// Who connected, for rate limits and logs (see resolveClientAddress)
+	try {
+		rememberClientAddress(event.request, resolveClientAddress(event.getClientAddress(), event.request.headers));
+	} catch {
+		// No client address (prerendering): limits fall back to a shared "unknown"
+	}
+
 	// Check if database migration is in progress
 	const isUpgradePath = event.url.pathname.startsWith('/upgrade') ||
 		event.url.pathname.startsWith('/api/system/migration-status');
@@ -227,9 +243,12 @@ export const handle: Handle = async ({ event, resolve }) => {
 		const authHeader = event.request.headers.get('Authorization');
 		if (authHeader?.startsWith('Bearer ')) {
 			const token = authHeader.slice(7);
-			const user = await validateApiToken(token);
-			if (user) {
-				event.locals.user = user;
+			const auth = await authenticateApiToken(token);
+			if (auth) {
+				if (!tokenAllowsMethod(auth.permissions, event.request.method)) {
+					return json({ message: 'This API token is read-only' }, { status: 403 });
+				}
+				event.locals.user = auth.user;
 			}
 		}
 	}
@@ -281,6 +300,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const responseWithHeaders = new Response(response.body, response);
 	for (const [header, value] of Object.entries(securityHeaders)) {
 		if (isWidgetEmbed && (header === 'X-Frame-Options' || header === 'Referrer-Policy')) continue;
+		// Widgets are framed by other sites and their cover fallback uses onerror
+		if (isWidgetEmbed && header === 'Content-Security-Policy') {
+			responseWithHeaders.headers.set(header, WIDGET_CSP);
+			continue;
+		}
 		responseWithHeaders.headers.set(header, value);
 	}
 

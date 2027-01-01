@@ -3,9 +3,9 @@
  * CRUD operations for user management (admin functions)
  */
 
-import { db, users, userPreferences, sessions, widgetInstances } from '#lib/server/db/index.ts';
-import { eq, desc, asc, like, or, sql, count } from 'drizzle-orm';
-import { hashPassword } from './authService';
+import { db, users, userPreferences, widgetInstances } from '#lib/server/db/index.ts';
+import { eq, desc, asc, like, or, count } from 'drizzle-orm';
+import { hashPassword, deleteUserSessions } from './authService';
 import { getSetting, setSetting } from './settingsService';
 import { deleteAvatarFile } from './avatarService';
 import type { UserRole } from '#lib/server/db/schema.ts';
@@ -315,10 +315,8 @@ export async function deleteUser(id: number): Promise<{ success: boolean; error?
 		return { success: false, error: 'User not found' };
 	}
 
-	// Delete user's sessions first
-	await db.delete(sessions).where(
-		sql`data LIKE ${'%"userId":' + id + '%'}`
-	);
+	// Delete user's sessions first (only theirs: a LIKE on "userId":1 also matched users 10, 11, 100...)
+	await deleteUserSessions(id);
 
 	// Delete user preferences
 	await db.delete(userPreferences).where(eq(userPreferences.userId, id));
@@ -367,8 +365,9 @@ export async function unlockUser(id: number): Promise<{ success: boolean; error?
 export async function changePassword(
 	userId: number,
 	currentPassword: string,
-	newPassword: string
-): Promise<{ success: boolean; error?: string }> {
+	newPassword: string,
+	keepSessionId?: string
+): Promise<{ success: boolean; error?: string; signedOut?: number }> {
 	const result = await db
 		.select({ password: users.password })
 		.from(users)
@@ -397,7 +396,10 @@ export async function changePassword(
 		updatedAt: new Date().toISOString()
 	}).where(eq(users.id, userId));
 
-	return { success: true };
+	// Every other browser signed in with the old password is signed out; this one stays
+	const signedOut = await deleteUserSessions(userId, keepSessionId);
+
+	return { success: true, signedOut };
 }
 
 /**

@@ -7,6 +7,7 @@ import { createToken } from '#lib/server/services/apiTokenService.ts';
 import { setSetting } from '#lib/server/services/settingsService.ts';
 import { LOCAL_LOGIN_DISABLED_KEY } from '#lib/server/services/localLoginService.ts';
 import { authenticateOpds } from '#lib/server/services/opdsAuthService.ts';
+import { rememberClientAddress } from '#lib/server/middleware/rateLimiter.ts';
 
 const PASSWORD = 'correct horse: battery staple';
 
@@ -20,9 +21,11 @@ async function createReader(name: string, extra: Partial<typeof users.$inferInse
 }
 
 /** Each test comes from its own address, so the per-IP limit of one test never blocks another */
-function opdsRequest(email: string, password: string, ip = `203.0.113.${Math.floor(Math.random() * 250) + 1}-${randomBytes(3).toString('hex')}`): Request {
+function opdsRequest(email: string, password: string, ip = `client-${randomBytes(4).toString('hex')}`): Request {
 	const basic = Buffer.from(`${email}:${password}`, 'utf8').toString('base64');
-	return new Request('http://x/opds', { headers: { Authorization: `Basic ${basic}`, 'X-Forwarded-For': ip } });
+	const request = new Request('http://x/opds', { headers: { Authorization: `Basic ${basic}` } });
+	rememberClientAddress(request, ip); // what the hook does for every request
+	return request;
 }
 
 afterEach(async () => {
@@ -48,7 +51,7 @@ describe('OPDS Basic Auth', () => {
 
 	it('blocks an address after too many failures, before any password check', async () => {
 		const reader = await createReader('opds-limit');
-		const ip = `198.51.100.${randomBytes(2).toString('hex')}`;
+		const ip = `client-${randomBytes(4).toString('hex')}`;
 		// Spread over made-up accounts so no account lockout is involved
 		for (let i = 0; i < 11; i++) {
 			await authenticateOpds(opdsRequest(`nobody-${i}@test.local`, 'wrong', ip));

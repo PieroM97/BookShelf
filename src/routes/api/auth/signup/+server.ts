@@ -6,6 +6,7 @@ import { sendVerificationEmail, isEmailConfigured } from '#lib/server/services/e
 import { validateInviteCode, useInviteCode } from '#lib/server/services/inviteCodeService.ts';
 import { createLogger } from '#lib/server/services/loggerService.ts';
 import { signupLimiter } from '#lib/server/middleware/rateLimiter.ts';
+import { publicOrigin } from '#lib/server/utils/originCheck.ts';
 
 const log = createLogger('signup');
 
@@ -113,7 +114,7 @@ export const POST: RequestHandler = async ({ request, url }) => {
 
 			// Send verification email
 			if (result.verificationToken) {
-				const baseUrl = `${url.protocol}//${url.host}`;
+				const baseUrl = publicOrigin(url);
 
 				if (await isEmailConfigured()) {
 					const emailSent = await sendVerificationEmail(email, result.verificationToken, baseUrl);

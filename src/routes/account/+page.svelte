@@ -141,7 +141,8 @@
 			});
 
 			if (res.ok) {
-				toasts.success('Password changed successfully');
+				const result = await res.json();
+				toasts.success(result.message || 'Password changed successfully');
 				passwordData = { currentPassword: '', newPassword: '', confirmPassword: '' };
 			} else {
 				const result = await res.json();

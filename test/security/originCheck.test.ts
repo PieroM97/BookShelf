@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isCrossSiteRequest, trustedOriginsFromEnv } from '#lib/server/utils/originCheck.ts';
+import { isCrossSiteRequest, publicOrigin, trustedOriginsFromEnv } from '#lib/server/utils/originCheck.ts';
 
 function request(method: string, headers: Record<string, string>): Request {
 	return new Request('http://internal:3000/api/books', { method, headers });
@@ -44,5 +44,16 @@ describe('trustedOriginsFromEnv', () => {
 
 	it('is empty when neither is set', () => {
 		expect(trustedOriginsFromEnv({})).toEqual([]);
+	});
+});
+
+describe('publicOrigin', () => {
+	it('uses ORIGIN for links in emails, whatever Host the request named', () => {
+		const forged = new URL('http://attacker.example/api/auth/forgot-password');
+		expect(publicOrigin(forged, { ORIGIN: 'https://books.example.com/' })).toBe('https://books.example.com');
+	});
+
+	it('falls back to the request address without ORIGIN', () => {
+		expect(publicOrigin(new URL('http://192.168.1.5:3000/x'), {})).toBe('http://192.168.1.5:3000');
 	});
 });

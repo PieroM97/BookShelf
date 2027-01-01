@@ -4,6 +4,7 @@ import { resendVerificationEmail } from '#lib/server/services/authService.ts';
 import { sendVerificationEmail, isEmailConfigured } from '#lib/server/services/emailService.ts';
 import { getSetting } from '#lib/server/services/settingsService.ts';
 import { createLogger } from '#lib/server/services/loggerService.ts';
+import { publicOrigin } from '#lib/server/utils/originCheck.ts';
 
 const log = createLogger('resend-verification');
 
@@ -38,7 +39,7 @@ export const POST: RequestHandler = async ({ request, url }) => {
 
 		// Send the verification email
 		if (result.token && (await isEmailConfigured())) {
-			const baseUrl = `${url.protocol}//${url.host}`;
+			const baseUrl = publicOrigin(url);
 			const emailSent = await sendVerificationEmail(email, result.token, baseUrl);
 			if (!emailSent) {
 				log.warn('Failed to send verification email', { email });

@@ -3,7 +3,8 @@ import type { RequestHandler } from './$types';
 import {
 	createToken,
 	listTokens,
-	revokeAllTokens
+	revokeAllTokens,
+	TOKEN_PERMISSIONS
 } from '#lib/server/services/apiTokenService.ts';
 
 export const GET: RequestHandler = async ({ locals }) => {
@@ -43,9 +44,14 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		parsedExpiresAt = date.toISOString();
 	}
 
+	// null = full access; otherwise a list of known permissions (["read"] = read-only)
 	let parsedPermissions: string[] | null = null;
-	if (permissions && Array.isArray(permissions)) {
-		parsedPermissions = permissions.filter((p) => typeof p === 'string');
+	if (permissions !== undefined && permissions !== null) {
+		const known: readonly string[] = TOKEN_PERMISSIONS;
+		if (!Array.isArray(permissions) || permissions.length === 0 || !permissions.every((p) => typeof p === 'string' && known.includes(p))) {
+			throw error(400, `permissions must be null or a list of: ${TOKEN_PERMISSIONS.join(', ')}`);
+		}
+		parsedPermissions = [...new Set(permissions as string[])];
 	}
 
 	const result = await createToken(

@@ -1,5 +1,5 @@
 import { db, users, sessions } from '#lib/server/db/index.ts';
-import { eq, and, gt, lt } from 'drizzle-orm';
+import { eq, and, gt, lt, ne, sql } from 'drizzle-orm';
 import bcrypt from 'bcrypt';
 import crypto from 'crypto';
 
@@ -141,6 +141,17 @@ export async function login(
 
 export async function logout(sessionId: string): Promise<void> {
 	await db.delete(sessions).where(eq(sessions.sid, sessionId));
+}
+
+/**
+ * Signs a user out of every browser, except keepSessionId (the one that asked) when given: after
+ * a password change, reset or removal. Matches the userId stored in the session data exactly, so
+ * user 1 never takes user 10's sessions with it; a session row with unreadable data is skipped.
+ */
+export async function deleteUserSessions(userId: number, keepSessionId?: string): Promise<number> {
+	const owned = sql`(CASE WHEN json_valid(${sessions.data}) THEN json_extract(${sessions.data}, '$.userId') END) = ${userId}`;
+	const result = await db.delete(sessions).where(keepSessionId ? and(owned, ne(sessions.sid, keepSessionId)) : owned);
+	return result.changes;
 }
 
 export async function getSession(
@@ -319,6 +330,9 @@ export async function resetPassword(
 			updatedAt: new Date().toISOString()
 		})
 		.where(eq(users.id, validation.userId));
+
+	// Whoever knew the old password is signed out
+	await deleteUserSessions(validation.userId);
 
 	return { success: true };
 }

@@ -1,13 +1,15 @@
 /**
  * API: /api/books/duplicates
- * Find potential duplicate books based on title and author
+ * Find potential duplicate books based on title and author, among the books the caller can see
+ * (a member never learns the titles in someone else's private library)
  */
 
 import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { db } from '#lib/server/db/index.ts';
 import { books, bookAuthors, authors } from '#lib/server/db/schema.ts';
-import { eq, sql, or, like } from 'drizzle-orm';
+import { eq, or, and, like } from 'drizzle-orm';
+import { reachableBookCond } from '#lib/server/services/libraryShareService.ts';
 import { calculateSimilarity, normalizeString, normalizeAuthorName } from '#lib/server/services/importService.ts';
 
 interface DuplicateMatch {
@@ -40,7 +42,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 		// First check for exact ISBN match
 		if (isbn13) {
 			const isbnMatch = await db.query.books.findFirst({
-				where: eq(books.isbn13, isbn13),
+				where: and(eq(books.isbn13, isbn13), reachableBookCond(locals.user)),
 				with: {
 					bookAuthors: {
 						with: {
@@ -84,8 +86,9 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 			if (searchTerms.length > 0) {
 				// Search for books containing any of the significant words
 				candidateBooks = await db.query.books.findMany({
-					where: or(
-						...searchTerms.map(term => like(books.title, `%${term}%`))
+					where: and(
+						or(...searchTerms.map(term => like(books.title, `%${term}%`))),
+						reachableBookCond(locals.user)
 					),
 					with: {
 						bookAuthors: {
@@ -99,7 +102,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 			} else {
 				// Fallback: search by exact title start
 				candidateBooks = await db.query.books.findMany({
-					where: like(books.title, `${title.substring(0, 10)}%`),
+					where: and(like(books.title, `${title.substring(0, 10)}%`), reachableBookCond(locals.user)),
 					with: {
 						bookAuthors: {
 							with: {

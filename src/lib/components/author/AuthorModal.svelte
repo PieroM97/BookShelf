@@ -23,6 +23,7 @@
 	import type { Author } from '#lib/server/db/schema.ts';
 	import { toasts } from '#lib/stores/toast.ts';
 	import { formatDate, toInputDate } from '#lib/utils/date.ts';
+	import { externalLink } from '#lib/utils/externalLink.ts';
 
 	interface WikiSearchResult {
 		title: string;
@@ -304,14 +305,14 @@
 				{#if author.website || author.wikipediaUrl}
 					<div class="detail-section links">
 						{#if author.website}
-							<a href={author.website} target="_blank" rel="noopener" class="link-item">
+							<a href={externalLink(author.website)} target="_blank" rel="noopener" class="link-item">
 								<Globe class="w-4 h-4" />
 								<span>Website</span>
 								<ExternalLink class="w-3 h-3" />
 							</a>
 						{/if}
 						{#if author.wikipediaUrl}
-							<a href={author.wikipediaUrl} target="_blank" rel="noopener" class="link-item">
+							<a href={externalLink(author.wikipediaUrl)} target="_blank" rel="noopener" class="link-item">
 								<Globe class="w-4 h-4" />
 								<span>Wikipedia</span>
 								<ExternalLink class="w-3 h-3" />

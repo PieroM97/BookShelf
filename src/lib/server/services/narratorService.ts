@@ -5,6 +5,7 @@ import { reachableBookCond, reachableEntityCond, canReachEntity, type Viewer } f
 import { repointAndConcatEntityNotes } from './entityNotesService';
 import { stripHtmlTags } from './metadataProviders/types';
 import { duplicateNameKey } from '#lib/server/utils/nameNormalization.ts';
+import { externalLink } from '#lib/utils/externalLink.ts';
 
 // A narrator as served: the shared comments column is deprecated (2.31.0) and never read or written
 type NarratorType = Omit<typeof narrators.$inferSelect, 'comments'>;
@@ -289,8 +290,8 @@ export async function createNarrator(data: CreateNarratorData): Promise<Narrator
 			deathDate: data.deathDate || null,
 			birthPlace: data.birthPlace || null,
 			photoUrl: data.photoUrl || null,
-			website: data.website || null,
-			wikipediaUrl: data.wikipediaUrl || null,
+			website: externalLink(data.website),
+			wikipediaUrl: externalLink(data.wikipediaUrl),
 			createdAt: now,
 			updatedAt: now
 		})
@@ -321,8 +322,8 @@ export async function updateNarrator(id: number, data: Partial<CreateNarratorDat
 	if (data.deathDate !== undefined) updateData.deathDate = data.deathDate;
 	if (data.birthPlace !== undefined) updateData.birthPlace = data.birthPlace;
 	if (data.photoUrl !== undefined) updateData.photoUrl = data.photoUrl;
-	if (data.website !== undefined) updateData.website = data.website;
-	if (data.wikipediaUrl !== undefined) updateData.wikipediaUrl = data.wikipediaUrl;
+	if (data.website !== undefined) updateData.website = externalLink(data.website);
+	if (data.wikipediaUrl !== undefined) updateData.wikipediaUrl = externalLink(data.wikipediaUrl);
 
 	const [updated] = await db
 		.update(narrators)

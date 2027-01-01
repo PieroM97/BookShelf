@@ -20,6 +20,7 @@
 	import DynamicIcon from '#lib/components/ui/DynamicIcon.svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import { formatDate } from '#lib/utils/date.ts';
+	import { externalLink } from '#lib/utils/externalLink.ts';
 
 	let { data } = $props();
 
@@ -195,14 +196,14 @@
 				</div>
 				<div class="narrator-links">
 					{#if data.narrator.website}
-						<a href={data.narrator.website} target="_blank" rel="noopener noreferrer" class="narrator-link">
+						<a href={externalLink(data.narrator.website)} target="_blank" rel="noopener noreferrer" class="narrator-link">
 							<Globe class="w-3.5 h-3.5" />
 							Website
 							<ExternalLink class="w-3 h-3" />
 						</a>
 					{/if}
 					{#if data.narrator.wikipediaUrl}
-						<a href={data.narrator.wikipediaUrl} target="_blank" rel="noopener noreferrer" class="narrator-link">
+						<a href={externalLink(data.narrator.wikipediaUrl)} target="_blank" rel="noopener noreferrer" class="narrator-link">
 							<DynamicIcon icon="fab fa-wikipedia-w" size={12} />
 							Wikipedia
 							<ExternalLink class="w-3 h-3" />

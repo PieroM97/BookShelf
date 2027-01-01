@@ -2,6 +2,8 @@
  * Simple in-memory rate limiter for auth endpoints
  * Tracks requests by IP address and applies limits per endpoint
  */
+import { isIP } from 'node:net';
+import { isPublicAddress } from '#lib/server/utils/safeFetch.ts';
 
 interface RateLimitEntry {
 	count: number;
@@ -44,24 +46,42 @@ export interface RateLimitResult {
 	retryAfter?: number; // Seconds until retry allowed
 }
 
+// The client address of each request, recorded by the hook (rememberClientAddress): request
+// headers alone cannot say who connected, and anyone can send X-Forwarded-For
+const clientAddresses = new WeakMap<Request, string>();
+
+export function rememberClientAddress(request: Request, address: string): void {
+	clientAddresses.set(request, address);
+}
+
 /**
- * Get client IP from request
+ * Who sent a request, from the connection SvelteKit reports (peer) and the headers:
+ * - ADDRESS_HEADER set: the operator told the adapter which proxy header to read, and peer
+ *   already is that address;
+ * - peer on a private or loopback address (a reverse proxy in front of BookShelf): the last
+ *   X-Forwarded-For entry, the one the nearest proxy added (earlier entries are the client's own
+ *   claims);
+ * - otherwise peer itself: a client connecting straight from the internet cannot pick its address.
+ */
+export function resolveClientAddress(
+	peer: string,
+	headers: Headers,
+	env: Record<string, string | undefined> = process.env
+): string {
+	if (env.ADDRESS_HEADER) return peer;
+	const forwardedFor = headers.get('x-forwarded-for');
+	if (forwardedFor && !isPublicAddress(peer)) {
+		const nearest = forwardedFor.split(',').map((entry) => entry.trim()).filter(Boolean).pop();
+		if (nearest && isIP(nearest)) return nearest;
+	}
+	return peer;
+}
+
+/**
+ * Get client IP from request (as recorded by the hook; "unknown" outside a request)
  */
 export function getClientIP(request: Request): string {
-	// Check common proxy headers
-	const forwardedFor = request.headers.get('x-forwarded-for');
-	if (forwardedFor) {
-		// Take the first IP in the chain (original client)
-		return forwardedFor.split(',')[0].trim();
-	}
-
-	const realIP = request.headers.get('x-real-ip');
-	if (realIP) {
-		return realIP;
-	}
-
-	// Fallback - in production behind a proxy this shouldn't happen
-	return 'unknown';
+	return clientAddresses.get(request) ?? 'unknown';
 }
 
 /**

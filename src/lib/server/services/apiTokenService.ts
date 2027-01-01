@@ -89,7 +89,40 @@ export async function createToken(
 	}
 }
 
+/** The permissions a token can carry: null (the default) is full access, ["read"] read-only */
+export const TOKEN_PERMISSIONS = ['read', 'write'] as const;
+
+const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+/** The stored JSON list, or null for full access. Unreadable data gives [] (nothing allowed), never full access. */
+function parsePermissions(raw: string | null): string[] | null {
+	if (raw === null) return null;
+	try {
+		const value: unknown = JSON.parse(raw);
+		if (value === null) return null;
+		return Array.isArray(value) ? value.filter((p): p is string => typeof p === 'string') : [];
+	} catch {
+		return [];
+	}
+}
+
+/**
+ * Whether a token with these permissions may make a request with this method: null allows
+ * everything, "write" allows everything, "read" alone only reading (GET, HEAD, OPTIONS).
+ */
+export function tokenAllowsMethod(permissions: string[] | null, method: string): boolean {
+	if (permissions === null || permissions.includes('write')) return true;
+	return permissions.includes('read') && READ_METHODS.has(method.toUpperCase());
+}
+
 export async function validateToken(token: string): Promise<AuthUser | null> {
+	return (await authenticateApiToken(token))?.user ?? null;
+}
+
+/** The token's user and what the token may do, or null when it is unknown, revoked or expired */
+export async function authenticateApiToken(
+	token: string
+): Promise<{ user: AuthUser; permissions: string[] | null } | null> {
 	if (!token.startsWith(TOKEN_PREFIX)) {
 		return null;
 	}
@@ -137,14 +170,17 @@ export async function validateToken(token: string): Promise<AuthUser | null> {
 	const role = tokenRecord.role || 'member';
 
 	return {
-		id: tokenRecord.userId,
-		username: tokenRecord.username,
-		email: tokenRecord.email,
-		role,
-		firstName: tokenRecord.firstName,
-		lastName: tokenRecord.lastName,
-		avatarPath: tokenRecord.avatarPath,
-		isAdmin: role === 'admin'
+		user: {
+			id: tokenRecord.userId,
+			username: tokenRecord.username,
+			email: tokenRecord.email,
+			role,
+			firstName: tokenRecord.firstName,
+			lastName: tokenRecord.lastName,
+			avatarPath: tokenRecord.avatarPath,
+			isAdmin: role === 'admin'
+		},
+		permissions: parsePermissions(tokenRecord.permissions)
 	};
 }
 
@@ -164,7 +200,7 @@ export async function listTokens(userId: number): Promise<ApiTokenInfo[]> {
 
 	return result.map((row) => ({
 		...row,
-		permissions: row.permissions ? JSON.parse(row.permissions) : null
+		permissions: parsePermissions(row.permissions)
 	}));
 }
 
@@ -194,7 +230,7 @@ export async function getToken(tokenId: number, userId: number): Promise<ApiToke
 		id: token.id,
 		name: token.name,
 		tokenPrefix: token.tokenPrefix,
-		permissions: token.permissions ? JSON.parse(token.permissions) : null,
+		permissions: parsePermissions(token.permissions),
 		lastUsedAt: token.lastUsedAt,
 		expiresAt: token.expiresAt,
 		createdAt: token.createdAt

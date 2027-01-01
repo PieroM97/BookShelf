@@ -21,6 +21,7 @@
 	let showCreateModal = $state(false);
 	let newTokenName = $state('');
 	let newTokenExpiry = $state<string>('');
+	let newTokenReadOnly = $state(false);
 	let creating = $state(false);
 	let createdToken = $state<string | null>(null);
 	let showCreatedToken = $state(true);
@@ -68,9 +69,10 @@
 
 		creating = true;
 		try {
-			const body: { name: string; expiresAt?: string } = {
+			const body: { name: string; expiresAt?: string; permissions?: string[] } = {
 				name: newTokenName.trim()
 			};
+			if (newTokenReadOnly) body.permissions = ['read'];
 
 			if (newTokenExpiry) {
 				body.expiresAt = new Date(newTokenExpiry).toISOString();
@@ -87,6 +89,7 @@
 				createdToken = result.token;
 				newTokenName = '';
 				newTokenExpiry = '';
+				newTokenReadOnly = false;
 				invalidateAll();
 			} else {
 				const result = await res.json();
@@ -139,6 +142,7 @@
 		createdToken = null;
 		newTokenName = '';
 		newTokenExpiry = '';
+		newTokenReadOnly = false;
 	}
 </script>
 
@@ -250,6 +254,14 @@
 								<p class="font-medium truncate" style="color: var(--text-primary);">
 									{token.name}
 								</p>
+								{#if token.permissions && !token.permissions.includes('write')}
+									<span
+										class="text-xs px-2 py-0.5 rounded-full"
+										style="background-color: var(--bg-tertiary); color: var(--text-secondary);"
+									>
+										Read-only
+									</span>
+								{/if}
 								{#if expired}
 									<span
 										class="text-xs px-2 py-0.5 rounded-full"
@@ -414,6 +426,16 @@
 							Leave empty for a token that never expires
 						</p>
 					</div>
+
+					<label class="flex items-start gap-2 text-sm cursor-pointer" style="color: var(--text-secondary);">
+						<input type="checkbox" class="mt-0.5" bind:checked={newTokenReadOnly} />
+						<span>
+							Read-only
+							<span class="block text-xs" style="color: var(--text-muted);">
+								Can browse and download, but can't change anything. Enough for OPDS readers and dashboards.
+							</span>
+						</span>
+					</label>
 				{/if}
 			</div>
 

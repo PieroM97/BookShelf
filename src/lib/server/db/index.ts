@@ -1949,7 +1949,6 @@ function runMigrations() {
 			id INTEGER PRIMARY KEY AUTOINCREMENT,
 			userId INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
 			username TEXT NOT NULL UNIQUE,
-			password TEXT NOT NULL,
 			passwordMd5 TEXT NOT NULL,
 			syncEnabled INTEGER DEFAULT 1,
 			createdAt TEXT DEFAULT CURRENT_TIMESTAMP,
@@ -2574,6 +2573,19 @@ function runMigrations() {
 	if (tableExists('books')) {
 		safeAddColumn('books', 'firstPublishedStatus', 'TEXT');
 		safeAddColumn('books', 'firstPublishedAt', 'TEXT');
+	}
+
+	// ========== KOReader passwords are no longer kept readable (2.46.5) ==========
+	// Same change as drizzle/0014_koreader_forget_plaintext_password.sql: sign-in only needs passwordMd5
+	if (columnExists('koreader_users', 'password')) {
+		ensureBackup();
+		try {
+			sqlite.exec('ALTER TABLE koreader_users DROP COLUMN password');
+			console.log('[db] Dropped the readable KOReader password column');
+			migrationsMade = true;
+		} catch (e) {
+			console.error('[db] Failed to drop koreader_users.password:', e);
+		}
 	}
 
 	// ========== Owned books are in their owner's library ==========

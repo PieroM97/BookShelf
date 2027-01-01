@@ -59,9 +59,12 @@ Content-Type: application/json
 
 {
   "name": "My New Token",
-  "expiresAt": "2027-01-01T00:00:00.000Z"  // optional
+  "expiresAt": "2027-01-01T00:00:00.000Z",  // optional
+  "permissions": ["read"]                    // optional
 }
 ```
+
+`permissions` is `null` (the default, full access) or a list of `read` and `write`. A `["read"]` token is read-only: it can make `GET`, `HEAD` and `OPTIONS` requests, and anything else gets `403 This API token is read-only`.
 
 **Response (201 Created):**
 ```json
