@@ -139,6 +139,39 @@ function generateFilename(bookId: number | undefined, extension: string): string
 	return `cover_${timestamp}_${random}.${extension}`;
 }
 
+export type CoverImageType = 'jpg' | 'png' | 'gif' | 'webp';
+
+export const MAX_COVER_BYTES = 10 * 1024 * 1024;
+
+/**
+ * Recognise a cover image from its first bytes, whatever its name or stated type says
+ */
+export function detectCoverImageType(buffer: Buffer): CoverImageType | null {
+	if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return 'jpg';
+	if (buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'png';
+	if (buffer.length >= 6 && ['GIF87a', 'GIF89a'].includes(buffer.subarray(0, 6).toString('ascii'))) return 'gif';
+	if (buffer.length >= 12 && buffer.subarray(0, 4).toString('ascii') === 'RIFF' && buffer.subarray(8, 12).toString('ascii') === 'WEBP') return 'webp';
+	return null;
+}
+
+export class CoverImageError extends Error {}
+
+/**
+ * Save image bytes the user supplied (pasted or picked) as a cover
+ * @returns The public path of the saved cover
+ */
+export async function saveCoverImage(buffer: Buffer, bookId?: number): Promise<string> {
+	if (buffer.length === 0) throw new CoverImageError('The image is empty');
+	if (buffer.length > MAX_COVER_BYTES) throw new CoverImageError('Image file too large (max 10MB)');
+	const extension = detectCoverImageType(buffer);
+	if (!extension) throw new CoverImageError('Only JPG, PNG, GIF and WebP images can be used as a cover');
+
+	await ensureCoversDir();
+	const filename = generateFilename(bookId, extension);
+	await writeFile(join(COVERS_DIR, filename), buffer);
+	return `/covers/${filename}`;
+}
+
 /**
  * Download a cover image from a URL and save it locally
  * @param url The URL of the cover image

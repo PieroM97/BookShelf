@@ -3,11 +3,17 @@ import { browser } from '$app/env';
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info';
 
+export interface ToastAction {
+	label: string;
+	run: () => void;
+}
+
 export interface Toast {
 	id: string;
 	type: ToastType;
 	message: string;
 	duration?: number;
+	action?: ToastAction;
 }
 
 // Generate a unique ID (fallback for when crypto.randomUUID is not available)
@@ -22,12 +28,12 @@ function generateId(): string {
 function createToastStore() {
 	const { subscribe, update } = writable<Toast[]>([]);
 
-	function add(type: ToastType, message: string, duration = 5000) {
+	function add(type: ToastType, message: string, duration = 5000, action?: ToastAction) {
 		// Only add toasts in the browser
 		if (!browser) return '';
 
 		const id = generateId();
-		const toast: Toast = { id, type, message, duration };
+		const toast: Toast = { id, type, message, duration, action };
 
 		update((currentToasts) => [...currentToasts, toast]);
 
@@ -44,7 +50,7 @@ function createToastStore() {
 
 	return {
 		subscribe,
-		success: (message: string, duration?: number) => add('success', message, duration),
+		success: (message: string, duration?: number, action?: ToastAction) => add('success', message, duration, action),
 		error: (message: string, duration?: number) => add('error', message, duration),
 		warning: (message: string, duration?: number) => add('warning', message, duration),
 		info: (message: string, duration?: number) => add('info', message, duration),

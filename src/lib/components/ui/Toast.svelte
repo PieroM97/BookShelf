@@ -30,6 +30,17 @@
 >
 	<Icon class="w-5 h-5 flex-shrink-0" style="color: {bgColors[toast.type]};" />
 	<p class="flex-1 text-sm font-medium" style="color: var(--text-primary);">{toast.message}</p>
+	{#if toast.action}
+		{@const action = toast.action}
+		<button
+			type="button"
+			class="flex-shrink-0 px-2 py-1 rounded text-sm font-semibold transition-colors hover:opacity-80"
+			style="color: {bgColors[toast.type]};"
+			onclick={() => { toasts.remove(toast.id); action.run(); }}
+		>
+			{action.label}
+		</button>
+	{/if}
 	<button
 		type="button"
 		class="flex-shrink-0 p-1 rounded transition-colors"

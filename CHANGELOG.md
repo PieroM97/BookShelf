@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.41.0] - 2027-01-01
+
+### Added
+- Replace a book's cover by pasting: copy an image (or a link to one) and press Ctrl+V (⌘V on Mac) on the book's page, outside a text field. The new cover is saved at once, and the "Cover updated" notice has an Undo button that puts the previous cover back.
+- The same paste works on the book's edit page: the preview changes right away and the cover is kept when the book is saved.
+- Pasted images are checked on the server: only real JPG, PNG, GIF and WebP files up to 10 MB are accepted, and only from users who can edit the book.
+
 ## [2.40.0] - 2027-01-01
 
 ### Changed

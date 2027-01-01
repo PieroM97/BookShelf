@@ -36,6 +36,7 @@
 	import { formatDate } from '#lib/utils/date.ts';
 	import { applyMetadataResult, metadataApplyToast, parseSeriesNumber, type MetadataResult } from '#lib/utils/bookMetadataApply.ts';
 	import { confirmDiscard, guardNavigation } from '#lib/utils/unsavedChanges.ts';
+	import { readPastedCover, storePastedCover, isTextEntryTarget, pasteShortcut } from '#lib/utils/coverPaste.ts';
 	import DynamicIcon from '#lib/components/ui/DynamicIcon.svelte';
 	import LucideIcon from '#lib/components/ui/LucideIcon.svelte';
 	import InlineTagEditor from '#lib/components/tag/InlineTagEditor.svelte';
@@ -561,7 +562,66 @@
 			updatingMetadata = false;
 		}
 	}
+
+	// Paste-to-replace cover: an image or an image link pasted anywhere on the page but a text field
+	let replacingCover = $state(false);
+	// Set after hydration: the server can't tell a Mac keyboard
+	let coverPasteShortcut = $state('Ctrl+V');
+	$effect(() => { coverPasteShortcut = pasteShortcut(); });
+
+	type CoverFields = { coverImageUrl: string | null; originalCoverUrl: string | null };
+
+	async function putCover(fields: CoverFields) {
+		const res = await fetch(`/api/books/${data.book.id}`, {
+			method: 'PUT',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify(fields)
+		});
+		if (!res.ok) {
+			const err = await res.json().catch(() => null) as { message?: string } | null;
+			throw new Error(err?.message || 'Failed to update the cover');
+		}
+	}
+
+	async function restoreCover(previous: CoverFields) {
+		replacingCover = true;
+		try {
+			await putCover(previous);
+			await invalidateAll();
+			toasts.info('Previous cover restored');
+		} catch (err) {
+			toasts.error(err instanceof Error ? err.message : 'Failed to restore the cover');
+		} finally {
+			replacingCover = false;
+		}
+	}
+
+	async function handleCoverPaste(event: ClipboardEvent) {
+		if (!data.canEditCatalog || replacingCover || isTextEntryTarget(event.target)) return;
+		if (showMetadataModal || showAbsPlayer || showDeleteConfirm || document.querySelector('[role="dialog"], [aria-modal="true"]')) return;
+		const cover = readPastedCover(event.clipboardData);
+		if (!cover) return;
+		event.preventDefault();
+
+		const previous: CoverFields = {
+			coverImageUrl: data.book.coverImageUrl ?? null,
+			originalCoverUrl: data.book.originalCoverUrl ?? null
+		};
+		replacingCover = true;
+		try {
+			const stored = await storePastedCover(cover, data.book.id);
+			await putCover({ coverImageUrl: stored.coverPath, originalCoverUrl: stored.sourceUrl });
+			await invalidateAll();
+			toasts.success('Cover updated', 8000, { label: 'Undo', run: () => restoreCover(previous) });
+		} catch (err) {
+			toasts.error(err instanceof Error ? err.message : 'Failed to replace the cover');
+		} finally {
+			replacingCover = false;
+		}
+	}
 </script>
+
+<svelte:window onpaste={handleCoverPaste} />
 
 <svelte:head>
 	<title>{data.book.title} - BookShelf</title>
@@ -779,7 +839,19 @@
 							{formatSeriesNumber(data.book.series[0])}
 						</div>
 					{/if}
+
+					{#if replacingCover}
+						<div class="absolute inset-0 flex items-center justify-center bg-black/40" aria-live="polite">
+							<Loader2 class="w-8 h-8 animate-spin text-white" />
+							<span class="sr-only">Replacing cover…</span>
+						</div>
+					{/if}
 				</div>
+				{#if data.canEditCatalog}
+					<p class="-mt-1 mb-3 text-center text-xs" style="color: var(--text-muted);">
+						Copy an image or its link, then press {coverPasteShortcut} here to replace the cover
+					</p>
+				{/if}
 
 				<!-- Rating and status are the viewer's own: hidden on a book they can't Add -->
 				{#if data.canAdd}

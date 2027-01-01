@@ -27,6 +27,7 @@
 		Headphones
 	} from 'lucide-svelte';
 	import { toasts } from '#lib/stores/toast.ts';
+	import { readPastedCover, storePastedCover, isTextEntryTarget, pasteShortcut } from '#lib/utils/coverPaste.ts';
 	import { toInputDate } from '#lib/utils/date.ts';
 	import { pushLayer } from '#lib/utils/layers.ts';
 	import { guardNavigation, sortedIds, trackDirty } from '#lib/utils/unsavedChanges.ts';
@@ -353,6 +354,31 @@
 		}
 	}
 
+	// Paste-to-replace cover: an image or an image link pasted anywhere on the page but a text field;
+	// the new cover is kept once the book is saved
+	let coverPasteShortcut = $state('Ctrl+V');
+	$effect(() => { coverPasteShortcut = pasteShortcut(); });
+
+	async function handleCoverPaste(event: ClipboardEvent) {
+		if (downloadingCover || isTextEntryTarget(event.target)) return;
+		if (document.querySelector('[role="dialog"], [aria-modal="true"]')) return;
+		const cover = readPastedCover(event.clipboardData);
+		if (!cover) return;
+		event.preventDefault();
+
+		downloadingCover = true;
+		try {
+			const stored = await storePastedCover(cover, book.id);
+			coverImageUrl = stored.coverPath;
+			originalCoverUrl = stored.sourceUrl ?? '';
+			toasts.success('Cover replaced. Save the book to keep it');
+		} catch (err) {
+			toasts.error(err instanceof Error ? err.message : 'Failed to replace the cover');
+		} finally {
+			downloadingCover = false;
+		}
+	}
+
 	async function lookupByIsbn() {
 		if (!lookupIsbn.trim()) return;
 		lookupLoading = true;
@@ -670,6 +696,8 @@
 	}
 </script>
 
+<svelte:window onpaste={handleCoverPaste} />
+
 <svelte:head>
 	<title>Edit {book.title} - BookShelf</title>
 </svelte:head>
@@ -751,7 +779,16 @@
 							class="relative w-full h-full object-contain drop-shadow-lg"
 							onerror={(e) => { (e.currentTarget as HTMLImageElement).onerror = null; (e.currentTarget as HTMLImageElement).src = '/placeholder.png'; }}
 						/>
+						{#if downloadingCover}
+							<div class="absolute inset-0 flex items-center justify-center bg-black/40" aria-live="polite">
+								<Loader2 class="w-7 h-7 animate-spin text-white" />
+								<span class="sr-only">Replacing cover…</span>
+							</div>
+						{/if}
 					</div>
+					<p class="text-center text-xs" style="color: var(--text-muted);">
+						Press {coverPasteShortcut} with an image or its link copied to replace the cover
+					</p>
 
 					<!-- Rating Quick Edit -->
 					<div class="p-3 rounded-lg" style="background-color: var(--bg-secondary); border: 1px solid var(--border-color);">
@@ -1380,6 +1417,9 @@
 											Save
 										</button>
 									</div>
+									<p class="mt-2 text-xs" style="color: var(--text-muted);">
+										Quicker: copy an image (or its link) anywhere and press {coverPasteShortcut} on this page, outside a text field.
+									</p>
 								</div>
 
 								<div class="rounded-lg p-4" style="background-color: var(--bg-secondary); border: 1px solid var(--border-color);">
