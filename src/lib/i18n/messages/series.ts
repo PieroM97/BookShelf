@@ -71,7 +71,36 @@ export const en = {
 	'audibleSuggestion.openBook': 'Open the book',
 	'audibleSuggestion.addedLabel': 'Added',
 	'audibleSuggestion.addToLibrary': 'Add to my library',
-	'audibleSuggestion.addTitleToLibrary': 'Add {title} to my library'
+	'audibleSuggestion.addTitleToLibrary': 'Add {title} to my library',
+
+	// Series page
+	'seriesDetail.descriptionSaved': 'Description saved',
+	'seriesDetail.descriptionFailed': 'Failed to save description',
+	'seriesDetail.addDescription': 'Add a description...',
+	'seriesDetail.noDescription': 'No description',
+	'seriesDetail.audibleCheckStarted': 'Checking Audible for this series. Reload in a minute to see the result.',
+	'seriesDetail.audibleCheckFailed': 'Could not start the Audible check',
+	'seriesDetail.confirmDelete': 'Are you sure you want to delete this series? This will not delete the books.',
+	'seriesDetail.deleted': 'Series deleted',
+	'seriesDetail.deleteFailed': 'Failed to delete series',
+	'seriesDetail.inCompleteSeries': '({count} in complete series)',
+	'seriesDetail.last': 'Last: {title}',
+	'seriesDetail.missingTooltip': 'Missing: Books {list}',
+	'seriesDetail.missing.one': '{count} missing',
+	'seriesDetail.missing.other': '{count} missing',
+	'seriesDetail.booksInSeries': 'Books in Series ({count})',
+	'seriesDetail.audibleTitle': 'What\'s next on Audible',
+	'seriesDetail.audibleRefreshTooltip': 'Check Audible for this series now',
+	'seriesDetail.refresh': 'Refresh',
+	'seriesDetail.onAudibleAs': 'On Audible as',
+	'seriesDetail.firstReleased': 'first released {year}',
+	'seriesDetail.totalMinutes': '{minutes}m total',
+	'seriesDetail.totalHours': '{hours}h total',
+	'seriesDetail.lastRefreshFailed': 'The last check couldn\'t refresh this list; showing the saved copy.',
+	'seriesDetail.caughtUp': 'All caught up — you own every book Audible lists.',
+	'seriesDetail.unchecked': 'No Audible data yet.',
+	'seriesDetail.noMatch': 'No Audible data for this series.',
+	'seriesDetail.unreachable': 'Couldn\'t reach Audible on the last check.'
 } as const;
 
 export const it: Record<keyof typeof en, string> = {
@@ -144,5 +173,34 @@ export const it: Record<keyof typeof en, string> = {
 	'audibleSuggestion.openBook': 'Apri il libro',
 	'audibleSuggestion.addedLabel': 'Aggiunto',
 	'audibleSuggestion.addToLibrary': 'Aggiungi alla mia libreria',
-	'audibleSuggestion.addTitleToLibrary': 'Aggiungi {title} alla mia libreria'
+	'audibleSuggestion.addTitleToLibrary': 'Aggiungi {title} alla mia libreria',
+
+	// Series page
+	'seriesDetail.descriptionSaved': 'Descrizione salvata',
+	'seriesDetail.descriptionFailed': 'Impossibile salvare la descrizione',
+	'seriesDetail.addDescription': 'Aggiungi una descrizione...',
+	'seriesDetail.noDescription': 'Nessuna descrizione',
+	'seriesDetail.audibleCheckStarted': 'Controllo di Audible avviato per questa serie. Ricarica tra un minuto per vedere il risultato.',
+	'seriesDetail.audibleCheckFailed': 'Impossibile avviare il controllo di Audible',
+	'seriesDetail.confirmDelete': 'Vuoi davvero eliminare questa serie? I libri non verranno eliminati.',
+	'seriesDetail.deleted': 'Serie eliminata',
+	'seriesDetail.deleteFailed': 'Impossibile eliminare la serie',
+	'seriesDetail.inCompleteSeries': '({count} nella serie completa)',
+	'seriesDetail.last': 'Ultimo: {title}',
+	'seriesDetail.missingTooltip': 'Mancanti: libri {list}',
+	'seriesDetail.missing.one': '{count} mancante',
+	'seriesDetail.missing.other': '{count} mancanti',
+	'seriesDetail.booksInSeries': 'Libri della serie ({count})',
+	'seriesDetail.audibleTitle': 'Prossimi su Audible',
+	'seriesDetail.audibleRefreshTooltip': 'Controlla ora Audible per questa serie',
+	'seriesDetail.refresh': 'Aggiorna',
+	'seriesDetail.onAudibleAs': 'Su Audible come',
+	'seriesDetail.firstReleased': 'prima uscita nel {year}',
+	'seriesDetail.totalMinutes': '{minutes} min in tutto',
+	'seriesDetail.totalHours': '{hours} h in tutto',
+	'seriesDetail.lastRefreshFailed': 'L\'ultimo controllo non è riuscito ad aggiornare l\'elenco: è mostrata la copia salvata.',
+	'seriesDetail.caughtUp': 'Sei in pari: possiedi tutti i libri elencati da Audible.',
+	'seriesDetail.unchecked': 'Ancora nessun dato da Audible.',
+	'seriesDetail.noMatch': 'Nessun dato di Audible per questa serie.',
+	'seriesDetail.unreachable': 'Audible non era raggiungibile all\'ultimo controllo.'
 };

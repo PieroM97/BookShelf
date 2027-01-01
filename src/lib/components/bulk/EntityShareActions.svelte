@@ -2,6 +2,7 @@
 	import { invalidateAll } from '$app/navigation';
 	import { Globe, Lock, X } from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
+	import { t, tp, type MessageKey } from '#lib/i18n/index.ts';
 
 	// Share a series, author or narrator to the public library, and (admins) un-share it. The counts
 	// come from the load's dry run: shareable is the viewer's own promotable books, unshareable the
@@ -21,11 +22,10 @@
 	} = $props();
 
 	const API: Record<typeof kind, string> = { series: 'series', author: 'authors', narrator: 'narrators' };
+	const SCOPE: Record<typeof kind, MessageKey> = { series: 'entityShare.scopeSeries', author: 'entityShare.scopeAuthor', narrator: 'entityShare.scopeNarrator' };
 
 	let confirming = $state<'share' | 'unshare' | null>(null);
 	let loading = $state(false);
-
-	const books = (n: number) => `${n} book${n !== 1 ? 's' : ''}`;
 
 	async function run(action: 'share' | 'unshare') {
 		loading = true;
@@ -34,15 +34,15 @@
 			const body = await res.json().catch(() => null);
 			if (res.ok) {
 				toasts.success(action === 'share'
-					? `${books(body?.promoted ?? 0)} shared to the public library`
-					: `${books(body?.unshared ?? 0)} moved out of the public library`);
+					? tp('entityShare.shared', body?.promoted ?? 0)
+					: tp('entityShare.unshared', body?.unshared ?? 0));
 				confirming = null;
 				await invalidateAll();
 			} else {
-				toasts.error(body?.message || (action === 'share' ? 'Failed to share' : 'Failed to un-share'));
+				toasts.error(body?.message || (action === 'share' ? t('entityShare.shareFailed') : t('entityShare.unshareFailed')));
 			}
 		} catch {
-			toasts.error(action === 'share' ? 'Failed to share' : 'Failed to un-share');
+			toasts.error(action === 'share' ? t('entityShare.shareFailed') : t('entityShare.unshareFailed'));
 		} finally {
 			loading = false;
 		}
@@ -54,10 +54,10 @@
 		type="button"
 		class="btn-share"
 		onclick={() => (confirming = 'share')}
-		title="Move the books you can share in this {kind} to the public library, where every user can see them"
+		title={t('entityShare.shareTooltip', { scope: t(SCOPE[kind]) })}
 	>
 		<Globe class="w-4 h-4" />
-		Share to public library ({shareable})
+		{t('entityShare.share', { count: shareable })}
 	</button>
 {/if}
 {#if enabled && unshareable > 0}
@@ -65,10 +65,10 @@
 		type="button"
 		class="btn-share"
 		onclick={() => (confirming = 'unshare')}
-		title="Move every public book in this {kind} back to its owner's personal library"
+		title={t('entityShare.unshareTooltip', { scope: t(SCOPE[kind]) })}
 	>
 		<Lock class="w-4 h-4" />
-		Un-share ({unshareable})
+		{t('entityShare.unshare', { count: unshareable })}
 	</button>
 {/if}
 
@@ -88,7 +88,7 @@
 			type="button"
 			class="absolute inset-0 bg-black/50"
 			onclick={() => !loading && (confirming = null)}
-			aria-label="Close modal"
+			aria-label={t('common.close')}
 		></button>
 
 		<!-- Modal -->
@@ -105,7 +105,7 @@
 						<Lock class="w-5 h-5" style="color: var(--accent);" />
 					{/if}
 					<h2 class="text-lg font-semibold" style="color: var(--text-primary);">
-						{share ? 'Share to public library' : 'Un-share'}
+						{share ? t('bookDetail.shareToPublic') : t('entityShare.unshareTitle')}
 					</h2>
 				</div>
 				<button
@@ -114,6 +114,7 @@
 					style="color: var(--text-muted);"
 					onclick={() => (confirming = null)}
 					disabled={loading}
+					aria-label={t('common.close')}
 				>
 					<X class="w-5 h-5" />
 				</button>
@@ -123,9 +124,9 @@
 			<div class="p-4">
 				<p class="share-confirm-text text-sm" style="color: var(--text-secondary);">
 					{#if share}
-						{books(n)} will be visible to every user.
+						{tp('entityShare.willBeVisible', n)}
 					{:else}
-						{books(n)} will leave the public library. Members who added them keep them.
+						{tp('entityShare.willLeave', n)}
 					{/if}
 				</p>
 			</div>
@@ -138,7 +139,7 @@
 					onclick={() => (confirming = null)}
 					disabled={loading}
 				>
-					Cancel
+					{t('common.cancel')}
 				</button>
 				<button
 					type="button"
@@ -148,9 +149,9 @@
 					disabled={loading}
 				>
 					{#if loading}
-						{share ? 'Sharing...' : 'Un-sharing...'}
+						{share ? t('entityShare.sharing') : t('entityShare.unsharing')}
 					{:else}
-						{share ? `Share ${books(n)}` : `Un-share ${books(n)}`}
+						{share ? tp('entityShare.shareBooks', n) : tp('entityShare.unshareBooks', n)}
 					{/if}
 				</button>
 			</div>

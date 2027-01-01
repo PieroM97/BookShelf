@@ -33,6 +33,8 @@
 	import { toasts } from '#lib/stores/toast.ts';
 	import { selectedBooks, selectedIds } from '#lib/stores/selection.ts';
 	import { formatDate } from '#lib/utils/date.ts';
+	import { t, tp, currentLocale } from '#lib/i18n/index.ts';
+	import { formatRating } from '#lib/i18n/numbers.ts';
 	import { externalLink } from '#lib/utils/externalLink.ts';
 
 	let { data } = $props();
@@ -54,14 +56,14 @@
 		try {
 			const res = await fetch(`/api/authors/${data.author.id}/wikipedia-photo`, { method: 'POST' });
 			if (res.ok) {
-				toasts.success('Photo saved from Wikipedia');
+				toasts.success(t('authorDetail.photoSaved'));
 				await invalidateAll();
 			} else {
 				const err = await res.json().catch(() => ({}));
-				toasts.error(err.message || 'Could not fetch a photo from Wikipedia');
+				toasts.error(err.message || t('authorDetail.photoFailed'));
 			}
 		} catch {
-			toasts.error('Could not fetch a photo from Wikipedia');
+			toasts.error(t('authorDetail.photoFailed'));
 		} finally {
 			fetchingPhoto = false;
 		}
@@ -144,12 +146,12 @@
 				body: JSON.stringify({ bio: editBioValue })
 			});
 			if (res.ok) {
-				toasts.success('Biography saved');
+				toasts.success(t('entityDetail.bioSaved'));
 				editingBio = false;
 				invalidateAll();
 			} else {
 				const err = await res.json();
-				toasts.error(err.message || 'Failed to save biography');
+				toasts.error(err.message || t('entityDetail.bioFailed'));
 			}
 		} finally {
 			savingBio = false;
@@ -166,12 +168,12 @@
 				body: JSON.stringify({ notes: editNotesValue })
 			});
 			if (res.ok) {
-				toasts.success('Notes saved');
+				toasts.success(t('bookDetail.notesSaved'));
 				editingNotes = false;
 				invalidateAll();
 			} else {
 				const err = await res.json();
-				toasts.error(err.message || 'Failed to save notes');
+				toasts.error(err.message || t('bookDetail.notesFailed'));
 			}
 		} finally {
 			savingNotes = false;
@@ -201,14 +203,14 @@
 					if (addedTag) {
 						authorTags = [...authorTags, addedTag];
 					}
-					toasts.success('Tag added');
+					toasts.success(t('entityDetail.tagAdded'));
 				} else {
 					authorTags = authorTags.filter(t => t.id !== tagId);
-					toasts.success('Tag removed');
+					toasts.success(t('entityDetail.tagRemoved'));
 				}
 			} else {
 				const err = await res.json();
-				toasts.error(err.message || 'Failed to toggle tag');
+				toasts.error(err.message || t('entityDetail.tagFailed'));
 			}
 		} finally {
 			togglingTag = null;
@@ -216,7 +218,7 @@
 	}
 
 	async function handleDelete() {
-		if (!confirm('Are you sure you want to delete this author? This will not delete their books.')) {
+		if (!confirm(t('authorDetail.confirmDelete'))) {
 			return;
 		}
 		deleting = true;
@@ -225,11 +227,11 @@
 				method: 'DELETE'
 			});
 			if (res.ok) {
-				toasts.success('Author deleted');
+				toasts.success(t('authorDetail.deleted'));
 				goto('/authors');
 			} else {
 				const err = await res.json();
-				toasts.error(err.message || 'Failed to delete author');
+				toasts.error(err.message || t('authorDetail.deleteFailed'));
 			}
 		} finally {
 			deleting = false;
@@ -246,7 +248,7 @@
 	<!-- Back navigation -->
 	<button type="button" onclick={() => history.back()} class="back-link">
 		<ArrowLeft class="w-4 h-4" />
-		Back
+		{t('common.back')}
 	</button>
 
 	<!-- Header section -->
@@ -261,7 +263,7 @@
 					</div>
 					{#if data.canEdit}
 						<button type="button" class="fetch-photo" onclick={fetchWikipediaPhoto} disabled={fetchingPhoto}>
-							{fetchingPhoto ? 'Searching…' : 'Fetch from Wikipedia'}
+							{fetchingPhoto ? t('authorDetail.searchingPhoto') : t('authorDetail.fetchPhoto')}
 						</button>
 					{/if}
 				</div>
@@ -278,9 +280,9 @@
 					{#if data.author.birthDate}
 						<span class="meta-item">
 							<Calendar class="w-3.5 h-3.5" />
-							Born {formatDate(data.author.birthDate)}
+							{t('entityDetail.born', { date: formatDate(data.author.birthDate, 'long', currentLocale()) })}
 							{#if data.author.deathDate}
-								- Died {formatDate(data.author.deathDate)}
+								– {t('entityDetail.died', { date: formatDate(data.author.deathDate, 'long', currentLocale()) })}
 							{/if}
 						</span>
 					{/if}
@@ -289,7 +291,7 @@
 					{#if data.author.website}
 						<a href={externalLink(data.author.website)} target="_blank" rel="noopener noreferrer" class="author-link">
 							<Globe class="w-3.5 h-3.5" />
-							Website
+							{t('person.website')}
 							<ExternalLink class="w-3 h-3" />
 						</a>
 					{/if}
@@ -315,7 +317,7 @@
 			{#if data.canEdit}
 			<a href="/authors/{data.author.id}/edit" class="btn-secondary">
 				<Edit2 class="w-4 h-4" />
-				Edit
+				{t('common.edit')}
 			</a>
 			<button
 				type="button"
@@ -324,7 +326,7 @@
 				disabled={deleting}
 			>
 				<Trash2 class="w-4 h-4" />
-				Delete
+				{t('common.delete')}
 			</button>
 			{/if}
 		</div>
@@ -337,16 +339,16 @@
 		<div class="progress-row">
 			<div class="progress-stats">
 				<span class="stat-inline">
-					<strong>{data.author.readCount}</strong>/<strong>{data.author.bookCount}</strong> read
+					<strong>{data.author.readCount}</strong>/<strong>{data.author.bookCount}</strong> {t('entityDetail.read')}
 				</span>
 				{#if data.author.averageRating}
 					<span class="stat-inline rating">
 						<Star class="w-3.5 h-3.5" style="fill: #f59e0b; color: #f59e0b;" />
-						{data.author.averageRating}
+						{formatRating(data.author.averageRating)}
 					</span>
 				{/if}
 				{#if data.series.length > 0}
-					<span class="stat-inline muted">{data.series.length} series</span>
+					<span class="stat-inline muted">{tp('seriesList.count', data.series.length)}</span>
 				{/if}
 			</div>
 			<span class="progress-percent {data.author.completionPercentage === 100 ? 'complete' : ''}">
@@ -364,11 +366,11 @@
 		<div class="status-row">
 			{#if data.author.completionPercentage === 100}
 				<span class="status-inline complete">
-					<DynamicIcon icon="circle-check" size={14} /> All books read!
+					<DynamicIcon icon="circle-check" size={14} /> {t('authorDetail.allRead')}
 				</span>
 			{:else if data.author.bookCount - data.author.readCount > 0}
 				<span class="status-inline muted">
-					{data.author.bookCount - data.author.readCount} left to read
+					{tp('authorDetail.leftToRead', data.author.bookCount - data.author.readCount)}
 				</span>
 			{/if}
 		</div>
@@ -379,9 +381,9 @@
 		<!-- Biography -->
 		<div class="detail-card">
 			<div class="detail-header">
-				<h3 class="detail-title">Biography</h3>
+				<h3 class="detail-title">{t('person.biography')}</h3>
 				{#if data.canEdit && !editingBio}
-					<button type="button" class="edit-icon-btn" onclick={startEditBio} title="Edit">
+					<button type="button" class="edit-icon-btn" onclick={startEditBio} title={t('common.edit')} aria-label={t('common.edit')}>
 						<Pencil class="w-3 h-3" />
 					</button>
 				{/if}
@@ -391,16 +393,16 @@
 					<textarea
 						class="edit-textarea"
 						bind:value={editBioValue}
-						placeholder="Add a biography..."
+						placeholder={t('entityDetail.addBio')}
 						rows="3"
 					></textarea>
 					<div class="edit-actions">
 						<button type="button" class="btn-save-sm" onclick={saveBio} disabled={savingBio}>
 							<Check class="w-3 h-3" />
-							{savingBio ? 'Saving...' : 'Save'}
+							{savingBio ? t('common.saving') : t('common.save')}
 						</button>
 						<button type="button" class="btn-cancel-sm" onclick={cancelBioEdit} disabled={savingBio}>
-							Cancel
+							{t('common.cancel')}
 						</button>
 					</div>
 				</div>
@@ -409,13 +411,13 @@
 					{#if data.author.bio}
 						<span class="detail-text">{data.author.bio}</span>
 					{:else}
-						<span class="detail-placeholder">Click to add...</span>
+						<span class="detail-placeholder">{t('entityDetail.clickToAdd')}</span>
 					{/if}
 				</button>
 			{:else if data.author.bio}
 				<span class="detail-text">{data.author.bio}</span>
 			{:else}
-				<span class="detail-placeholder">No biography</span>
+				<span class="detail-placeholder">{t('entityDetail.noBio')}</span>
 			{/if}
 		</div>
 
@@ -423,9 +425,9 @@
 		{#if data.canWriteNotes}
 		<div class="detail-card">
 			<div class="detail-header">
-				<h3 class="detail-title">Notes</h3>
+				<h3 class="detail-title">{t('entityDetail.notes')}</h3>
 				{#if !editingNotes}
-					<button type="button" class="edit-icon-btn" onclick={startEditNotes} title="Edit">
+					<button type="button" class="edit-icon-btn" onclick={startEditNotes} title={t('common.edit')} aria-label={t('common.edit')}>
 						<Pencil class="w-3 h-3" />
 					</button>
 				{/if}
@@ -435,16 +437,16 @@
 					<textarea
 						class="edit-textarea"
 						bind:value={editNotesValue}
-						placeholder="Add notes..."
+						placeholder={t('entityDetail.addNotes')}
 						rows="3"
 					></textarea>
 					<div class="edit-actions">
 						<button type="button" class="btn-save-sm" onclick={saveNotes} disabled={savingNotes}>
 							<Check class="w-3 h-3" />
-							{savingNotes ? 'Saving...' : 'Save'}
+							{savingNotes ? t('common.saving') : t('common.save')}
 						</button>
 						<button type="button" class="btn-cancel-sm" onclick={cancelNotesEdit} disabled={savingNotes}>
-							Cancel
+							{t('common.cancel')}
 						</button>
 					</div>
 				</div>
@@ -453,7 +455,7 @@
 					{#if data.myNotes}
 						<span class="detail-text">{data.myNotes}</span>
 					{:else}
-						<span class="detail-placeholder">Click to add...</span>
+						<span class="detail-placeholder">{t('entityDetail.clickToAdd')}</span>
 					{/if}
 				</button>
 			{/if}
@@ -463,7 +465,7 @@
 		<!-- Series -->
 		<div class="detail-card">
 			<div class="detail-header">
-				<h3 class="detail-title">Series</h3>
+				<h3 class="detail-title">{t('nav.series')}</h3>
 			</div>
 			<div class="series-display">
 				{#if data.series.length > 0}
@@ -475,7 +477,7 @@
 						</a>
 					{/each}
 				{:else}
-					<span class="no-series">No series</span>
+					<span class="no-series">{t('authorDetail.noSeries')}</span>
 				{/if}
 			</div>
 		</div>
@@ -483,9 +485,9 @@
 		<!-- Tags -->
 		<div class="detail-card">
 			<div class="detail-header">
-				<h3 class="detail-title">Tags</h3>
+				<h3 class="detail-title">{t('entityDetail.tags')}</h3>
 				{#if data.canEdit}
-				<button type="button" class="edit-icon-btn" onclick={() => editingTags = !editingTags} title={editingTags ? 'Done' : 'Edit tags'}>
+				<button type="button" class="edit-icon-btn" onclick={() => editingTags = !editingTags} title={editingTags ? t('entityDetail.done') : t('entityDetail.editTags')} aria-label={editingTags ? t('entityDetail.done') : t('entityDetail.editTags')}>
 					{#if editingTags}
 						<Check class="w-3 h-3" />
 					{:else}
@@ -537,10 +539,10 @@
 						</div>
 					{:else if data.canEdit}
 						<button type="button" class="detail-content-btn" onclick={() => editingTags = true}>
-							<span class="detail-placeholder">Click to add tags...</span>
+							<span class="detail-placeholder">{t('entityDetail.clickToAddTags')}</span>
 						</button>
 					{:else}
-						<span class="detail-placeholder">No tags</span>
+						<span class="detail-placeholder">{t('entityDetail.noTags')}</span>
 					{/if}
 				{/if}
 			</div>
@@ -552,7 +554,7 @@
 		<div class="books-header">
 			<h2 class="section-title">
 				<BookOpen class="w-5 h-5" />
-				Books ({data.books.length})
+				{t('entityDetail.books', { count: data.books.length })}
 			</h2>
 			<div class="header-controls">
 				<!-- Select Mode Toggle -->
@@ -562,7 +564,8 @@
 						class="control-btn"
 						class:active={selectMode}
 						onclick={toggleSelectMode}
-						title={selectMode ? 'Exit select mode' : 'Select books'}
+						title={selectMode ? t('entityDetail.exitSelect') : t('entityDetail.selectBooks')}
+						aria-label={selectMode ? t('entityDetail.exitSelect') : t('entityDetail.selectBooks')}
 					>
 						<SquareCheck class="w-4 h-4" />
 					</button>
@@ -574,7 +577,8 @@
 							class="toggle-btn"
 							class:active={viewMode === 'grid'}
 							onclick={() => viewMode = 'grid'}
-							title="Grid view"
+							title={t('listControls.gridView')}
+							aria-label={t('listControls.gridView')}
 						>
 							<Grid class="w-4 h-4" />
 						</button>
@@ -583,7 +587,8 @@
 							class="toggle-btn"
 							class:active={viewMode === 'list'}
 							onclick={() => viewMode = 'list'}
-							title="List view"
+							title={t('listControls.listView')}
+							aria-label={t('listControls.listView')}
 						>
 							<List class="w-4 h-4" />
 						</button>
@@ -592,7 +597,7 @@
 
 				<a href="/books?add=true&authorId={data.author.id}" class="btn-primary">
 					<Plus class="w-4 h-4" />
-					Add Book
+					{t('entityDetail.addBook')}
 				</a>
 			</div>
 		</div>
@@ -636,9 +641,9 @@
 		{:else}
 			<div class="empty-state">
 				<BookOpen class="w-12 h-12" />
-				<p>No books by this author yet</p>
+				<p>{t('authorDetail.noBooks')}</p>
 				<a href="/books?add=true&authorId={data.author.id}" class="btn-primary">
-					Add First Book
+					{t('entityDetail.addFirstBook')}
 				</a>
 			</div>
 		{/if}

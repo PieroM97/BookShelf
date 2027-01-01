@@ -32,6 +32,8 @@
 	import BulkDeleteModal from '#lib/components/bulk/BulkDeleteModal.svelte';
 	import AudibleSuggestionRow from '#lib/components/series/AudibleSuggestionRow.svelte';
 	import { toasts } from '#lib/stores/toast.ts';
+	import { t, tp } from '#lib/i18n/index.ts';
+	import { formatNumber, formatRating } from '#lib/i18n/numbers.ts';
 	import { selectedBooks, selectedIds } from '#lib/stores/selection.ts';
 
 	let { data } = $props();
@@ -126,12 +128,12 @@
 				body: JSON.stringify({ description: editDescriptionValue })
 			});
 			if (res.ok) {
-				toasts.success('Description saved');
+				toasts.success(t('seriesDetail.descriptionSaved'));
 				editingDescription = false;
 				invalidateAll();
 			} else {
 				const err = await res.json();
-				toasts.error(err.message || 'Failed to save description');
+				toasts.error(err.message || t('seriesDetail.descriptionFailed'));
 			}
 		} finally {
 			savingDescription = false;
@@ -148,12 +150,12 @@
 				body: JSON.stringify({ notes: editNotesValue })
 			});
 			if (res.ok) {
-				toasts.success('Notes saved');
+				toasts.success(t('bookDetail.notesSaved'));
 				editingNotes = false;
 				invalidateAll();
 			} else {
 				const err = await res.json();
-				toasts.error(err.message || 'Failed to save notes');
+				toasts.error(err.message || t('bookDetail.notesFailed'));
 			}
 		} finally {
 			savingNotes = false;
@@ -180,11 +182,11 @@
 			});
 
 			if (res.ok) {
-				toasts.success(hasTag ? 'Tag removed' : 'Tag added');
+				toasts.success(hasTag ? t('entityDetail.tagRemoved') : t('entityDetail.tagAdded'));
 				invalidateAll();
 			} else {
 				const err = await res.json();
-				toasts.error(err.message || 'Failed to update tag');
+				toasts.error(err.message || t('entityDetail.tagFailed'));
 			}
 		} finally {
 			savingTag = false;
@@ -203,19 +205,19 @@
 			});
 			const body = await res.json().catch(() => null);
 			if (res.status === 202) {
-				toasts.success('Checking Audible for this series. Reload in a minute to see the result.');
+				toasts.success(t('seriesDetail.audibleCheckStarted'));
 			} else {
-				toasts.error(body?.message || 'Could not start the Audible check');
+				toasts.error(body?.message || t('seriesDetail.audibleCheckFailed'));
 			}
 		} catch {
-			toasts.error('Could not start the Audible check');
+			toasts.error(t('seriesDetail.audibleCheckFailed'));
 		} finally {
 			refreshingAudible = false;
 		}
 	}
 
 	async function handleDelete() {
-		if (!confirm('Are you sure you want to delete this series? This will not delete the books.')) {
+		if (!confirm(t('seriesDetail.confirmDelete'))) {
 			return;
 		}
 		deleting = true;
@@ -224,11 +226,11 @@
 				method: 'DELETE'
 			});
 			if (res.ok) {
-				toasts.success('Series deleted');
+				toasts.success(t('seriesDetail.deleted'));
 				goto('/series');
 			} else {
 				const err = await res.json();
-				toasts.error(err.message || 'Failed to delete series');
+				toasts.error(err.message || t('seriesDetail.deleteFailed'));
 			}
 		} finally {
 			deleting = false;
@@ -245,7 +247,7 @@
 	<!-- Back navigation -->
 	<button type="button" onclick={() => history.back()} class="back-link">
 		<ArrowLeft class="w-4 h-4" />
-		Back
+		{t('common.back')}
 	</button>
 
 	<!-- Header section -->
@@ -260,12 +262,12 @@
 					{#if data.stats.totalBooks > 0}
 						<span class="meta-item">
 							<BookOpen class="w-4 h-4" />
-							{data.stats.totalBooks} books
+							{tp('common.books', data.stats.totalBooks)}
 						</span>
 					{/if}
 					{#if data.series.numBooks && data.series.numBooks !== data.stats.totalBooks}
 						<span class="meta-item muted">
-							({data.series.numBooks} in complete series)
+							{t('seriesDetail.inCompleteSeries', { count: data.series.numBooks })}
 						</span>
 					{/if}
 				</div>
@@ -283,7 +285,7 @@
 			{#if data.canEdit}
 			<a href="/series/{data.series.id}/edit" class="btn-secondary">
 				<Edit2 class="w-4 h-4" />
-				Edit
+				{t('common.edit')}
 			</a>
 			<button
 				type="button"
@@ -292,7 +294,7 @@
 				disabled={deleting}
 			>
 				<Trash2 class="w-4 h-4" />
-				Delete
+				{t('common.delete')}
 			</button>
 			{/if}
 		</div>
@@ -305,16 +307,16 @@
 		<div class="progress-row">
 			<div class="progress-stats">
 				<span class="stat-inline">
-					<strong>{data.stats.readBooks}</strong>/<strong>{data.stats.totalBooks}</strong> read
+					<strong>{data.stats.readBooks}</strong>/<strong>{data.stats.totalBooks}</strong> {t('entityDetail.read')}
 				</span>
 				{#if data.stats.averageRating}
 					<span class="stat-inline rating">
 						<Star class="w-3.5 h-3.5" style="fill: #f59e0b; color: #f59e0b;" />
-						{data.stats.averageRating}
+						{formatRating(data.stats.averageRating)}
 					</span>
 				{/if}
 				{#if data.stats.totalPages > 0}
-					<span class="stat-inline muted">{data.stats.totalPages.toLocaleString()} pages</span>
+					<span class="stat-inline muted">{tp('common.pages', data.stats.totalPages, { count: formatNumber(data.stats.totalPages) })}</span>
 				{/if}
 			</div>
 			<span class="progress-percent {data.stats.completionPercentage === 100 ? 'complete' : ''}">
@@ -332,20 +334,20 @@
 		<div class="status-row">
 			{#if data.stats.nextBook}
 				<span class="status-inline highlight">
-					<strong>Next:</strong> {data.stats.nextBook}
+					<strong>{t('seriesCard.next')}</strong> {data.stats.nextBook}
 				</span>
 			{:else if data.stats.unreadBooks === 0}
 				<span class="status-inline complete">
-					<DynamicIcon icon="circle-check" size={14} /> Complete!
+					<DynamicIcon icon="circle-check" size={14} /> {t('seriesCard.complete')}
 				</span>
 			{/if}
 			{#if data.stats.lastReadBook}
-				<span class="status-inline muted">Last: {data.stats.lastReadBook}</span>
+				<span class="status-inline muted">{t('seriesDetail.last', { title: data.stats.lastReadBook })}</span>
 			{/if}
 			{#if data.stats.gapAnalysis.hasGaps}
-				<span class="status-inline warning" title="Missing: Books #{data.stats.gapAnalysis.missingBooks.join(', #')}">
+				<span class="status-inline warning" title={t('seriesDetail.missingTooltip', { list: data.stats.gapAnalysis.missingBooks.map((n) => `#${n}`).join(', ') })}>
 					<AlertTriangle class="w-3 h-3" />
-					{data.stats.gapAnalysis.missingBooks.length} missing
+					{tp('seriesDetail.missing', data.stats.gapAnalysis.missingBooks.length)}
 				</span>
 			{/if}
 		</div>
@@ -356,9 +358,9 @@
 		<!-- Description -->
 		<div class="detail-card">
 			<div class="detail-header">
-				<h3 class="detail-title">Description</h3>
+				<h3 class="detail-title">{t('seriesModal.description')}</h3>
 				{#if data.canEdit && !editingDescription}
-					<button type="button" class="edit-icon-btn" onclick={startEditDescription} title="Edit">
+					<button type="button" class="edit-icon-btn" onclick={startEditDescription} title={t('common.edit')} aria-label={t('common.edit')}>
 						<Pencil class="w-3 h-3" />
 					</button>
 				{/if}
@@ -368,16 +370,16 @@
 					<textarea
 						class="edit-textarea"
 						bind:value={editDescriptionValue}
-						placeholder="Add a description..."
+						placeholder={t('seriesDetail.addDescription')}
 						rows="3"
 					></textarea>
 					<div class="edit-actions">
 						<button type="button" class="btn-save-sm" onclick={saveDescription} disabled={savingDescription}>
 							<Check class="w-3 h-3" />
-							{savingDescription ? 'Saving...' : 'Save'}
+							{savingDescription ? t('common.saving') : t('common.save')}
 						</button>
 						<button type="button" class="btn-cancel-sm" onclick={cancelDescriptionEdit} disabled={savingDescription}>
-							Cancel
+							{t('common.cancel')}
 						</button>
 					</div>
 				</div>
@@ -386,13 +388,13 @@
 					{#if data.series.description}
 						<span class="detail-text">{data.series.description}</span>
 					{:else}
-						<span class="detail-placeholder">Click to add...</span>
+						<span class="detail-placeholder">{t('entityDetail.clickToAdd')}</span>
 					{/if}
 				</button>
 			{:else if data.series.description}
 				<span class="detail-text">{data.series.description}</span>
 			{:else}
-				<span class="detail-placeholder">No description</span>
+				<span class="detail-placeholder">{t('seriesDetail.noDescription')}</span>
 			{/if}
 		</div>
 
@@ -400,9 +402,9 @@
 		{#if data.canWriteNotes}
 		<div class="detail-card">
 			<div class="detail-header">
-				<h3 class="detail-title">Notes</h3>
+				<h3 class="detail-title">{t('entityDetail.notes')}</h3>
 				{#if !editingNotes}
-					<button type="button" class="edit-icon-btn" onclick={startEditNotes} title="Edit">
+					<button type="button" class="edit-icon-btn" onclick={startEditNotes} title={t('common.edit')} aria-label={t('common.edit')}>
 						<Pencil class="w-3 h-3" />
 					</button>
 				{/if}
@@ -412,16 +414,16 @@
 					<textarea
 						class="edit-textarea"
 						bind:value={editNotesValue}
-						placeholder="Add notes..."
+						placeholder={t('entityDetail.addNotes')}
 						rows="3"
 					></textarea>
 					<div class="edit-actions">
 						<button type="button" class="btn-save-sm" onclick={saveNotes} disabled={savingNotes}>
 							<Check class="w-3 h-3" />
-							{savingNotes ? 'Saving...' : 'Save'}
+							{savingNotes ? t('common.saving') : t('common.save')}
 						</button>
 						<button type="button" class="btn-cancel-sm" onclick={cancelNotesEdit} disabled={savingNotes}>
-							Cancel
+							{t('common.cancel')}
 						</button>
 					</div>
 				</div>
@@ -430,7 +432,7 @@
 					{#if data.myNotes}
 						<span class="detail-text">{data.myNotes}</span>
 					{:else}
-						<span class="detail-placeholder">Click to add...</span>
+						<span class="detail-placeholder">{t('entityDetail.clickToAdd')}</span>
 					{/if}
 				</button>
 			{/if}
@@ -440,14 +442,15 @@
 		<!-- Tags -->
 		<div class="detail-card">
 			<div class="detail-header">
-				<h3 class="detail-title">Tags</h3>
+				<h3 class="detail-title">{t('entityDetail.tags')}</h3>
 				{#if data.canEdit}
 				<button
 					type="button"
 					class="edit-icon-btn"
 					class:active={showTagPicker}
 					onclick={() => (showTagPicker = !showTagPicker)}
-					title={showTagPicker ? 'Close' : 'Edit tags'}
+					title={showTagPicker ? t('common.close') : t('entityDetail.editTags')}
+					aria-label={showTagPicker ? t('common.close') : t('entityDetail.editTags')}
 				>
 					<Plus class="w-3 h-3" style="transform: rotate({showTagPicker ? 45 : 0}deg); transition: transform 0.2s;" />
 				</button>
@@ -462,7 +465,7 @@
 						</span>
 					{/each}
 				{:else}
-					<span class="no-tags">No tags</span>
+					<span class="no-tags">{t('entityDetail.noTags')}</span>
 				{/if}
 			</div>
 			{#if data.canEdit && showTagPicker}
@@ -483,7 +486,7 @@
 							</button>
 						{/each}
 					{:else}
-						<span class="no-tags"><a href="/tags">Create tags</a></span>
+						<span class="no-tags"><a href="/tags">{t('entityDetail.createTags')}</a></span>
 					{/if}
 				</div>
 			{/if}
@@ -495,7 +498,7 @@
 		<div class="books-header">
 			<h2 class="section-title">
 				<BookOpen class="w-5 h-5" />
-				Books in Series ({data.books.length})
+				{t('seriesDetail.booksInSeries', { count: data.books.length })}
 			</h2>
 			<div class="header-controls">
 				<!-- Select Mode Toggle -->
@@ -505,7 +508,8 @@
 						class="control-btn"
 						class:active={selectMode}
 						onclick={toggleSelectMode}
-						title={selectMode ? 'Exit select mode' : 'Select books'}
+						title={selectMode ? t('entityDetail.exitSelect') : t('entityDetail.selectBooks')}
+						aria-label={selectMode ? t('entityDetail.exitSelect') : t('entityDetail.selectBooks')}
 					>
 						<SquareCheck class="w-4 h-4" />
 					</button>
@@ -517,7 +521,8 @@
 							class="toggle-btn"
 							class:active={viewMode === 'grid'}
 							onclick={() => viewMode = 'grid'}
-							title="Grid view"
+							title={t('listControls.gridView')}
+							aria-label={t('listControls.gridView')}
 						>
 							<Grid class="w-4 h-4" />
 						</button>
@@ -526,7 +531,8 @@
 							class="toggle-btn"
 							class:active={viewMode === 'list'}
 							onclick={() => viewMode = 'list'}
-							title="List view"
+							title={t('listControls.listView')}
+							aria-label={t('listControls.listView')}
 						>
 							<List class="w-4 h-4" />
 						</button>
@@ -536,7 +542,7 @@
 				{#if data.canAddBooks}
 					<a href="/books?add=true&seriesId={data.series.id}" class="btn-primary">
 						<Plus class="w-4 h-4" />
-						Add Book
+						{t('entityDetail.addBook')}
 					</a>
 				{/if}
 			</div>
@@ -581,10 +587,10 @@
 		{:else}
 			<div class="empty-state">
 				<BookOpen class="w-12 h-12" />
-				<p>No books in this series yet</p>
+				<p>{t('seriesCard.noBooks')}</p>
 				{#if data.canAddBooks}
 					<a href="/books?add=true&seriesId={data.series.id}" class="btn-primary">
-						Add First Book
+						{t('entityDetail.addFirstBook')}
 					</a>
 				{/if}
 			</div>
@@ -598,37 +604,37 @@
 			<div class="books-header">
 				<h2 class="section-title">
 					<Headphones class="w-5 h-5" />
-					What's next on Audible
+					{t('seriesDetail.audibleTitle')}
 					{#if audible.state === 'ready' && audible.suggestions.length > 0}
 						({audible.suggestions.length})
 					{/if}
 				</h2>
 				{#if data.isAdmin}
-					<button type="button" class="btn-secondary" onclick={refreshAudible} disabled={refreshingAudible} title="Check Audible for this series now">
+					<button type="button" class="btn-secondary" onclick={refreshAudible} disabled={refreshingAudible} title={t('seriesDetail.audibleRefreshTooltip')}>
 						<RefreshCw class="w-4 h-4" />
-						Refresh
+						{t('seriesDetail.refresh')}
 					</button>
 				{/if}
 			</div>
 			{#if audible.state === 'ready'}
 				{#if audible.audibleSeriesTitle || audible.ownedThrough !== null}
 					<p class="audible-meta">
-						{#if audible.audibleSeriesTitle}On Audible as <em>{audible.audibleSeriesTitle}</em>{/if}{#if audible.audibleSeriesTitle && audible.ownedThrough !== null} · {/if}{#if audible.ownedThrough !== null}you own through #{audible.ownedThrough}{/if}
+						{#if audible.audibleSeriesTitle}{t('seriesDetail.onAudibleAs')} <em>{audible.audibleSeriesTitle}</em>{/if}{#if audible.audibleSeriesTitle && audible.ownedThrough !== null}{' · '}{/if}{#if audible.ownedThrough !== null}{t('nextUp.ownedThrough', { number: audible.ownedThrough })}{/if}
 					</p>
 				{/if}
 				{#if audible.seriesInfo}
 					{@const info = audible.seriesInfo}
 					{@const parts = [
-						info.bookCount !== null ? `${info.bookCount} ${info.bookCount === 1 ? 'book' : 'books'}` : null,
-						info.firstReleaseYear !== null ? `first released ${info.firstReleaseYear}` : null,
-						info.totalRuntimeMin !== null ? (info.totalRuntimeMin < 60 ? `${info.totalRuntimeMin}m total` : `${Math.round(info.totalRuntimeMin / 60)}h total`) : null
+						info.bookCount !== null ? tp('common.books', info.bookCount) : null,
+						info.firstReleaseYear !== null ? t('seriesDetail.firstReleased', { year: info.firstReleaseYear }) : null,
+						info.totalRuntimeMin !== null ? (info.totalRuntimeMin < 60 ? t('seriesDetail.totalMinutes', { minutes: info.totalRuntimeMin }) : t('seriesDetail.totalHours', { hours: Math.round(info.totalRuntimeMin / 60) })) : null
 					].filter(Boolean)}
 					{#if parts.length > 0}
 						<p class="audible-meta">{parts.join(' · ')}</p>
 					{/if}
 				{/if}
 				{#if audible.lastRefreshFailed}
-					<p class="audible-meta warn">The last check couldn't refresh this list; showing the saved copy.</p>
+					<p class="audible-meta warn">{t('seriesDetail.lastRefreshFailed')}</p>
 				{/if}
 				{#if audible.suggestions.length > 0}
 					<div class="suggestion-list">
@@ -637,14 +643,14 @@
 						{/each}
 					</div>
 				{:else}
-					<p class="audible-empty">All caught up — you own every book Audible lists.</p>
+					<p class="audible-empty">{t('seriesDetail.caughtUp')}</p>
 				{/if}
 			{:else if audible.state === 'unchecked'}
-				<p class="audible-empty">No Audible data yet.</p>
+				<p class="audible-empty">{t('seriesDetail.unchecked')}</p>
 			{:else if audible.state === 'no_match'}
-				<p class="audible-empty">No Audible data for this series.</p>
+				<p class="audible-empty">{t('seriesDetail.noMatch')}</p>
 			{:else}
-				<p class="audible-empty">Couldn't reach Audible on the last check.</p>
+				<p class="audible-empty">{t('seriesDetail.unreachable')}</p>
 			{/if}
 		</div>
 	{/if}

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.60.0] - 2027-01-01
+
+### Added
+- **Series, author and narrator pages in Italian** - the page of a series, an author or a narrator follows the interface language: header, reading progress, missing books, description, biography, notes and tags, the book list controls, the Audible section of a series page and every message. Birth and death dates are written in the chosen language.
+- The "Share to public library" and "Un-share" buttons of these pages, with their confirmation, are translated too.
+
+### Fixed
+- The edit, tag, selection and view buttons of these pages, and the close buttons of the share confirmation, now have accessible names.
+
 ## [2.59.0] - 2027-01-01
 
 ### Added

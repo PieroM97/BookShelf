@@ -20,6 +20,8 @@
 	import DynamicIcon from '#lib/components/ui/DynamicIcon.svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import { formatDate } from '#lib/utils/date.ts';
+	import { t, tp, currentLocale } from '#lib/i18n/index.ts';
+	import { formatNumber, formatRating } from '#lib/i18n/numbers.ts';
 	import { externalLink } from '#lib/utils/externalLink.ts';
 
 	let { data } = $props();
@@ -62,12 +64,12 @@
 				body: JSON.stringify({ name: data.narrator.name, bio: editBioValue })
 			});
 			if (res.ok) {
-				toasts.success('Biography saved');
+				toasts.success(t('entityDetail.bioSaved'));
 				editingBio = false;
 				invalidateAll();
 			} else {
 				const err = await res.json();
-				toasts.error(err.message || 'Failed to save biography');
+				toasts.error(err.message || t('entityDetail.bioFailed'));
 			}
 		} finally {
 			savingBio = false;
@@ -84,12 +86,12 @@
 				body: JSON.stringify({ notes: editNotesValue })
 			});
 			if (res.ok) {
-				toasts.success('Notes saved');
+				toasts.success(t('bookDetail.notesSaved'));
 				editingNotes = false;
 				invalidateAll();
 			} else {
 				const err = await res.json();
-				toasts.error(err.message || 'Failed to save notes');
+				toasts.error(err.message || t('bookDetail.notesFailed'));
 			}
 		} finally {
 			savingNotes = false;
@@ -119,14 +121,14 @@
 					if (addedTag) {
 						narratorTags = [...narratorTags, addedTag];
 					}
-					toasts.success('Tag added');
+					toasts.success(t('entityDetail.tagAdded'));
 				} else {
 					narratorTags = narratorTags.filter(t => t.id !== tagId);
-					toasts.success('Tag removed');
+					toasts.success(t('entityDetail.tagRemoved'));
 				}
 			} else {
 				const err = await res.json();
-				toasts.error(err.message || 'Failed to toggle tag');
+				toasts.error(err.message || t('entityDetail.tagFailed'));
 			}
 		} finally {
 			togglingTag = null;
@@ -134,7 +136,7 @@
 	}
 
 	async function handleDelete() {
-		if (!confirm('Are you sure you want to delete this narrator?')) {
+		if (!confirm(t('narratorModal.confirmDelete'))) {
 			return;
 		}
 		deleting = true;
@@ -143,11 +145,11 @@
 				method: 'DELETE'
 			});
 			if (res.ok) {
-				toasts.success('Narrator deleted');
+				toasts.success(t('narratorDetail.deleted'));
 				goto('/narrators');
 			} else {
 				const err = await res.json();
-				toasts.error(err.message || 'Failed to delete narrator');
+				toasts.error(err.message || t('narratorModal.deleteFailed'));
 			}
 		} finally {
 			deleting = false;
@@ -163,7 +165,7 @@
 	<!-- Back navigation -->
 	<button type="button" onclick={() => history.back()} class="back-link">
 		<ArrowLeft class="w-4 h-4" />
-		Back
+		{t('common.back')}
 	</button>
 
 	<!-- Header section -->
@@ -188,9 +190,9 @@
 					{#if data.narrator.birthDate}
 						<span class="meta-item">
 							<Calendar class="w-3.5 h-3.5" />
-							Born {formatDate(data.narrator.birthDate)}
+							{t('entityDetail.born', { date: formatDate(data.narrator.birthDate, 'long', currentLocale()) })}
 							{#if data.narrator.deathDate}
-								- Died {formatDate(data.narrator.deathDate)}
+								– {t('entityDetail.died', { date: formatDate(data.narrator.deathDate, 'long', currentLocale()) })}
 							{/if}
 						</span>
 					{/if}
@@ -199,7 +201,7 @@
 					{#if data.narrator.website}
 						<a href={externalLink(data.narrator.website)} target="_blank" rel="noopener noreferrer" class="narrator-link">
 							<Globe class="w-3.5 h-3.5" />
-							Website
+							{t('person.website')}
 							<ExternalLink class="w-3 h-3" />
 						</a>
 					{/if}
@@ -225,7 +227,7 @@
 			{#if data.canEdit}
 			<a href="/narrators/{data.narrator.id}/edit" class="btn-secondary">
 				<Edit2 class="w-4 h-4" />
-				Edit
+				{t('common.edit')}
 			</a>
 			<button
 				type="button"
@@ -234,7 +236,7 @@
 				disabled={deleting}
 			>
 				<Trash2 class="w-4 h-4" />
-				Delete
+				{t('common.delete')}
 			</button>
 			{/if}
 		</div>
@@ -247,12 +249,12 @@
 			<div class="progress-stats">
 				<span class="stat-inline">
 					<Headphones class="w-3.5 h-3.5" />
-					<strong>{data.narrator.bookCount}</strong> book{data.narrator.bookCount !== 1 ? 's' : ''}
+					<strong>{data.narrator.bookCount}</strong> {tp('entityDetail.booksNoun', data.narrator.bookCount)}
 				</span>
 				{#if data.narrator.avgRating}
 					<span class="stat-inline rating">
 						<Star class="w-3.5 h-3.5" style="fill: #f59e0b; color: #f59e0b;" />
-						{data.narrator.avgRating}
+						{formatRating(data.narrator.avgRating)}
 					</span>
 				{/if}
 			</div>
@@ -264,9 +266,9 @@
 		<!-- Biography -->
 		<div class="detail-card">
 			<div class="detail-header">
-				<h3 class="detail-title">Biography</h3>
+				<h3 class="detail-title">{t('person.biography')}</h3>
 				{#if data.canEdit && !editingBio}
-					<button type="button" class="edit-icon-btn" onclick={startEditBio} title="Edit">
+					<button type="button" class="edit-icon-btn" onclick={startEditBio} title={t('common.edit')} aria-label={t('common.edit')}>
 						<Pencil class="w-3 h-3" />
 					</button>
 				{/if}
@@ -276,16 +278,16 @@
 					<textarea
 						class="edit-textarea"
 						bind:value={editBioValue}
-						placeholder="Add a biography..."
+						placeholder={t('entityDetail.addBio')}
 						rows="3"
 					></textarea>
 					<div class="edit-actions">
 						<button type="button" class="btn-save-sm" onclick={saveBio} disabled={savingBio}>
 							<Check class="w-3 h-3" />
-							{savingBio ? 'Saving...' : 'Save'}
+							{savingBio ? t('common.saving') : t('common.save')}
 						</button>
 						<button type="button" class="btn-cancel-sm" onclick={cancelBioEdit} disabled={savingBio}>
-							Cancel
+							{t('common.cancel')}
 						</button>
 					</div>
 				</div>
@@ -294,13 +296,13 @@
 					{#if data.narrator.bio}
 						<span class="detail-text">{data.narrator.bio}</span>
 					{:else}
-						<span class="detail-placeholder">Click to add...</span>
+						<span class="detail-placeholder">{t('entityDetail.clickToAdd')}</span>
 					{/if}
 				</button>
 			{:else if data.narrator.bio}
 				<span class="detail-text">{data.narrator.bio}</span>
 			{:else}
-				<span class="detail-placeholder">No biography</span>
+				<span class="detail-placeholder">{t('entityDetail.noBio')}</span>
 			{/if}
 		</div>
 
@@ -308,9 +310,9 @@
 		{#if data.canWriteNotes}
 		<div class="detail-card">
 			<div class="detail-header">
-				<h3 class="detail-title">Notes</h3>
+				<h3 class="detail-title">{t('entityDetail.notes')}</h3>
 				{#if !editingNotes}
-					<button type="button" class="edit-icon-btn" onclick={startEditNotes} title="Edit">
+					<button type="button" class="edit-icon-btn" onclick={startEditNotes} title={t('common.edit')} aria-label={t('common.edit')}>
 						<Pencil class="w-3 h-3" />
 					</button>
 				{/if}
@@ -320,16 +322,16 @@
 					<textarea
 						class="edit-textarea"
 						bind:value={editNotesValue}
-						placeholder="Add notes..."
+						placeholder={t('entityDetail.addNotes')}
 						rows="3"
 					></textarea>
 					<div class="edit-actions">
 						<button type="button" class="btn-save-sm" onclick={saveNotes} disabled={savingNotes}>
 							<Check class="w-3 h-3" />
-							{savingNotes ? 'Saving...' : 'Save'}
+							{savingNotes ? t('common.saving') : t('common.save')}
 						</button>
 						<button type="button" class="btn-cancel-sm" onclick={cancelNotesEdit} disabled={savingNotes}>
-							Cancel
+							{t('common.cancel')}
 						</button>
 					</div>
 				</div>
@@ -338,7 +340,7 @@
 					{#if data.myNotes}
 						<span class="detail-text">{data.myNotes}</span>
 					{:else}
-						<span class="detail-placeholder">Click to add...</span>
+						<span class="detail-placeholder">{t('entityDetail.clickToAdd')}</span>
 					{/if}
 				</button>
 			{/if}
@@ -348,9 +350,9 @@
 		<!-- Tags -->
 		<div class="detail-card detail-card-wide">
 			<div class="detail-header">
-				<h3 class="detail-title">Tags</h3>
+				<h3 class="detail-title">{t('entityDetail.tags')}</h3>
 				{#if data.canEdit}
-				<button type="button" class="edit-icon-btn" onclick={() => editingTags = !editingTags} title={editingTags ? 'Done' : 'Edit tags'}>
+				<button type="button" class="edit-icon-btn" onclick={() => editingTags = !editingTags} title={editingTags ? t('entityDetail.done') : t('entityDetail.editTags')} aria-label={editingTags ? t('entityDetail.done') : t('entityDetail.editTags')}>
 					{#if editingTags}
 						<Check class="w-3 h-3" />
 					{:else}
@@ -402,10 +404,10 @@
 						</div>
 					{:else if data.canEdit}
 						<button type="button" class="detail-content-btn" onclick={() => editingTags = true}>
-							<span class="detail-placeholder">Click to add tags...</span>
+							<span class="detail-placeholder">{t('entityDetail.clickToAddTags')}</span>
 						</button>
 					{:else}
-						<span class="detail-placeholder">No tags</span>
+						<span class="detail-placeholder">{t('entityDetail.noTags')}</span>
 					{/if}
 				{/if}
 			</div>
@@ -417,7 +419,7 @@
 		<div class="audiobooks-header">
 			<h2 class="section-title">
 				<BookOpen class="w-5 h-5" />
-				Books ({data.books.length})
+				{t('entityDetail.books', { count: data.books.length })}
 			</h2>
 		</div>
 
@@ -440,7 +442,7 @@
 						{#if book.rating}
 							<div class="book-rating">
 								<Star class="w-3 h-3" style="color: #fbbf24; fill: #fbbf24;" />
-								<span>{book.rating}</span>
+								<span>{formatNumber(book.rating)}</span>
 							</div>
 						{/if}
 					</a>
@@ -449,7 +451,7 @@
 		{:else}
 			<div class="empty-state">
 				<BookOpen class="w-12 h-12" />
-				<p>No books by this narrator yet</p>
+				<p>{t('narratorDetail.noBooks')}</p>
 			</div>
 		{/if}
 	</div>

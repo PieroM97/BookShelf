@@ -72,7 +72,23 @@ export const en = {
 	'narratorModal.andMore': 'and {count} more...',
 	'narratorModal.confirmDelete': 'Are you sure you want to delete this narrator?',
 	'narratorModal.deleteFailed': 'Failed to delete narrator',
-	'narratorModal.profileUrl': 'Profile URL'
+	'narratorModal.profileUrl': 'Profile URL',
+
+	// Author and narrator pages
+	'authorDetail.photoSaved': 'Photo saved from Wikipedia',
+	'authorDetail.photoFailed': 'Could not fetch a photo from Wikipedia',
+	'authorDetail.searchingPhoto': 'Searching…',
+	'authorDetail.fetchPhoto': 'Fetch from Wikipedia',
+	'authorDetail.confirmDelete': 'Are you sure you want to delete this author? This will not delete their books.',
+	'authorDetail.deleted': 'Author deleted',
+	'authorDetail.deleteFailed': 'Failed to delete author',
+	'authorDetail.allRead': 'All books read!',
+	'authorDetail.leftToRead.one': '{count} left to read',
+	'authorDetail.leftToRead.other': '{count} left to read',
+	'authorDetail.noSeries': 'No series',
+	'authorDetail.noBooks': 'No books by this author yet',
+	'narratorDetail.deleted': 'Narrator deleted',
+	'narratorDetail.noBooks': 'No books by this narrator yet'
 } as const;
 
 export const it: Record<keyof typeof en, string> = {
@@ -148,5 +164,21 @@ export const it: Record<keyof typeof en, string> = {
 	'narratorModal.andMore': 'e altri {count}...',
 	'narratorModal.confirmDelete': 'Vuoi davvero eliminare questo narratore?',
 	'narratorModal.deleteFailed': 'Impossibile eliminare il narratore',
-	'narratorModal.profileUrl': 'URL del profilo'
+	'narratorModal.profileUrl': 'URL del profilo',
+
+	// Author and narrator pages
+	'authorDetail.photoSaved': 'Foto salvata da Wikipedia',
+	'authorDetail.photoFailed': 'Impossibile recuperare una foto da Wikipedia',
+	'authorDetail.searchingPhoto': 'Ricerca…',
+	'authorDetail.fetchPhoto': 'Prendi da Wikipedia',
+	'authorDetail.confirmDelete': 'Vuoi davvero eliminare questo autore? I suoi libri non verranno eliminati.',
+	'authorDetail.deleted': 'Autore eliminato',
+	'authorDetail.deleteFailed': 'Impossibile eliminare l\'autore',
+	'authorDetail.allRead': 'Tutti i libri letti!',
+	'authorDetail.leftToRead.one': '{count} da leggere',
+	'authorDetail.leftToRead.other': '{count} da leggere',
+	'authorDetail.noSeries': 'Nessuna serie',
+	'authorDetail.noBooks': 'Ancora nessun libro di questo autore',
+	'narratorDetail.deleted': 'Narratore eliminato',
+	'narratorDetail.noBooks': 'Ancora nessun libro con questo narratore'
 };
