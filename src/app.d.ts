@@ -14,6 +14,7 @@ declare global {
 				role: string;
 				firstName: string | null;
 				lastName: string | null;
+				avatarPath: string | null;
 			} | null;
 		}
 		interface PageData {

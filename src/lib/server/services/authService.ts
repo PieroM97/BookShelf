@@ -15,6 +15,7 @@ export interface AuthUser {
 	role: string;
 	firstName: string | null;
 	lastName: string | null;
+	avatarPath: string | null;
 	isAdmin: boolean;
 }
 
@@ -123,6 +124,7 @@ export async function login(
 			role,
 			firstName: user.firstName,
 			lastName: user.lastName,
+			avatarPath: user.avatarPath,
 			isAdmin: role === 'admin'
 		}
 	};
@@ -164,6 +166,7 @@ export async function getSession(
 			role,
 			firstName: user.firstName,
 			lastName: user.lastName,
+			avatarPath: user.avatarPath,
 			isAdmin: role === 'admin'
 		},
 		expires: session.expires || ''
@@ -206,6 +209,7 @@ export async function validateCredentials(email: string, password: string): Prom
 		role,
 		firstName: user.firstName,
 		lastName: user.lastName,
+		avatarPath: user.avatarPath,
 		isAdmin: role === 'admin'
 	};
 }

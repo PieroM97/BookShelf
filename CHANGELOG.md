@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.45.0] - 2027-01-01
+
+### Added
+- **Profile photo**: in My Account, *Change photo* picks a JPG, PNG, WebP or GIF (up to 10 MB), which the browser crops to a centred square and scales to 256×256. *Remove photo* brings back the initial. Only you can change your own photo.
+- The photo shows on the account page, on the account button in the top bar and in its menu, and in Admin → Users. Other open tabs pick up a new photo straight away.
+- Photos live in the covers volume (`covers/avatars/`), so they survive container updates. Replacing or removing a photo, or deleting the user, deletes the old file. The server recognises the image from its bytes, not from its name or stated type.
+- The account button in the top bar now has an accessible name ("Account menu").
+
 ## [2.44.0] - 2027-01-01
 
 ### Added

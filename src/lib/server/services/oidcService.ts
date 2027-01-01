@@ -367,6 +367,7 @@ export async function createSessionForUser(
 		role,
 		firstName: user.firstName,
 		lastName: user.lastName,
+		avatarPath: user.avatarPath,
 		isAdmin: role === 'admin'
 	};
 

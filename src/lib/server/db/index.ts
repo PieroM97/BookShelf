@@ -1595,6 +1595,9 @@ function runMigrations() {
 		safeAddColumn('users', 'approvedAt', 'TEXT');
 		safeAddColumn('users', 'inviteCodeUsed', 'TEXT');
 
+		// Profile photo (/covers/avatars/<file>); drizzle/0012_user_avatar.sql mirrors this
+		safeAddColumn('users', 'avatarPath', 'TEXT');
+
 		// Migrate passwordHash to password column for V1 databases
 		if (columnExists('users', 'passwordHash') && columnExists('users', 'password')) {
 			try {

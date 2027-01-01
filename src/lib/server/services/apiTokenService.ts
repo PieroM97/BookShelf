@@ -101,7 +101,8 @@ export async function validateToken(token: string): Promise<AuthUser | null> {
 			email: users.email,
 			role: users.role,
 			firstName: users.firstName,
-			lastName: users.lastName
+			lastName: users.lastName,
+			avatarPath: users.avatarPath
 		})
 		.from(apiTokens)
 		.innerJoin(users, eq(apiTokens.userId, users.id))
@@ -136,6 +137,7 @@ export async function validateToken(token: string): Promise<AuthUser | null> {
 		role,
 		firstName: tokenRecord.firstName,
 		lastName: tokenRecord.lastName,
+		avatarPath: tokenRecord.avatarPath,
 		isAdmin: role === 'admin'
 	};
 }

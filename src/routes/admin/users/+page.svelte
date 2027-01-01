@@ -23,6 +23,7 @@
 		ArrowUpDown
 	} from 'lucide-svelte';
 	import { toasts } from '#lib/stores/toast.ts';
+	import UserAvatar from '#lib/components/ui/UserAvatar.svelte';
 
 	let { data } = $props();
 
@@ -326,10 +327,13 @@
 						{@const RoleIcon = info.icon}
 						<tr class="table-row">
 							<td class="table-cell font-medium" style="color: var(--text-primary);">
-								{user.username}
-								{#if user.id === data.currentUserId}
-									<span class="text-xs ml-1 px-1.5 py-0.5 rounded" style="background-color: var(--accent); color: white;">You</span>
-								{/if}
+								<div class="flex items-center gap-2">
+									<UserAvatar username={user.username} firstName={user.firstName} avatarPath={user.avatarPath} size={28} />
+									<span>{user.username}</span>
+									{#if user.id === data.currentUserId}
+										<span class="text-xs px-1.5 py-0.5 rounded" style="background-color: var(--accent); color: white;">You</span>
+									{/if}
+								</div>
 							</td>
 							<td class="table-cell" style="color: var(--text-secondary);">{user.email}</td>
 							<td class="table-cell" style="color: var(--text-secondary);">

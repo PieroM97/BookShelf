@@ -177,6 +177,7 @@ export const users = sqliteTable('users', {
 	role: text('role').default('member'), // admin, librarian, member, viewer, guest
 	firstName: text('firstName'),
 	lastName: text('lastName'),
+	avatarPath: text('avatarPath'), // /covers/avatars/<file>, null = initial circle
 	// Account security
 	failedLoginAttempts: integer('failedLoginAttempts').default(0),
 	lockoutUntil: text('lockoutUntil'),

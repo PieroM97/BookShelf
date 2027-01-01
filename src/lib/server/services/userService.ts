@@ -7,6 +7,7 @@ import { db, users, userPreferences, sessions, widgetInstances } from '#lib/serv
 import { eq, desc, asc, like, or, sql, count } from 'drizzle-orm';
 import { hashPassword } from './authService';
 import { getSetting, setSetting } from './settingsService';
+import { deleteAvatarFile } from './avatarService';
 import type { UserRole } from '#lib/server/db/schema.ts';
 
 export interface UserListItem {
@@ -16,6 +17,7 @@ export interface UserListItem {
 	role: string;
 	firstName: string | null;
 	lastName: string | null;
+	avatarPath: string | null;
 	createdAt: string | null;
 	lastLogin?: string | null;
 	isLocked: boolean;
@@ -103,6 +105,7 @@ export async function getUsers(options: {
 			role: users.role,
 			firstName: users.firstName,
 			lastName: users.lastName,
+			avatarPath: users.avatarPath,
 			createdAt: users.createdAt,
 			lockoutUntil: users.lockoutUntil
 		})
@@ -119,6 +122,7 @@ export async function getUsers(options: {
 		role: u.role || 'member',
 		firstName: u.firstName,
 		lastName: u.lastName,
+		avatarPath: u.avatarPath,
 		createdAt: u.createdAt,
 		isLocked: u.lockoutUntil ? new Date(u.lockoutUntil) > new Date() : false
 	}));
@@ -151,6 +155,7 @@ export async function getUserById(id: number): Promise<UserDetail | null> {
 		role: user.role || 'member',
 		firstName: user.firstName,
 		lastName: user.lastName,
+		avatarPath: user.avatarPath,
 		createdAt: user.createdAt,
 		updatedAt: user.updatedAt,
 		failedLoginAttempts: user.failedLoginAttempts,
@@ -326,6 +331,9 @@ export async function deleteUser(id: number): Promise<{ success: boolean; error?
 
 	// Delete user
 	await db.delete(users).where(eq(users.id, id));
+
+	// Their profile photo goes with them (after the row, so a failed delete keeps a working photo)
+	await deleteAvatarFile(existingUser.avatarPath);
 
 	// A deleted sync owner leaves sync failing clearly ("Sync owner not set") instead of creating unowned books
 	if ((await getSetting('integration.abs_owner_user_id')).trim() === String(id)) {

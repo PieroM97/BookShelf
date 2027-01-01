@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
+	import { goto, invalidateAll } from '$app/navigation';
 	import {
 		Search,
 		Plus,
@@ -32,16 +32,23 @@
 	import { APP_CONFIG } from '#lib/config/app.ts';
 	import GlobalSearch from '#lib/components/search/GlobalSearch.svelte';
 	import { theme } from '#lib/stores/theme.ts';
+	import UserAvatar from '#lib/components/ui/UserAvatar.svelte';
+	import { onAccountChange } from '#lib/utils/accountSync.ts';
 
 	interface NavUser {
 		id: number;
 		username: string;
 		email: string;
 		role: string | null;
+		firstName?: string | null;
+		avatarPath?: string | null;
 		isAdmin?: boolean;
 	}
 
 	let { user, onToggleSidebar }: { user: NavUser | null; onToggleSidebar?: () => void } = $props();
+
+	// Another tab changed the profile photo: reload the data so this navbar shows it too
+	$effect(() => onAccountChange(() => invalidateAll()));
 
 	let searchOpen = $state(false);
 	let userMenuOpen = $state(false);
@@ -167,18 +174,20 @@
 			<div class="relative ml-2">
 				<button
 					class="flex items-center gap-2 px-2 py-1 rounded-lg transition-colors hover:bg-[var(--bg-tertiary)]"
+					aria-label="Account menu"
 					onclick={() => { userMenuOpen = !userMenuOpen; addMenuOpen = false; }}
 				>
-					<div class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium" style="background-color: var(--accent); color: white;">
-						{user.username.charAt(0).toUpperCase()}
-					</div>
+					<UserAvatar username={user.username} firstName={user.firstName} avatarPath={user.avatarPath} size={32} />
 				</button>
 
 				{#if userMenuOpen}
 					<div class="dropdown-menu right-0 top-full mt-1 w-52 fade-in">
-						<div class="px-3 py-2 border-b" style="border-color: var(--border-color);">
-							<p class="font-medium" style="color: var(--text-primary);">{user.username}</p>
-							<p class="text-xs" style="color: var(--text-muted);">{user.email}</p>
+						<div class="px-3 py-2 border-b flex items-center gap-2.5" style="border-color: var(--border-color);">
+							<UserAvatar username={user.username} firstName={user.firstName} avatarPath={user.avatarPath} size={36} />
+							<div class="min-w-0">
+								<p class="font-medium truncate" style="color: var(--text-primary);">{user.username}</p>
+								<p class="text-xs truncate" style="color: var(--text-muted);">{user.email}</p>
+							</div>
 						</div>
 						<!-- Account Section -->
 						<div class="px-3 py-1 mt-1">

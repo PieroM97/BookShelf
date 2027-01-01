@@ -10,9 +10,14 @@
 		Loader2,
 		Check,
 		Settings,
-		ChevronRight
+		ChevronRight,
+		Camera,
+		Trash2
 	} from 'lucide-svelte';
 	import { toasts } from '#lib/stores/toast.ts';
+	import UserAvatar from '#lib/components/ui/UserAvatar.svelte';
+	import { uploadAvatarFile } from '#lib/utils/avatarImage.ts';
+	import { announceAccountChange } from '#lib/utils/accountSync.ts';
 
 	let { data } = $props();
 
@@ -34,6 +39,54 @@
 	});
 	let passwordLoading = $state(false);
 	let passwordError = $state('');
+
+	// Profile photo
+	let avatarInput = $state<HTMLInputElement | null>(null);
+	let avatarBusy = $state(false);
+
+	/** The photo changed: refresh this page and tell the user's other open tabs */
+	async function avatarChanged(message: string) {
+		toasts.success(message);
+		announceAccountChange();
+		await invalidateAll().catch(() => {});
+	}
+
+	async function uploadAvatar(file: File) {
+		avatarBusy = true;
+		try {
+			const result = await uploadAvatarFile(file);
+			if (result.ok) {
+				await avatarChanged('Profile photo updated');
+			} else {
+				toasts.error(result.message);
+			}
+		} finally {
+			avatarBusy = false;
+		}
+	}
+
+	function onAvatarPicked(e: Event) {
+		const input = e.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		input.value = ''; // picking the same file again still triggers a change
+		if (file) uploadAvatar(file);
+	}
+
+	async function removeAvatar() {
+		avatarBusy = true;
+		try {
+			const res = await fetch('/api/account/avatar', { method: 'DELETE' });
+			if (res.ok) {
+				await avatarChanged('Profile photo removed');
+			} else {
+				toasts.error('Failed to remove profile photo');
+			}
+		} catch {
+			toasts.error('Could not reach the server');
+		} finally {
+			avatarBusy = false;
+		}
+	}
 
 	async function saveProfile() {
 		profileLoading = true;
@@ -150,9 +203,44 @@
 		<!-- Left: User Info Card -->
 		<div class="lg:col-span-1">
 			<div class="card p-6">
-				<!-- Avatar placeholder -->
-				<div class="w-20 h-20 rounded-full mx-auto mb-4 flex items-center justify-center text-2xl font-bold" style="background-color: var(--accent); color: white;">
-					{(data.user.firstName?.[0] || data.user.username[0]).toUpperCase()}
+				<!-- Profile photo -->
+				<div class="flex justify-center mb-3">
+					<UserAvatar username={data.user.username} firstName={data.user.firstName} avatarPath={data.user.avatarPath} size={80} />
+				</div>
+				<input
+					bind:this={avatarInput}
+					type="file"
+					accept="image/jpeg,image/png,image/webp,image/gif"
+					class="hidden"
+					onchange={onAvatarPicked}
+				/>
+				<div class="flex flex-wrap justify-center gap-2 mb-4">
+					<button
+						type="button"
+						class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors disabled:opacity-50"
+						style="background-color: var(--bg-tertiary); color: var(--text-secondary);"
+						disabled={avatarBusy}
+						onclick={() => avatarInput?.click()}
+					>
+						{#if avatarBusy}
+							<Loader2 class="w-3.5 h-3.5 animate-spin" />
+						{:else}
+							<Camera class="w-3.5 h-3.5" />
+						{/if}
+						Change photo
+					</button>
+					{#if data.user.avatarPath}
+						<button
+							type="button"
+							class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors disabled:opacity-50"
+							style="background-color: var(--bg-tertiary); color: var(--text-secondary);"
+							disabled={avatarBusy}
+							onclick={removeAvatar}
+						>
+							<Trash2 class="w-3.5 h-3.5" />
+							Remove photo
+						</button>
+					{/if}
 				</div>
 
 				<h2 class="text-lg font-semibold text-center mb-1" style="color: var(--text-primary);">

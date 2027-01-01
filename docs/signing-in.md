@@ -8,6 +8,11 @@ There are two ways to sign in, and you can use both at once.
 - Five failed attempts lock the account for 15 minutes.
 - Password reset by email needs SMTP.
 
+## Profile Photo
+
+- In **My Account**, **Change photo** picks a JPG, PNG, WebP or GIF up to 10 MB; it is cropped to a centred square automatically. **Remove photo** goes back to your initial.
+- The photo appears in the top bar and in the admin's user list. Each person manages only their own photo.
+
 ## Single Sign-On
 
 - OpenID Connect through an identity provider such as Authentik, Keycloak, Google or GitHub.

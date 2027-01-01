@@ -26,6 +26,7 @@ export const GET: RequestHandler = async ({ locals }) => {
 			email: user.email,
 			firstName: user.firstName,
 			lastName: user.lastName,
+			avatarPath: user.avatarPath,
 			role: user.role,
 			createdAt: user.createdAt
 		}

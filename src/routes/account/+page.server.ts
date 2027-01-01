@@ -19,6 +19,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 			email: user.email,
 			firstName: user.firstName,
 			lastName: user.lastName,
+			avatarPath: user.avatarPath,
 			role: user.role,
 			createdAt: user.createdAt
 		}
