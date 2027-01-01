@@ -20,6 +20,7 @@ import * as series from './messages/series.ts';
 import * as people from './messages/people.ts';
 import * as lists from './messages/lists.ts';
 import * as adminUsers from './messages/adminUsers.ts';
+import * as adminSettings from './messages/adminSettings.ts';
 import * as adminOidc from './messages/adminOidc.ts';
 import * as adminSystem from './messages/adminSystem.ts';
 
@@ -38,6 +39,7 @@ export const AREAS = {
 	people,
 	lists,
 	adminUsers,
+	adminSettings,
 	adminOidc,
 	adminSystem
 };
@@ -56,6 +58,7 @@ export const en = {
 	...people.en,
 	...lists.en,
 	...adminUsers.en,
+	...adminSettings.en,
 	...adminOidc.en,
 	...adminSystem.en
 };
@@ -76,6 +79,7 @@ export const it: Record<MessageKey, string> = {
 	...people.it,
 	...lists.it,
 	...adminUsers.it,
+	...adminSettings.it,
 	...adminOidc.it,
 	...adminSystem.it
 };

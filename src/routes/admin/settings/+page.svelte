@@ -6,6 +6,7 @@
 	} from '@lucide/svelte';
 	import AbsLinkModal from '#lib/components/audiobook/AbsLinkModal.svelte';
 	import BackupPanel from '#lib/components/admin/BackupPanel.svelte';
+	import { t, tp, currentLocale, type MessageKey } from '#lib/i18n/index.ts';
 
 	interface Placeholder {
 		placeholder: string;
@@ -35,20 +36,20 @@
 	let activeTab = $state<TabId>('general');
 
 	// Tab definitions
-	const tabs: { id: TabId; label: string; icon: typeof Settings; description: string }[] = [
-		{ id: 'general', label: 'General', icon: Settings, description: 'Library and display settings' },
-		{ id: 'storage', label: 'Storage', icon: FolderOpen, description: 'File storage configuration' },
-		{ id: 'metadata', label: 'Metadata', icon: Database, description: 'Book metadata providers' },
+	const tabs: { id: TabId; label: string; icon: typeof Settings; description: string }[] = $derived([
+		{ id: 'general', label: t('adminSettings.general'), icon: Settings, description: 'Library and display settings' },
+		{ id: 'storage', label: t('adminSettings.storage'), icon: FolderOpen, description: 'File storage configuration' },
+		{ id: 'metadata', label: t('adminSettings.metadata'), icon: Database, description: 'Book metadata providers' },
 		{ id: 'opds', label: 'OPDS', icon: Rss, description: 'OPDS catalog settings' },
-		{ id: 'import', label: 'Import', icon: Upload, description: 'Import behavior' },
-		{ id: 'registration', label: 'Users', icon: UserPlus, description: 'User registration' },
+		{ id: 'import', label: t('adminSettings.import'), icon: Upload, description: 'Import behavior' },
+		{ id: 'registration', label: t('adminSettings.users'), icon: UserPlus, description: 'User registration' },
 		{ id: 'email', label: 'Email', icon: Mail, description: 'SMTP email settings' },
 		{ id: 'oidc', label: 'SSO', icon: KeyRound, description: 'OIDC/SSO providers' },
-		{ id: 'notifications', label: 'Notifications', icon: Bell, description: 'ntfy push notifications' },
-		{ id: 'integrations', label: 'Integrations', icon: Plug, description: 'Audiobookshelf and other services' },
-		{ id: 'backups', label: 'Backups', icon: Archive, description: 'Backup and restore' },
-		{ id: 'ui', label: 'UI', icon: Monitor, description: 'User interface settings' }
-	];
+		{ id: 'notifications', label: t('adminSettings.notifications'), icon: Bell, description: 'ntfy push notifications' },
+		{ id: 'integrations', label: t('adminSettings.integrations'), icon: Plug, description: 'Audiobookshelf and other services' },
+		{ id: 'backups', label: t('adminSettings.backups'), icon: Archive, description: 'Backup and restore' },
+		{ id: 'ui', label: t('adminSettings.ui'), icon: Monitor, description: 'User interface settings' }
+	]);
 
 	// Local copy of settings for editing
 	let editedSettings = $state<Record<string, string>>({});
@@ -95,34 +96,34 @@
 	let absPreviewOnly = $state(false);
 	let absSyncResult = $state<{ success: boolean; message: string } | null>(null);
 	const absRunning = $derived(syncingAbs || !!absSync.running);
-	const absIntervalOptions = [
-		{ value: '0', label: 'Off (Sync Now only)' },
-		{ value: '15', label: 'Every 15 minutes' },
-		{ value: '30', label: 'Every 30 minutes' },
-		{ value: '60', label: 'Every hour' },
-		{ value: '360', label: 'Every 6 hours' },
-		{ value: '720', label: 'Every 12 hours' },
-		{ value: '1440', label: 'Every 24 hours' }
-	];
+	const absIntervalOptions = $derived([
+		{ value: '0', label: t('adminSettings.absIntervalOff') },
+		{ value: '15', label: t('adminSettings.every15Minutes') },
+		{ value: '30', label: t('adminSettings.every30Minutes') },
+		{ value: '60', label: t('adminSettings.everyHour') },
+		{ value: '360', label: t('adminSettings.every6Hours') },
+		{ value: '720', label: t('adminSettings.every12Hours') },
+		{ value: '1440', label: t('adminSettings.every24Hours') }
+	]);
 
 	// Audible series suggestions
 	let audibleSuggest = $state(data.audibleSuggest);
 	let startingAudible = $state(false);
 	let audibleRefreshResult = $state<{ success: boolean; message: string } | null>(null);
 	const audibleRunning = $derived(startingAudible || !!audibleSuggest.running);
-	const audibleIntervalOptions = [
-		{ value: '0', label: 'Off (Refresh Now only)' },
-		{ value: '360', label: 'Every 6 hours' },
-		{ value: '720', label: 'Every 12 hours' },
-		{ value: '1440', label: 'Daily' },
-		{ value: '10080', label: 'Weekly' }
-	];
+	const audibleIntervalOptions = $derived([
+		{ value: '0', label: t('adminSettings.audibleIntervalOff') },
+		{ value: '360', label: t('adminSettings.every6Hours') },
+		{ value: '720', label: t('adminSettings.every12Hours') },
+		{ value: '1440', label: t('adminSettings.daily') },
+		{ value: '10080', label: t('adminSettings.weekly') }
+	]);
 	const audibleNextRunLabel = $derived.by(() => {
-		if (!audibleSuggest.enabled) return 'Not scheduled (Audible metadata is off)';
-		if (audibleSuggest.schedule.nextRunAt === null) return 'Not scheduled (Refresh Now only)';
+		if (!audibleSuggest.enabled) return t('adminSettings.audibleNotScheduledOff');
+		if (audibleSuggest.schedule.nextRunAt === null) return t('adminSettings.audibleNotScheduledManual');
 		const next = new Date(audibleSuggest.schedule.nextRunAt);
-		if (next.getTime() <= Date.now()) return 'Due now (within a minute)';
-		return `≈ ${next.toLocaleString()}`;
+		if (next.getTime() <= Date.now()) return t('adminSettings.dueNow');
+		return `≈ ${next.toLocaleString(currentLocale())}`;
 	});
 
 	async function loadAudibleSuggest() {
@@ -141,10 +142,10 @@
 			const res = await fetch('/api/admin/audible-suggest/refresh', { method: 'POST' });
 			const result = await res.json();
 			audibleRefreshResult = res.status === 202
-				? { success: true, message: `Refresh #${result.runId} started` }
-				: { success: false, message: result.message || 'Refresh failed to start' };
+				? { success: true, message: t('adminSettings.audibleRefreshStarted', { id: result.runId }) }
+				: { success: false, message: result.message || t('adminSettings.audibleRefreshStartFailed') };
 		} catch {
-			audibleRefreshResult = { success: false, message: 'Failed to start the refresh' };
+			audibleRefreshResult = { success: false, message: t('adminSettings.audibleRefreshError') };
 		} finally {
 			startingAudible = false;
 			await loadAudibleSuggest();
@@ -168,10 +169,10 @@
 		try {
 			const res = await fetch('/api/v1/admin/abs/unlinked');
 			const body = await res.json();
-			if (!res.ok) throw new Error(body.message || 'Failed to load audiobooks');
+			if (!res.ok) throw new Error(body.message || t('adminSettings.loadAudiobooksFailed'));
 			absLinkStats = body;
 		} catch (e) {
-			absLinkStatsError = e instanceof Error ? e.message : 'Failed to load audiobooks';
+			absLinkStatsError = e instanceof Error ? e.message : t('adminSettings.loadAudiobooksFailed');
 		}
 	}
 
@@ -189,11 +190,11 @@
 
 	// Saved schedule; the selector may hold an unsaved change
 	const absNextRunLabel = $derived.by(() => {
-		if (!absSync.enabled) return 'Not scheduled (sync is off)';
-		if (absSync.schedule.nextRunAt === null) return 'Not scheduled (Sync Now only)';
+		if (!absSync.enabled) return t('adminSettings.absNotScheduledOff');
+		if (absSync.schedule.nextRunAt === null) return t('adminSettings.absNotScheduledManual');
 		const next = new Date(absSync.schedule.nextRunAt);
-		if (next.getTime() <= Date.now()) return 'Due now (within a minute)';
-		return `≈ ${next.toLocaleString()}`;
+		if (next.getTime() <= Date.now()) return t('adminSettings.dueNow');
+		return `≈ ${next.toLocaleString(currentLocale())}`;
 	});
 
 	async function refreshAbsSync() {
@@ -281,53 +282,141 @@
 	});
 
 	// Category display info
-	const categoryInfo: Record<string, { icon: typeof Settings; title: string; description: string }> = {
+	const categoryInfo: Record<string, { icon: typeof Settings; title: string; description: string }> = $derived({
 		storage: {
 			icon: FolderOpen,
-			title: 'Storage',
-			description: 'Configure where files are stored on the server'
+			title: t('adminSettings.storage'),
+			description: t('adminSettings.storageDesc')
 		},
 		library: {
 			icon: BookOpen,
-			title: 'Library',
-			description: 'General library settings'
+			title: t('adminSettings.library'),
+			description: t('adminSettings.libraryDesc')
 		},
 		display: {
 			icon: Monitor,
-			title: 'Display',
-			description: 'Customize how books are displayed'
+			title: t('adminSettings.display'),
+			description: t('adminSettings.displayDesc')
 		},
 		opds: {
 			icon: Rss,
-			title: 'OPDS Catalog',
-			description: 'Settings for the OPDS ebook catalog'
+			title: t('adminSettings.opdsCatalog'),
+			description: t('adminSettings.opdsCatalogDesc')
 		},
 		import: {
 			icon: Upload,
-			title: 'Import',
-			description: 'Configure import behavior'
+			title: t('adminSettings.import'),
+			description: t('adminSettings.importDesc')
 		},
 		metadata: {
 			icon: Database,
-			title: 'Metadata Providers',
-			description: 'Configure book metadata lookup sources'
+			title: t('adminSettings.metadataProviders'),
+			description: t('adminSettings.metadataProvidersDesc')
 		},
 		registration: {
 			icon: UserPlus,
-			title: 'User Registration',
-			description: 'Configure public signup and email verification'
+			title: t('adminSettings.registration'),
+			description: t('adminSettings.registrationDesc')
 		},
 		email: {
 			icon: Mail,
 			title: 'Email / SMTP',
-			description: 'Configure SMTP settings for email notifications'
+			description: t('adminSettings.emailDesc')
 		},
 		ui: {
 			icon: Monitor,
-			title: 'User Interface',
-			description: 'Configure UI behavior and notifications'
+			title: t('adminSettings.userInterface'),
+			description: t('adminSettings.userInterfaceDesc')
 		}
+	});
+
+	// The server sends English labels: show ours by setting key, the server's for any other key
+	const SETTING_KEYS: Record<string, { label?: MessageKey; description: MessageKey }> = {
+		'storage.covers_path': { label: 'adminSettings.coversPath', description: 'adminSettings.coversPathDesc' },
+		'storage.ebooks_path': { label: 'adminSettings.ebooksPath', description: 'adminSettings.ebooksPathDesc' },
+		'storage.temp_path': { label: 'adminSettings.tempPath', description: 'adminSettings.tempPathDesc' },
+		'storage.ebook_path_pattern': { label: 'adminSettings.ebookPattern', description: 'adminSettings.ebookPatternDesc' },
+		'storage.cover_path_pattern': { label: 'adminSettings.coverPattern', description: 'adminSettings.coverPatternDesc' },
+		'storage.audiobooks_path': { label: 'adminSettings.audiobooksPath', description: 'adminSettings.audiobooksPathDesc' },
+		'storage.audiobook_path_pattern': { label: 'adminSettings.audiobookPattern', description: 'adminSettings.audiobookPatternDesc' },
+		'storage.auto_organize': { label: 'adminSettings.autoOrganize', description: 'adminSettings.autoOrganizeDesc' },
+		'library.name': { label: 'adminSettings.libraryName', description: 'adminSettings.libraryNameDesc' },
+		'library.default_status': { label: 'adminSettings.defaultStatus', description: 'adminSettings.defaultStatusDesc' },
+		'library.enable_public_library': { label: 'adminSettings.publicLibrarySetting', description: 'adminSettings.publicLibrarySettingDesc' },
+		'registration.allow_signup': { label: 'adminSettings.allowSignup', description: 'adminSettings.allowSignupDesc' },
+		'registration.require_email_verification': { label: 'adminSettings.requireVerification', description: 'adminSettings.requireVerificationDesc' },
+		'registration.default_role': { label: 'adminSettings.defaultRole', description: 'adminSettings.defaultRoleDesc' },
+		'registration.require_admin_approval': { label: 'adminSettings.requireApproval', description: 'adminSettings.requireApprovalDesc' },
+		'registration.require_invite_code': { label: 'adminSettings.requireInvite', description: 'adminSettings.requireInviteDesc' },
+		'display.books_per_page': { label: 'adminSettings.booksPerPage', description: 'adminSettings.booksPerPageDesc' },
+		'display.default_sort': { label: 'adminSettings.defaultSort', description: 'adminSettings.defaultSortDesc' },
+		'display.default_view': { label: 'adminSettings.defaultView', description: 'adminSettings.defaultViewDesc' },
+		'opds.enabled': { label: 'adminSettings.opdsEnabled', description: 'adminSettings.opdsEnabledDesc' },
+		'opds.items_per_page': { label: 'adminSettings.opdsPerPage', description: 'adminSettings.opdsPerPageDesc' },
+		'import.auto_detect_series': { label: 'adminSettings.detectSeries', description: 'adminSettings.detectSeriesDesc' },
+		'import.download_covers': { label: 'adminSettings.downloadCovers', description: 'adminSettings.downloadCoversDesc' },
+		'metadata.googlebooks_enabled': { description: 'adminSettings.googleBooksDesc' },
+		'metadata.googlebooks_api_key': { label: 'adminSettings.googleBooksKey', description: 'adminSettings.googleBooksKeyDesc' },
+		'metadata.openlibrary_enabled': { description: 'adminSettings.openLibraryDesc' },
+		'metadata.hardcover_enabled': { description: 'adminSettings.hardcoverDesc' },
+		'metadata.hardcover_api_key': { label: 'adminSettings.hardcoverKey', description: 'adminSettings.hardcoverKeyDesc' },
+		'metadata.comicvine_enabled': { description: 'adminSettings.comicVineDesc' },
+		'metadata.comicvine_api_key': { label: 'adminSettings.comicVineKey', description: 'adminSettings.comicVineKeyDesc' },
+		'metadata.audible_enabled': { description: 'adminSettings.audibleDesc' },
+		'metadata.audible_domain': { label: 'adminSettings.audibleDomain', description: 'adminSettings.audibleDomainDesc' },
+		'ui.show_whats_new_modal': { label: 'adminSettings.whatsNew', description: 'adminSettings.whatsNewDesc' }
 	};
+	function settingLabel(setting: Setting): string {
+		const key = SETTING_KEYS[setting.key]?.label;
+		return key ? t(key) : setting.label;
+	}
+	function settingDescription(setting: Setting): string {
+		const key = SETTING_KEYS[setting.key]?.description;
+		return key ? t(key) : setting.description;
+	}
+
+	// Pattern placeholders, also described in English by the server
+	const PLACEHOLDER_KEYS: Record<string, MessageKey> = {
+		'{author}': 'adminSettings.phAuthor',
+		'{authors}': 'adminSettings.phAuthors',
+		'{series}': 'adminSettings.phSeries',
+		'{seriesIndex}': 'adminSettings.phSeriesIndex',
+		'{title}': 'adminSettings.phTitle',
+		'{subtitle}': 'adminSettings.phSubtitle',
+		'{year}': 'adminSettings.phYear',
+		'{format}': 'adminSettings.phFormat',
+		'{genre}': 'adminSettings.phGenre',
+		'{publisher}': 'adminSettings.phPublisher',
+		'{language}': 'adminSettings.phLanguage',
+		'{filename}': 'adminSettings.phFilename'
+	};
+	function placeholderDescription(ph: Placeholder): string {
+		const key = PLACEHOLDER_KEYS[ph.placeholder];
+		return key ? t(key) : ph.description;
+	}
+
+	// Run modes, triggers and statuses stored by the sync services
+	const RUN_WORDS: Record<string, MessageKey> = {
+		preview: 'adminSettings.modePreview',
+		apply: 'adminSettings.modeApply',
+		manual: 'adminSettings.triggerManual',
+		scheduled: 'adminSettings.triggerScheduled',
+		running: 'adminSettings.statusRunning',
+		succeeded: 'adminSettings.statusSucceeded',
+		partial: 'adminSettings.statusPartial',
+		failed: 'adminSettings.statusFailed',
+		abandoned: 'adminSettings.statusAbandoned'
+	};
+	function runWord(value: string): string {
+		const key = RUN_WORDS[value];
+		return key ? t(key) : value;
+	}
+
+	function roleLabel(role: string | null): string {
+		if (role === 'admin') return t('adminSettings.roleAdmin');
+		if (role === 'librarian') return t('adminSettings.roleLibrarian');
+		return role ?? '';
+	}
 
 	// Get settings for a specific tab
 	function getSettingsForTab(tabId: TabId): [string, Setting[]][] {
@@ -363,7 +452,7 @@
 
 			if (!response.ok) {
 				const err = await response.json();
-				throw new Error(err.message || 'Failed to save settings');
+				throw new Error(err.message || t('adminSettings.saveFailed'));
 			}
 
 			if (newAbsApiKey) {
@@ -374,7 +463,7 @@
 			void refreshAbsSync();
 			setTimeout(() => saveSuccess = false, 3000);
 		} catch (e) {
-			saveError = e instanceof Error ? e.message : 'Failed to save settings';
+			saveError = e instanceof Error ? e.message : t('adminSettings.saveFailed');
 		} finally {
 			isSaving = false;
 		}
@@ -405,7 +494,7 @@
 
 	async function sendTestEmail() {
 		if (!testEmailAddress.trim()) {
-			emailTestResult = { success: false, message: 'Please enter an email address' };
+			emailTestResult = { success: false, message: t('adminSettings.enterEmail') };
 			return;
 		}
 
@@ -422,10 +511,10 @@
 			const result = await res.json();
 			emailTestResult = {
 				success: result.success,
-				message: result.success ? 'Test email sent successfully!' : result.error || 'Failed to send test email'
+				message: result.success ? t('adminSettings.testEmailSent') : result.error || t('adminSettings.testEmailFailed')
 			};
 		} catch {
-			emailTestResult = { success: false, message: 'Failed to send test email' };
+			emailTestResult = { success: false, message: t('adminSettings.testEmailFailed') };
 		} finally {
 			testingEmail = false;
 		}
@@ -445,10 +534,10 @@
 			const result = await res.json();
 			ntfyTestResult = {
 				success: result.success,
-				message: result.success ? 'Test notification sent!' : result.error || 'Failed to send notification'
+				message: result.success ? t('adminSettings.ntfyTestSent') : result.error || t('adminSettings.ntfySendFailed')
 			};
 		} catch {
-			ntfyTestResult = { success: false, message: 'Failed to send test notification' };
+			ntfyTestResult = { success: false, message: t('adminSettings.ntfyTestFailed') };
 		} finally {
 			testingNtfy = false;
 		}
@@ -470,16 +559,16 @@
 
 			const result = await res.json();
 			if (result.ok) {
-				const count = `${result.libraries} librar${result.libraries === 1 ? 'y' : 'ies'}`;
+				const count = tp('adminSettings.absLibraries', result.libraries);
 				absTestResult = {
 					success: true,
-					message: result.libraryName ? `Connected: ${count}, syncing "${result.libraryName}"` : `Connected: ${count}`
+					message: result.libraryName ? t('adminSettings.absConnectedSyncing', { libraries: count, name: result.libraryName }) : t('adminSettings.absConnected', { libraries: count })
 				};
 			} else {
-				absTestResult = { success: false, message: result.error || result.message || 'Connection failed' };
+				absTestResult = { success: false, message: result.error || result.message || t('adminSettings.connectionFailed') };
 			}
 		} catch {
-			absTestResult = { success: false, message: 'Failed to test connection' };
+			absTestResult = { success: false, message: t('adminSettings.testConnectionFailed') };
 		} finally {
 			testingAbs = false;
 		}
@@ -497,12 +586,12 @@
 			});
 			const result = await res.json();
 			if (res.status === 202) {
-				absSyncResult = { success: true, message: `${absPreviewOnly ? 'Preview' : 'Sync'} #${result.runId} started` };
+				absSyncResult = { success: true, message: t(absPreviewOnly ? 'adminSettings.absPreviewStarted' : 'adminSettings.absSyncStarted', { id: result.runId }) };
 			} else {
-				absSyncResult = { success: false, message: result.message || 'Sync failed to start' };
+				absSyncResult = { success: false, message: result.message || t('adminSettings.absSyncStartFailed') };
 			}
 		} catch {
-			absSyncResult = { success: false, message: 'Failed to start sync' };
+			absSyncResult = { success: false, message: t('adminSettings.absSyncStartError') };
 		} finally {
 			syncingAbs = false;
 			await refreshAbsSync();
@@ -516,11 +605,11 @@
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({ 'integration.abs_api_key': '' })
 			});
-			if (!res.ok) throw new Error('Failed to clear API key');
+			if (!res.ok) throw new Error(t('adminSettings.clearKeyFailed'));
 			absApiKeySet = false;
 			absApiKeyInput = '';
 		} catch (e) {
-			saveError = e instanceof Error ? e.message : 'Failed to clear API key';
+			saveError = e instanceof Error ? e.message : t('adminSettings.clearKeyFailed');
 		}
 	}
 
@@ -545,7 +634,7 @@
 			});
 
 			if (!res.ok) {
-				throw new Error('Failed to verify hashes');
+				throw new Error(t('adminSettings.verifyFailed'));
 			}
 
 			hashResult = await res.json();
@@ -558,7 +647,7 @@
 				added: 0,
 				unchanged: 0,
 				missing: [],
-				errors: [{ id: 0, title: 'Error', error: e instanceof Error ? e.message : 'Unknown error' }]
+				errors: [{ id: 0, title: t('adminSettings.error'), error: e instanceof Error ? e.message : t('adminSettings.unknownError') }]
 			};
 		} finally {
 			generatingHashes = false;
@@ -574,15 +663,15 @@
 </script>
 
 <svelte:head>
-	<title>System Settings - Admin - BookShelf</title>
+	<title>{t('adminSettings.pageTitle')}</title>
 </svelte:head>
 
 <div class="max-w-5xl mx-auto px-4 py-8">
 	<!-- Header -->
 	<div class="flex items-center justify-between mb-6">
 		<div>
-			<h1 class="text-2xl font-bold" style="color: var(--text-primary);">System Settings</h1>
-			<p class="text-sm mt-1" style="color: var(--text-secondary);">Configure application-wide settings</p>
+			<h1 class="text-2xl font-bold" style="color: var(--text-primary);">{t('adminSettings.title')}</h1>
+			<p class="text-sm mt-1" style="color: var(--text-secondary);">{t('adminSettings.subtitle')}</p>
 		</div>
 
 		{#if data.isAdmin && activeTab !== 'oidc' && activeTab !== 'backups'}
@@ -594,13 +683,13 @@
 			>
 				{#if isSaving}
 					<Loader2 class="w-4 h-4 animate-spin" />
-					Saving...
+					{t('common.saving')}
 				{:else if saveSuccess}
 					<Check class="w-4 h-4" />
-					Saved!
+					{t('adminSettings.saved')}
 				{:else}
 					<Save class="w-4 h-4" />
-					Save Changes
+					{t('adminSettings.saveChanges')}
 				{/if}
 			</button>
 		{/if}
@@ -617,9 +706,9 @@
 		<div class="mb-4 p-3 rounded-lg" style="background: rgba(234, 179, 8, 0.1); color: #eab308;">
 			<div class="flex items-center gap-2">
 				<AlertCircle class="w-5 h-5" />
-				<span class="font-medium">View Only</span>
+				<span class="font-medium">{t('adminSettings.viewOnly')}</span>
 			</div>
-			<p class="mt-1 text-sm">You need admin access to modify settings.</p>
+			<p class="mt-1 text-sm">{t('adminSettings.needAdmin')}</p>
 		</div>
 	{/if}
 
@@ -646,13 +735,13 @@
 				<div class="w-16 h-16 mx-auto rounded-xl flex items-center justify-center mb-4" style="background: var(--bg-tertiary);">
 					<KeyRound class="w-8 h-8" style="color: var(--accent);" />
 				</div>
-				<h2 class="text-xl font-semibold mb-2" style="color: var(--text-primary);">Single Sign-On (SSO)</h2>
+				<h2 class="text-xl font-semibold mb-2" style="color: var(--text-primary);">{t('adminSettings.ssoTitle')}</h2>
 				<p class="mb-6" style="color: var(--text-muted);">
-					Configure OIDC providers like Google, GitHub, Authentik, or Keycloak for SSO authentication.
+					{t('adminSettings.ssoIntro')}
 				</p>
 				<p class="local-login-status text-sm mb-6" style="color: var(--text-secondary);">
-					Password sign-in: <strong>{data.localLoginDisabled ? 'off' : 'on'}</strong>
-					<a href="/admin/settings/oidc" class="hover:underline" style="color: var(--accent);">(change)</a>
+					{t('adminSettings.passwordSignIn')} <strong>{data.localLoginDisabled ? t('adminSettings.off') : t('adminSettings.on')}</strong>
+					<a href="/admin/settings/oidc" class="hover:underline" style="color: var(--accent);">{t('adminSettings.change')}</a>
 				</p>
 				<a
 					href="/admin/settings/oidc"
@@ -660,7 +749,7 @@
 					style="background: var(--accent); color: white;"
 				>
 					<Shield class="w-5 h-5" />
-					Manage SSO Providers
+					{t('adminSettings.manageSso')}
 				</a>
 			</div>
 
@@ -676,18 +765,18 @@
 						</div>
 						<div>
 							<h2 class="text-lg font-semibold" style="color: var(--text-primary);">Email / SMTP</h2>
-							<p class="text-sm" style="color: var(--text-muted);">Configure email delivery for notifications</p>
+							<p class="text-sm" style="color: var(--text-muted);">{t('adminSettings.emailIntro')}</p>
 						</div>
 					</div>
 					{#if data.emailStatus.configured}
 						<span class="flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium" style="background: rgba(34, 197, 94, 0.1); color: #22c55e;">
 							<Check class="w-4 h-4" />
-							{data.emailStatus.configuredViaEnv ? 'Configured via Environment' : 'Configured'}
+							{data.emailStatus.configuredViaEnv ? t('adminSettings.configuredViaEnv') : t('adminSettings.configured')}
 						</span>
 					{:else}
 						<span class="flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium" style="background: rgba(234, 179, 8, 0.1); color: #eab308;">
 							<AlertCircle class="w-4 h-4" />
-							Not Configured
+							{t('adminSettings.notConfigured')}
 						</span>
 					{/if}
 				</div>
@@ -697,15 +786,14 @@
 					<div class="p-4 flex items-start gap-3" style="background: rgba(59, 130, 246, 0.05);">
 						<AlertCircle class="w-5 h-5 flex-shrink-0 mt-0.5" style="color: #3b82f6;" />
 						<div>
-							<p class="font-medium" style="color: var(--text-primary);">Configured via Environment Variables</p>
+							<p class="font-medium" style="color: var(--text-primary);">{t('adminSettings.envTitle')}</p>
 							<p class="text-sm mt-1" style="color: var(--text-muted);">
-								SMTP settings are currently configured through environment variables. The settings below are read-only.
-								To use database settings instead, remove the SMTP_HOST environment variable.
+								{t('adminSettings.envText')}
 							</p>
 							<div class="mt-3 grid grid-cols-2 gap-2 text-sm">
 								<div><span style="color: var(--text-muted);">Host:</span> <code class="px-1.5 py-0.5 rounded" style="background: var(--bg-tertiary);">{data.emailStatus.host}</code></div>
-								<div><span style="color: var(--text-muted);">Port:</span> <code class="px-1.5 py-0.5 rounded" style="background: var(--bg-tertiary);">{data.emailStatus.port}</code></div>
-								<div class="col-span-2"><span style="color: var(--text-muted);">From:</span> <code class="px-1.5 py-0.5 rounded" style="background: var(--bg-tertiary);">{data.emailStatus.from}</code></div>
+								<div><span style="color: var(--text-muted);">{t('adminSettings.port')}</span> <code class="px-1.5 py-0.5 rounded" style="background: var(--bg-tertiary);">{data.emailStatus.port}</code></div>
+								<div class="col-span-2"><span style="color: var(--text-muted);">{t('adminSettings.from')}</span> <code class="px-1.5 py-0.5 rounded" style="background: var(--bg-tertiary);">{data.emailStatus.from}</code></div>
 							</div>
 						</div>
 					</div>
@@ -715,8 +803,8 @@
 					<!-- SMTP Host -->
 					<div class="p-4 flex items-start gap-4">
 						<div class="flex-1">
-							<label for="email.smtp_host" class="font-medium" style="color: var(--text-primary);">SMTP Host</label>
-							<p class="text-sm mt-0.5" style="color: var(--text-muted);">SMTP server hostname (e.g., smtp.gmail.com)</p>
+							<label for="email.smtp_host" class="font-medium" style="color: var(--text-primary);">{t('adminSettings.smtpHost')}</label>
+							<p class="text-sm mt-0.5" style="color: var(--text-muted);">{t('adminSettings.smtpHostHelp')}</p>
 						</div>
 						<div class="w-72">
 							<input
@@ -735,8 +823,8 @@
 					<!-- SMTP Port -->
 					<div class="p-4 flex items-start gap-4">
 						<div class="flex-1">
-							<label for="email.smtp_port" class="font-medium" style="color: var(--text-primary);">SMTP Port</label>
-							<p class="text-sm mt-0.5" style="color: var(--text-muted);">587 for TLS, 465 for SSL, 25 for plain</p>
+							<label for="email.smtp_port" class="font-medium" style="color: var(--text-primary);">{t('adminSettings.smtpPort')}</label>
+							<p class="text-sm mt-0.5" style="color: var(--text-muted);">{t('adminSettings.smtpPortHelp')}</p>
 						</div>
 						<div class="w-72">
 							<input
@@ -754,11 +842,11 @@
 					<!-- Use SSL/TLS -->
 					<div class="p-4 flex items-start gap-4">
 						<div class="flex-1">
-							<span class="font-medium" style="color: var(--text-primary);">Use SSL/TLS</span>
-							<p class="text-sm mt-0.5" style="color: var(--text-muted);">Enable for implicit TLS (port 465). Leave off for STARTTLS (port 587)</p>
+							<span class="font-medium" style="color: var(--text-primary);">{t('adminSettings.useSsl')}</span>
+							<p class="text-sm mt-0.5" style="color: var(--text-muted);">{t('adminSettings.useSslHelp')}</p>
 						</div>
 						<div class="w-72">
-							<button aria-label="Use SSL/TLS"
+							<button aria-label={t('adminSettings.useSsl')}
 								type="button"
 								class="toggle-switch {editedSettings['email.smtp_secure'] === 'true' ? 'active' : ''}"
 								onclick={() => updateSetting('email.smtp_secure', editedSettings['email.smtp_secure'] === 'true' ? 'false' : 'true')}
@@ -774,8 +862,8 @@
 					<!-- SMTP Username -->
 					<div class="p-4 flex items-start gap-4">
 						<div class="flex-1">
-							<label for="email.smtp_user" class="font-medium" style="color: var(--text-primary);">SMTP Username</label>
-							<p class="text-sm mt-0.5" style="color: var(--text-muted);">Username for authentication (often your email address)</p>
+							<label for="email.smtp_user" class="font-medium" style="color: var(--text-primary);">{t('adminSettings.smtpUser')}</label>
+							<p class="text-sm mt-0.5" style="color: var(--text-muted);">{t('adminSettings.smtpUserHelp')}</p>
 						</div>
 						<div class="w-72">
 							<input
@@ -794,8 +882,8 @@
 					<!-- SMTP Password -->
 					<div class="p-4 flex items-start gap-4">
 						<div class="flex-1">
-							<label for="email.smtp_pass" class="font-medium" style="color: var(--text-primary);">SMTP Password</label>
-							<p class="text-sm mt-0.5" style="color: var(--text-muted);">Password or app-specific password</p>
+							<label for="email.smtp_pass" class="font-medium" style="color: var(--text-primary);">{t('adminSettings.smtpPass')}</label>
+							<p class="text-sm mt-0.5" style="color: var(--text-muted);">{t('adminSettings.smtpPassHelp')}</p>
 						</div>
 						<div class="w-72">
 							<div class="relative">
@@ -827,8 +915,8 @@
 					<!-- From Address -->
 					<div class="p-4 flex items-start gap-4">
 						<div class="flex-1">
-							<label for="email.from_address" class="font-medium" style="color: var(--text-primary);">From Address</label>
-							<p class="text-sm mt-0.5" style="color: var(--text-muted);">Email address shown as sender</p>
+							<label for="email.from_address" class="font-medium" style="color: var(--text-primary);">{t('adminSettings.fromAddress')}</label>
+							<p class="text-sm mt-0.5" style="color: var(--text-muted);">{t('adminSettings.fromAddressHelp')}</p>
 						</div>
 						<div class="w-72">
 							<input
@@ -847,11 +935,11 @@
 
 				<!-- Test Email Section -->
 				<div class="p-4 border-t" style="border-color: var(--border-color);">
-					<h3 class="font-medium mb-3" style="color: var(--text-primary);">Test Email Configuration</h3>
+					<h3 class="font-medium mb-3" style="color: var(--text-primary);">{t('adminSettings.testEmailTitle')}</h3>
 					<div class="flex gap-3">
 						<input
 							type="email"
-							placeholder="Enter email to send test"
+							placeholder={t('adminSettings.testEmailPlaceholder')}
 							bind:value={testEmailAddress}
 							disabled={!data.isAdmin}
 							class="flex-1 px-3 py-2 rounded-lg text-sm"
@@ -866,10 +954,10 @@
 						>
 							{#if testingEmail}
 								<Loader2 class="w-4 h-4 animate-spin" />
-								Sending...
+								{t('adminSettings.sending')}
 							{:else}
 								<Send class="w-4 h-4" />
-								Send Test
+								{t('adminSettings.sendTest')}
 							{/if}
 						</button>
 					</div>
@@ -883,11 +971,9 @@
 
 			<!-- Email info box -->
 			<div class="p-4 rounded-lg" style="background: var(--bg-secondary);">
-				<h3 class="font-medium mb-2" style="color: var(--text-primary);">About Email Configuration</h3>
+				<h3 class="font-medium mb-2" style="color: var(--text-primary);">{t('adminSettings.emailAboutTitle')}</h3>
 				<p class="text-sm" style="color: var(--text-muted);">
-					Email is used for password resets, email verification, and notifications.
-					You can configure SMTP using environment variables (SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM, SMTP_SECURE)
-					or through the settings above. Environment variables take precedence.
+					{t('adminSettings.emailAboutText')}
 				</p>
 			</div>
 
@@ -899,8 +985,8 @@
 						<Bell class="w-5 h-5 text-white" />
 					</div>
 					<div>
-						<h2 class="text-lg font-semibold" style="color: var(--text-primary);">Push Notifications (ntfy)</h2>
-						<p class="text-sm" style="color: var(--text-muted);">Send push notifications via ntfy server</p>
+						<h2 class="text-lg font-semibold" style="color: var(--text-primary);">{t('adminSettings.ntfyTitle')}</h2>
+						<p class="text-sm" style="color: var(--text-muted);">{t('adminSettings.ntfyIntro')}</p>
 					</div>
 				</div>
 
@@ -908,11 +994,11 @@
 					<!-- Enable Toggle -->
 					<div class="p-4 flex items-start gap-4">
 						<div class="flex-1">
-							<span class="font-medium" style="color: var(--text-primary);">Enable ntfy Notifications</span>
-							<p class="text-sm mt-0.5" style="color: var(--text-muted);">Allow users to receive push notifications via ntfy</p>
+							<span class="font-medium" style="color: var(--text-primary);">{t('adminSettings.ntfyEnable')}</span>
+							<p class="text-sm mt-0.5" style="color: var(--text-muted);">{t('adminSettings.ntfyEnableHelp')}</p>
 						</div>
 						<div class="w-72">
-							<button aria-label="Enable ntfy Notifications"
+							<button aria-label={t('adminSettings.ntfyEnable')}
 								type="button"
 								class="toggle-switch {editedSettings['notifications.ntfy_enabled'] === 'true' ? 'active' : ''}"
 								onclick={() => updateSetting('notifications.ntfy_enabled', editedSettings['notifications.ntfy_enabled'] === 'true' ? 'false' : 'true')}
@@ -928,8 +1014,8 @@
 					<!-- ntfy Server URL -->
 					<div class="p-4 flex items-start gap-4">
 						<div class="flex-1">
-							<label for="notifications.ntfy_url" class="font-medium" style="color: var(--text-primary);">ntfy Server URL</label>
-							<p class="text-sm mt-0.5" style="color: var(--text-muted);">URL of your ntfy server (use https://ntfy.sh for the public server)</p>
+							<label for="notifications.ntfy_url" class="font-medium" style="color: var(--text-primary);">{t('adminSettings.ntfyUrl')}</label>
+							<p class="text-sm mt-0.5" style="color: var(--text-muted);">{t('adminSettings.ntfyUrlHelp')}</p>
 						</div>
 						<div class="w-72">
 							<input
@@ -948,8 +1034,8 @@
 					<!-- Admin Topic -->
 					<div class="p-4 flex items-start gap-4">
 						<div class="flex-1">
-							<label for="notifications.ntfy_admin_topic" class="font-medium" style="color: var(--text-primary);">Admin Topic</label>
-							<p class="text-sm mt-0.5" style="color: var(--text-muted);">Topic for system notifications (backups, updates). Leave empty to disable.</p>
+							<label for="notifications.ntfy_admin_topic" class="font-medium" style="color: var(--text-primary);">{t('adminSettings.ntfyTopic')}</label>
+							<p class="text-sm mt-0.5" style="color: var(--text-muted);">{t('adminSettings.ntfyTopicHelp')}</p>
 						</div>
 						<div class="w-72">
 							<input
@@ -968,7 +1054,7 @@
 
 				<!-- Test Notification Section -->
 				<div class="p-4 border-t" style="border-color: var(--border-color);">
-					<h3 class="font-medium mb-3" style="color: var(--text-primary);">Test Admin Notifications</h3>
+					<h3 class="font-medium mb-3" style="color: var(--text-primary);">{t('adminSettings.ntfyTestTitle')}</h3>
 					<div class="flex gap-3 items-center">
 						<button
 							type="button"
@@ -979,14 +1065,14 @@
 						>
 							{#if testingNtfy}
 								<Loader2 class="w-4 h-4 animate-spin" />
-								Sending...
+								{t('adminSettings.sending')}
 							{:else}
 								<Send class="w-4 h-4" />
-								Send Test Notification
+								{t('adminSettings.ntfySendTest')}
 							{/if}
 						</button>
 						{#if !editedSettings['notifications.ntfy_admin_topic']}
-							<span class="text-sm" style="color: var(--text-muted);">Configure admin topic first</span>
+							<span class="text-sm" style="color: var(--text-muted);">{t('adminSettings.ntfyTopicFirst')}</span>
 						{/if}
 					</div>
 					{#if ntfyTestResult}
@@ -999,12 +1085,10 @@
 
 			<!-- ntfy info box -->
 			<div class="p-4 rounded-lg" style="background: var(--bg-secondary);">
-				<h3 class="font-medium mb-2" style="color: var(--text-primary);">About ntfy Notifications</h3>
+				<h3 class="font-medium mb-2" style="color: var(--text-primary);">{t('adminSettings.ntfyAboutTitle')}</h3>
 				<p class="text-sm" style="color: var(--text-muted);">
 					<a href="https://ntfy.sh" target="_blank" rel="noopener" class="underline" style="color: var(--accent);">ntfy</a>
-					is a simple HTTP-based pub-sub notification service. Users can configure their own topic in their account settings
-					to receive notifications for events like book completions, reading goal milestones, and series completions.
-					The admin topic above is for system-wide notifications only.
+					{t('adminSettings.ntfyAboutText')}
 				</p>
 			</div>
 
@@ -1018,17 +1102,17 @@
 						</div>
 						<div>
 							<h2 class="text-lg font-semibold" style="color: var(--text-primary);">Audiobookshelf</h2>
-							<p class="text-sm" style="color: var(--text-muted);">Link and sync books with your Audiobookshelf server</p>
+							<p class="text-sm" style="color: var(--text-muted);">{t('adminSettings.absIntro')}</p>
 						</div>
 					</div>
 					{#if editedSettings['integration.abs_enabled'] === 'true'}
 						<span class="flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium" style="background: rgba(34, 197, 94, 0.1); color: #22c55e;">
 							<Check class="w-4 h-4" />
-							Enabled
+							{t('adminSettings.enabled')}
 						</span>
 					{:else}
 						<span class="flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium" style="background: var(--bg-tertiary); color: var(--text-muted);">
-							Disabled
+							{t('adminSettings.disabled')}
 						</span>
 					{/if}
 				</div>
@@ -1037,11 +1121,11 @@
 					<!-- Enable Toggle -->
 					<div class="p-4 flex items-start gap-4">
 						<div class="flex-1">
-							<span class="font-medium" style="color: var(--text-primary);">Enable Audiobookshelf</span>
-							<p class="text-sm mt-0.5" style="color: var(--text-muted);">Link books to Audiobookshelf items and show the Listen button on linked books</p>
+							<span class="font-medium" style="color: var(--text-primary);">{t('adminSettings.absEnable')}</span>
+							<p class="text-sm mt-0.5" style="color: var(--text-muted);">{t('adminSettings.absEnableHelp')}</p>
 						</div>
 						<div class="w-72">
-							<button aria-label="Enable Audiobookshelf"
+							<button aria-label={t('adminSettings.absEnable')}
 								type="button"
 								class="toggle-switch {editedSettings['integration.abs_enabled'] === 'true' ? 'active' : ''}"
 								onclick={() => updateSetting('integration.abs_enabled', editedSettings['integration.abs_enabled'] === 'true' ? 'false' : 'true')}
@@ -1057,8 +1141,8 @@
 					<!-- Server URL -->
 					<div class="p-4 flex items-start gap-4">
 						<div class="flex-1">
-							<label for="integration.abs_base_url" class="font-medium" style="color: var(--text-primary);">Audiobookshelf URL</label>
-							<p class="text-sm mt-0.5" style="color: var(--text-muted);">Base URL of your Audiobookshelf server, as your browser reaches it</p>
+							<label for="integration.abs_base_url" class="font-medium" style="color: var(--text-primary);">{t('adminSettings.absUrl')}</label>
+							<p class="text-sm mt-0.5" style="color: var(--text-muted);">{t('adminSettings.absUrlHelp')}</p>
 						</div>
 						<div class="w-72">
 							<input
@@ -1077,11 +1161,11 @@
 					<!-- API Key -->
 					<div class="p-4 flex items-start gap-4">
 						<div class="flex-1">
-							<label for="integration.abs_api_key" class="font-medium" style="color: var(--text-primary);">API Key</label>
+							<label for="integration.abs_api_key" class="font-medium" style="color: var(--text-primary);">{t('adminSettings.apiKey')}</label>
 							<p class="text-sm mt-0.5" style="color: var(--text-muted);">
-								From Audiobookshelf: Settings → API Keys (or your user's API token).
+								{t('adminSettings.absKeyHelp')}
 								{#if absApiKeySet}
-									A key is saved; enter a new one to replace it.
+									{t('adminSettings.absKeySaved')}
 								{/if}
 							</p>
 						</div>
@@ -1093,7 +1177,7 @@
 									bind:value={absApiKeyInput}
 									disabled={!data.isAdmin}
 									autocomplete="off"
-									placeholder={absApiKeySet ? 'Saved (hidden)' : 'Paste API key'}
+									placeholder={absApiKeySet ? t('adminSettings.absKeySavedPlaceholder') : t('adminSettings.absKeyPlaceholder')}
 									class="w-full px-3 py-2 pr-10 rounded-lg text-sm font-mono"
 									style="background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color);"
 								/>
@@ -1116,7 +1200,7 @@
 									style="color: var(--text-muted);"
 									onclick={clearAbsApiKey}
 								>
-									Remove saved key
+									{t('adminSettings.absRemoveKey')}
 								</button>
 							{/if}
 						</div>
@@ -1125,8 +1209,8 @@
 					<!-- Item sync toggle -->
 					<div class="p-4 flex items-start gap-4">
 						<div class="flex-1">
-							<span class="font-medium" style="color: var(--text-primary);">Sync library items</span>
-							<p class="text-sm mt-0.5" style="color: var(--text-muted);">Link Audiobookshelf items to books, add new audiobooks, and fill blank Audiobookshelf series. Gates both Sync Now and scheduled runs.</p>
+							<span class="font-medium" style="color: var(--text-primary);">{t('adminSettings.absSyncItems')}</span>
+							<p class="text-sm mt-0.5" style="color: var(--text-muted);">{t('adminSettings.absSyncItemsHelp')}</p>
 						</div>
 						<div class="w-72">
 							<button
@@ -1136,7 +1220,7 @@
 								disabled={!data.isAdmin}
 								role="switch"
 								aria-checked={editedSettings['integration.abs_sync_enabled'] === 'true'}
-								aria-label="Sync library items"
+								aria-label={t('adminSettings.absSyncItems')}
 							>
 								<span class="toggle-knob"></span>
 							</button>
@@ -1146,8 +1230,8 @@
 					<!-- Sync owner -->
 					<div class="p-4 flex items-start gap-4">
 						<div class="flex-1">
-							<label for="integration.abs_owner_user_id" class="font-medium" style="color: var(--text-primary);">Sync owner</label>
-							<p class="text-sm mt-0.5" style="color: var(--text-muted);">Books created by sync are owned by this user. Matching and status sync only touch this user's books and public books.</p>
+							<label for="integration.abs_owner_user_id" class="font-medium" style="color: var(--text-primary);">{t('adminSettings.absOwner')}</label>
+							<p class="text-sm mt-0.5" style="color: var(--text-muted);">{t('adminSettings.absOwnerHelp')}</p>
 						</div>
 						<div class="w-72">
 							<select
@@ -1158,9 +1242,9 @@
 								class="w-full px-3 py-2 rounded-lg text-sm"
 								style="background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color);"
 							>
-								<option value="">Not set</option>
+								<option value="">{t('adminSettings.notSet')}</option>
 								{#each data.absStatus.ownerChoices as user (user.id)}
-									<option value={String(user.id)}>{user.username} ({user.role})</option>
+									<option value={String(user.id)}>{user.username} ({roleLabel(user.role)})</option>
 								{/each}
 							</select>
 						</div>
@@ -1169,8 +1253,8 @@
 					<!-- Where sync-created audiobooks go -->
 					<div class="p-4 flex items-start gap-4">
 						<div class="flex-1">
-							<label for="integration.abs_create_mode" class="font-medium" style="color: var(--text-primary);">New audiobooks from ABS sync join</label>
-							<p class="text-sm mt-0.5" style="color: var(--text-muted);">My library puts new audiobooks in the sync owner's library; the public library adds them with no owner, for anyone to add to their own library.</p>
+							<label for="integration.abs_create_mode" class="font-medium" style="color: var(--text-primary);">{t('adminSettings.absCreateMode')}</label>
+							<p class="text-sm mt-0.5" style="color: var(--text-muted);">{t('adminSettings.absCreateModeHelp')}</p>
 						</div>
 						<div class="w-72">
 							<select
@@ -1181,8 +1265,8 @@
 								class="w-full px-3 py-2 rounded-lg text-sm"
 								style="background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color);"
 							>
-								<option value="personal">My library</option>
-								<option value="public">The public library</option>
+								<option value="personal">{t('adminSettings.myLibrary')}</option>
+								<option value="public">{t('adminSettings.thePublicLibrary')}</option>
 							</select>
 						</div>
 					</div>
@@ -1190,8 +1274,8 @@
 					<!-- Sync interval -->
 					<div class="p-4 flex items-start gap-4">
 						<div class="flex-1">
-							<label for="integration.abs_sync_interval_minutes" class="font-medium" style="color: var(--text-primary);">Sync schedule</label>
-							<p class="text-sm mt-0.5" style="color: var(--text-muted);">How often BookShelf runs the sync by itself. A Sync Now run pushes the next scheduled run back. Takes effect without a restart.</p>
+							<label for="integration.abs_sync_interval_minutes" class="font-medium" style="color: var(--text-primary);">{t('adminSettings.absSchedule')}</label>
+							<p class="text-sm mt-0.5" style="color: var(--text-muted);">{t('adminSettings.absScheduleHelp')}</p>
 						</div>
 						<div class="w-72">
 							<select
@@ -1211,15 +1295,15 @@
 
 					<!-- Listening status (2.36.0): per person, no site toggle -->
 					<div class="p-4">
-						<p class="font-medium" style="color: var(--text-primary);">Listening status</p>
-						<p class="text-sm mt-0.5" style="color: var(--text-muted);">Each person connects their own Audiobookshelf account in their Account settings and turns <strong>Sync my listening</strong> on themselves; it runs with each sync above. See <a href="/admin/abs" class="underline">Admin → Audiobookshelf Sync → Members</a>.</p>
+						<p class="font-medium" style="color: var(--text-primary);">{t('adminSettings.listeningTitle')}</p>
+						<p class="text-sm mt-0.5" style="color: var(--text-muted);">{t('adminSettings.listeningBefore')} <strong>{t('adminSettings.listeningToggle')}</strong> {t('adminSettings.listeningMiddle')} <a href="/admin/abs" class="underline">{t('adminSettings.listeningLink')}</a>.</p>
 					</div>
 
 					<!-- People pushback -->
 					<div class="p-4 flex items-start gap-4">
 						<div class="flex-1">
-							<span class="font-medium" style="color: var(--text-primary);">Fill blank authors and narrators</span>
-							<p class="text-sm mt-0.5" style="color: var(--text-muted);">When an Audiobookshelf item has no author or narrator, send the linked book's. Existing Audiobookshelf values are never overwritten.</p>
+							<span class="font-medium" style="color: var(--text-primary);">{t('adminSettings.absPushback')}</span>
+							<p class="text-sm mt-0.5" style="color: var(--text-muted);">{t('adminSettings.absPushbackHelp')}</p>
 						</div>
 						<div class="w-72">
 							<button
@@ -1229,7 +1313,7 @@
 								disabled={!data.isAdmin}
 								role="switch"
 								aria-checked={editedSettings['integration.abs_sync_pushback_people'] === 'true'}
-								aria-label="Fill blank authors and narrators"
+								aria-label={t('adminSettings.absPushback')}
 							>
 								<span class="toggle-knob"></span>
 							</button>
@@ -1249,10 +1333,10 @@
 						>
 							{#if testingAbs}
 								<Loader2 class="w-4 h-4 animate-spin" />
-								Testing...
+								{t('adminSettings.testing')}
 							{:else}
 								<Plug class="w-4 h-4" />
-								Test Connection
+								{t('adminSettings.testConnection')}
 							{/if}
 						</button>
 						<button
@@ -1261,65 +1345,65 @@
 							style="background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color);"
 							onclick={runAbsSyncNow}
 							disabled={absRunning || !data.isAdmin}
-							title="Uses the saved settings - save changes first"
+							title={t('adminSettings.syncNowTitle')}
 						>
 							{#if absRunning}
 								<Loader2 class="w-4 h-4 animate-spin" />
-								Syncing...
+								{t('adminSettings.syncing')}
 							{:else}
 								<RefreshCw class="w-4 h-4" />
-								Sync Now
+								{t('adminSettings.syncNow')}
 							{/if}
 						</button>
-						<label class="flex items-center gap-2 text-sm" style="color: var(--text-primary);" title="Changes no books and sends nothing to Audiobookshelf, but fills the attention queue">
+						<label class="flex items-center gap-2 text-sm" style="color: var(--text-primary);" title={t('adminSettings.previewOnlyTitle')}>
 							<input type="checkbox" bind:checked={absPreviewOnly} disabled={absRunning || !data.isAdmin} />
-							Preview only
+							{t('adminSettings.previewOnly')}
 						</label>
-						<a href="/admin/abs" class="text-sm font-medium ml-auto" style="color: var(--accent);">Manage sync →</a>
+						<a href="/admin/abs" class="text-sm font-medium ml-auto" style="color: var(--accent);">{t('adminSettings.manageSync')}</a>
 					</div>
 					{#if absPreviewOnly}
-						<p class="mt-2 text-xs" style="color: var(--text-muted);">A preview changes no books and sends nothing to Audiobookshelf, but it does fill the attention queue.</p>
+						<p class="mt-2 text-xs" style="color: var(--text-muted);">{t('adminSettings.previewOnlyHelp')}</p>
 					{/if}
 
 					<!-- Sync status -->
 					<dl class="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
-						<dt style="color: var(--text-muted);">Last run</dt>
+						<dt style="color: var(--text-muted);">{t('adminSettings.lastRun')}</dt>
 						<dd>
 							{#if absSync.running}
 								<span class="flex items-center gap-1.5" style="color: var(--text-primary);">
 									<Loader2 class="w-4 h-4 animate-spin shrink-0" />
-									Running #{absSync.running.id} ({absSync.running.mode}) since {new Date(absSync.running.startedAt).toLocaleTimeString()}
+									{t('adminSettings.absRunning', { id: absSync.running.id, mode: runWord(absSync.running.mode), time: new Date(absSync.running.startedAt).toLocaleTimeString(currentLocale()) })}
 								</span>
 							{:else if !absSync.lastRun}
-								<span style="color: var(--text-muted);">No run recorded yet</span>
+								<span style="color: var(--text-muted);">{t('adminSettings.noRunYet')}</span>
 							{:else}
 								{@const run = absSync.lastRun}
 								<span class="flex items-start gap-1.5" style="color: {run.status === 'succeeded' ? '#22c55e' : run.status === 'partial' ? '#f59e0b' : '#ef4444'};">
 									{#if run.status === 'succeeded'}<Check class="w-4 h-4 mt-0.5 shrink-0" />{:else}<AlertCircle class="w-4 h-4 mt-0.5 shrink-0" />{/if}
 									<span>
-										#{run.id} {run.mode === 'preview' ? 'preview' : run.triggerType} {run.status} {new Date(run.startedAt).toLocaleString()}{#if run.error}: {run.error}{/if}
+										{t('adminSettings.runLine', { id: run.id, kind: runWord(run.mode === 'preview' ? 'preview' : run.triggerType), status: runWord(run.status), date: new Date(run.startedAt).toLocaleString(currentLocale()) })}{#if run.error}: {run.error}{/if}
 										<span style="color: var(--text-muted);">
-											· {run.linked} linked · {run.created} created · {run.pushed} pushed · {run.queued} queued · {run.statusFlips} status · {run.failed} failed{#if run.durationMs !== null} · {formatSyncDuration(run.durationMs)}{/if}
+											{t('adminSettings.absRunCounts', { linked: run.linked, created: run.created, pushed: run.pushed, queued: run.queued, statusFlips: run.statusFlips, failed: run.failed })}{#if run.durationMs !== null} · {formatSyncDuration(run.durationMs)}{/if}
 										</span>
 									</span>
 								</span>
 							{/if}
 						</dd>
 
-						<dt style="color: var(--text-muted);">Next scheduled run</dt>
+						<dt style="color: var(--text-muted);">{t('adminSettings.nextRun')}</dt>
 						<dd style="color: var(--text-primary);">{absNextRunLabel}</dd>
 
 						{#if absSync.attentionOpen > 0 || absSync.staleLinks > 0 || absSync.consecutiveScheduledFailures >= 2}
-							<dt style="color: var(--text-muted);">Needs a look</dt>
+							<dt style="color: var(--text-muted);">{t('adminSettings.needsLook')}</dt>
 							<dd class="flex flex-wrap gap-2">
 								{#if absSync.attentionOpen > 0}
-									<a href="/admin/abs" class="px-2 py-0.5 rounded-full text-xs font-medium" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b;">{absSync.attentionOpen} need attention</a>
+									<a href="/admin/abs" class="px-2 py-0.5 rounded-full text-xs font-medium" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b;">{t('adminSettings.needAttention', { count: absSync.attentionOpen })}</a>
 								{/if}
 								{#if absSync.staleLinks > 0}
-									<a href="/admin/abs" class="px-2 py-0.5 rounded-full text-xs font-medium" style="background: rgba(239, 68, 68, 0.12); color: #ef4444;">{absSync.staleLinks} stale {absSync.staleLinks === 1 ? 'link' : 'links'}</a>
+									<a href="/admin/abs" class="px-2 py-0.5 rounded-full text-xs font-medium" style="background: rgba(239, 68, 68, 0.12); color: #ef4444;">{tp('adminSettings.staleLinks', absSync.staleLinks)}</a>
 								{/if}
 								{#if absSync.consecutiveScheduledFailures >= 2}
-									<a href="/admin/abs" class="px-2 py-0.5 rounded-full text-xs font-medium" style="background: rgba(239, 68, 68, 0.12); color: #ef4444;">{absSync.consecutiveScheduledFailures} scheduled runs failed in a row</a>
+									<a href="/admin/abs" class="px-2 py-0.5 rounded-full text-xs font-medium" style="background: rgba(239, 68, 68, 0.12); color: #ef4444;">{t('adminSettings.failedInARow', { count: absSync.consecutiveScheduledFailures })}</a>
 								{/if}
 							</dd>
 						{/if}
@@ -1344,15 +1428,15 @@
 						<Headphones class="w-5 h-5" style="color: var(--accent);" />
 					</div>
 					<div>
-						<h2 class="text-lg font-semibold" style="color: var(--text-primary);">Audible series suggestions</h2>
-						<p class="text-sm" style="color: var(--text-muted);">Series pages list the books Audible has that you don't, from a saved copy checked in the background (audible.com only). Pages never call Audible.</p>
+						<h2 class="text-lg font-semibold" style="color: var(--text-primary);">{t('adminSettings.audibleTitle')}</h2>
+						<p class="text-sm" style="color: var(--text-muted);">{t('adminSettings.audibleIntro')}</p>
 					</div>
 				</div>
 				<div class="divide-y" style="border-color: var(--border-color);">
 					<div class="p-4 flex items-start gap-4">
 						<div class="flex-1">
-							<label for="integration.audible_suggest_interval_minutes" class="font-medium" style="color: var(--text-primary);">Check schedule</label>
-							<p class="text-sm mt-0.5" style="color: var(--text-muted);">How often BookShelf checks Audible by itself. Each run checks up to 25 series, the least recently checked first, so a large library fills in over several runs. Takes effect without a restart.</p>
+							<label for="integration.audible_suggest_interval_minutes" class="font-medium" style="color: var(--text-primary);">{t('adminSettings.audibleSchedule')}</label>
+							<p class="text-sm mt-0.5" style="color: var(--text-muted);">{t('adminSettings.audibleScheduleHelp')}</p>
 						</div>
 						<div class="w-72">
 							<select
@@ -1381,40 +1465,40 @@
 						>
 							{#if audibleRunning}
 								<Loader2 class="w-4 h-4 animate-spin" />
-								Checking...
+								{t('adminSettings.checking')}
 							{:else}
 								<RefreshCw class="w-4 h-4" />
-								Refresh Now
+								{t('adminSettings.refreshNow')}
 							{/if}
 						</button>
 						<span class="text-sm" style="color: var(--text-muted);">
-							{audibleSuggest.counts.withList} of {audibleSuggest.counts.series} series have an Audible list · {audibleSuggest.counts.noMatch} not on Audible · {audibleSuggest.counts.unchecked} not checked yet
+							{t('adminSettings.audibleCounts', { withList: audibleSuggest.counts.withList, series: audibleSuggest.counts.series, noMatch: audibleSuggest.counts.noMatch, unchecked: audibleSuggest.counts.unchecked })}
 						</span>
 					</div>
 					<dl class="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
-						<dt style="color: var(--text-muted);">Last run</dt>
+						<dt style="color: var(--text-muted);">{t('adminSettings.lastRun')}</dt>
 						<dd>
 							{#if audibleSuggest.running}
 								<span class="flex items-center gap-1.5" style="color: var(--text-primary);">
 									<Loader2 class="w-4 h-4 animate-spin shrink-0" />
-									Running #{audibleSuggest.running.id} since {new Date(audibleSuggest.running.startedAt).toLocaleTimeString()}
+									{t('adminSettings.audibleRunning', { id: audibleSuggest.running.id, time: new Date(audibleSuggest.running.startedAt).toLocaleTimeString(currentLocale()) })}
 								</span>
 							{:else if !audibleSuggest.lastRun}
-								<span style="color: var(--text-muted);">No run recorded yet</span>
+								<span style="color: var(--text-muted);">{t('adminSettings.noRunYet')}</span>
 							{:else}
 								{@const run = audibleSuggest.lastRun}
 								<span class="flex items-start gap-1.5" style="color: {run.status === 'succeeded' ? '#22c55e' : run.status === 'partial' ? '#f59e0b' : '#ef4444'};">
 									{#if run.status === 'succeeded'}<Check class="w-4 h-4 mt-0.5 shrink-0" />{:else}<AlertCircle class="w-4 h-4 mt-0.5 shrink-0" />{/if}
 									<span>
-										#{run.id} {run.scopeSeriesId !== null ? 'one series' : run.triggerType} {run.status} {new Date(run.startedAt).toLocaleString()}{#if run.error}: {run.error}{/if}
+										{t('adminSettings.runLine', { id: run.id, kind: run.scopeSeriesId !== null ? t('adminSettings.oneSeries') : runWord(run.triggerType), status: runWord(run.status), date: new Date(run.startedAt).toLocaleString(currentLocale()) })}{#if run.error}: {run.error}{/if}
 										<span style="color: var(--text-muted);">
-											· {run.seriesChecked} checked · {run.seriesMatched} listed · {run.seriesNoMatch} not on Audible · {run.seriesFailed} failed · {run.requests} requests{#if run.details?.budgetExhausted} · request limit reached, the rest wait for the next run{/if}{#if run.durationMs !== null} · {formatSyncDuration(run.durationMs)}{/if}
+											{t('adminSettings.audibleRunCounts', { checked: run.seriesChecked, matched: run.seriesMatched, noMatch: run.seriesNoMatch, failed: run.seriesFailed, requests: run.requests })}{#if run.details?.budgetExhausted} · {t('adminSettings.audibleBudget')}{/if}{#if run.durationMs !== null} · {formatSyncDuration(run.durationMs)}{/if}
 										</span>
 									</span>
 								</span>
 							{/if}
 						</dd>
-						<dt style="color: var(--text-muted);">Next scheduled run</dt>
+						<dt style="color: var(--text-muted);">{t('adminSettings.nextRun')}</dt>
 						<dd style="color: var(--text-primary);">{audibleNextRunLabel}</dd>
 					</dl>
 					{#if audibleRefreshResult}
@@ -1430,12 +1514,12 @@
 				<div class="rounded-xl overflow-hidden" style="background: var(--bg-secondary);">
 					<div class="p-4 border-b flex items-center justify-between gap-3" style="border-color: var(--border-color);">
 						<div>
-							<h2 class="text-lg font-semibold" style="color: var(--text-primary);">Unlinked audiobooks</h2>
+							<h2 class="text-lg font-semibold" style="color: var(--text-primary);">{t('adminSettings.unlinkedTitle')}</h2>
 							<p class="text-sm" style="color: var(--text-muted);">
 								{#if absLinkStats}
-									{absLinkStats.unlinkedCount} unlinked · {absLinkStats.linkedCount} linked
+									{t('adminSettings.unlinkedCounts', { unlinked: absLinkStats.unlinkedCount, linked: absLinkStats.linkedCount })}
 								{:else if !absLinkStatsError}
-									Loading...
+									{t('common.loading')}
 								{/if}
 							</p>
 						</div>
@@ -1444,8 +1528,8 @@
 							class="p-2 rounded-lg"
 							style="color: var(--text-muted);"
 							onclick={loadAbsLinkStats}
-							title="Refresh"
-							aria-label="Refresh unlinked audiobooks"
+							title={t('adminSettings.refresh')}
+							aria-label={t('adminSettings.refreshUnlinked')}
 						>
 							<RefreshCw class="w-4 h-4" />
 						</button>
@@ -1453,14 +1537,14 @@
 					{#if absLinkStatsError}
 						<p class="p-4 text-sm" style="color: #ef4444;">{absLinkStatsError}</p>
 					{:else if absLinkStats && absLinkStats.unlinked.length === 0}
-						<p class="p-4 text-sm" style="color: var(--text-muted);">Every audiobook is linked to Audiobookshelf.</p>
+						<p class="p-4 text-sm" style="color: var(--text-muted);">{t('adminSettings.allLinked')}</p>
 					{:else if absLinkStats}
 						<div class="divide-y max-h-[28rem] overflow-y-auto" style="border-color: var(--border-color);">
 							{#each absLinkStats.unlinked as book (book.id)}
 								<div class="px-4 py-3 flex items-center gap-4">
 									<div class="flex-1 min-w-0">
 										<a href="/books/{book.id}" class="font-medium truncate block hover:underline" style="color: var(--text-primary);">{book.title}</a>
-										<p class="text-sm truncate" style="color: var(--text-muted);">{book.author || 'Unknown author'}</p>
+										<p class="text-sm truncate" style="color: var(--text-muted);">{book.author || t('adminSettings.unknownAuthor')}</p>
 									</div>
 									<button
 										type="button"
@@ -1468,16 +1552,16 @@
 										style="background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color);"
 										onclick={() => absLinkTarget = { id: book.id, title: book.title }}
 										disabled={editedSettings['integration.abs_enabled'] !== 'true'}
-										title={editedSettings['integration.abs_enabled'] === 'true' ? 'Search Audiobookshelf for this book' : 'Enable and save the integration first'}
+										title={editedSettings['integration.abs_enabled'] === 'true' ? t('adminSettings.findMatchTitle') : t('adminSettings.enableFirst')}
 									>
 										<Search class="w-4 h-4" />
-										Find match
+										{t('adminSettings.findMatch')}
 									</button>
 								</div>
 							{/each}
 							{#if absLinkStats.unlinkedCount > absLinkStats.unlinked.length}
 								<p class="px-4 py-3 text-sm" style="color: var(--text-muted);">
-									Showing the first {absLinkStats.unlinked.length} of {absLinkStats.unlinkedCount}.
+									{t('adminSettings.showingFirst', { shown: absLinkStats.unlinked.length, total: absLinkStats.unlinkedCount })}
 								</p>
 							{/if}
 						</div>
@@ -1503,15 +1587,11 @@
 
 			<!-- Audiobookshelf info box -->
 			<div class="p-4 rounded-lg" style="background: var(--bg-secondary);">
-				<h3 class="font-medium mb-2" style="color: var(--text-primary);">About Audiobookshelf Sync</h3>
+				<h3 class="font-medium mb-2" style="color: var(--text-primary);">{t('adminSettings.absAboutTitle')}</h3>
 				<p class="text-sm" style="color: var(--text-muted);">
-					Each sync reads the whole audiobook library on your
+					{t('adminSettings.absAboutBefore')}
 					<a href="https://www.audiobookshelf.org" target="_blank" rel="noopener" class="underline" style="color: var(--accent);">Audiobookshelf</a>
-					server. Items are linked to books by ASIN, ISBN, then title (titles only match audio-format books); when several books could match,
-					the item waits in the attention queue on the Audiobookshelf Sync page instead of being guessed. Items with no book are added,
-					owned by the sync owner and tagged Auto-Added. Blank Audiobookshelf series (and, if enabled, authors and narrators) are filled
-					from the linked book; existing Audiobookshelf values are never changed, and listening status is never written to Audiobookshelf.
-					Save your changes before using Sync Now.
+					{t('adminSettings.absAboutAfter')}
 				</p>
 			</div>
 
@@ -1540,13 +1620,13 @@
 							{@const isPatternSetting = setting.key.includes('path_pattern')}
 							<div class="p-4 flex items-start gap-4">
 								<div class="flex-1">
-									<label for={setting.key} class="font-medium" style="color: var(--text-primary);">{setting.label}</label>
-									<p class="text-sm mt-0.5" style="color: var(--text-muted);">{setting.description}</p>
+									<label for={setting.key} class="font-medium" style="color: var(--text-primary);">{settingLabel(setting)}</label>
+									<p class="text-sm mt-0.5" style="color: var(--text-muted);">{settingDescription(setting)}</p>
 									{#if isPatternSetting}
 										{@const preview = setting.key === 'storage.ebook_path_pattern' ? ebookPatternPreview : setting.key === 'storage.cover_path_pattern' ? coverPatternPreview : audiobookPatternPreview}
 										{#if preview}
 											<div class="mt-2 flex items-center gap-2">
-												<span class="text-xs font-medium" style="color: var(--text-muted);">Preview:</span>
+												<span class="text-xs font-medium" style="color: var(--text-muted);">{t('adminSettings.preview')}</span>
 												<code class="text-xs px-2 py-1 rounded" style="background: var(--bg-tertiary); color: var(--accent);">{preview}</code>
 											</div>
 										{/if}
@@ -1562,7 +1642,7 @@
 											class="w-full px-3 py-2 rounded-lg text-sm"
 											style="background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color);"
 										>
-											<option value="">None (no default)</option>
+											<option value="">{t('adminSettings.noDefault')}</option>
 											{#each data.statuses as status}
 												<option value={String(status.id)}>{status.name}</option>
 											{/each}
@@ -1581,7 +1661,7 @@
 											{/each}
 										</select>
 									{:else if setting.type === 'boolean'}
-										<button aria-label={setting.label}
+										<button aria-label={settingLabel(setting)}
 											type="button"
 											class="toggle-switch {editedSettings[setting.key] === 'true' ? 'active' : ''}"
 											onclick={() => updateSetting(setting.key, editedSettings[setting.key] === 'true' ? 'false' : 'true')}
@@ -1612,7 +1692,7 @@
 												class="p-2 rounded-lg transition-colors"
 												style="background: var(--bg-tertiary); color: var(--text-muted);"
 												onclick={() => showPatternHelp = !showPatternHelp}
-												title="Show available placeholders"
+												title={t('adminSettings.showPlaceholders')}
 											>
 												<HelpCircle class="w-4 h-4" />
 											</button>
@@ -1640,7 +1720,7 @@
 						<div class="p-4 border-b flex items-center justify-between" style="border-color: var(--border-color);">
 							<div class="flex items-center gap-3">
 								<FileText class="w-5 h-5" style="color: var(--accent);" />
-								<h3 class="font-semibold" style="color: var(--text-primary);">Available Placeholders</h3>
+								<h3 class="font-semibold" style="color: var(--text-primary);">{t('adminSettings.placeholdersTitle')}</h3>
 							</div>
 							<button
 								type="button"
@@ -1648,12 +1728,12 @@
 								style="color: var(--text-muted);"
 								onclick={() => showPatternHelp = false}
 							>
-								Close
+								{t('common.close')}
 							</button>
 						</div>
 						<div class="p-4">
 							<p class="text-sm mb-4" style="color: var(--text-muted);">
-								Use these placeholders in your patterns. Wrap sections in <code class="px-1 rounded" style="background: var(--bg-tertiary);">&lt;...&gt;</code> to make them optional.
+								{t('adminSettings.placeholdersBefore')} <code class="px-1 rounded" style="background: var(--bg-tertiary);">&lt;...&gt;</code> {t('adminSettings.placeholdersAfter')}
 							</p>
 							<div class="grid grid-cols-1 md:grid-cols-2 gap-2">
 								{#each placeholders as ph}
@@ -1662,8 +1742,8 @@
 											{ph.placeholder}
 										</code>
 										<div class="flex-1 min-w-0">
-											<p class="text-sm" style="color: var(--text-primary);">{ph.description}</p>
-											<p class="text-xs truncate" style="color: var(--text-muted);">e.g., {ph.example}</p>
+											<p class="text-sm" style="color: var(--text-primary);">{placeholderDescription(ph)}</p>
+											<p class="text-xs truncate" style="color: var(--text-muted);">{t('adminSettings.example', { example: ph.example })}</p>
 										</div>
 									</div>
 								{/each}
@@ -1681,8 +1761,8 @@
 							<Hash class="w-5 h-5" style="color: var(--accent);" />
 						</div>
 						<div>
-							<h2 class="text-lg font-semibold" style="color: var(--text-primary);">Ebook MD5 Hashes</h2>
-							<p class="text-sm" style="color: var(--text-muted);">Required for KOReader sync to match ebooks</p>
+							<h2 class="text-lg font-semibold" style="color: var(--text-primary);">{t('adminSettings.md5Title')}</h2>
+							<p class="text-sm" style="color: var(--text-muted);">{t('adminSettings.md5Intro')}</p>
 						</div>
 					</div>
 
@@ -1691,17 +1771,17 @@
 							<div class="grid grid-cols-3 gap-4 mb-4">
 								<div class="p-3 rounded-lg" style="background: var(--bg-tertiary);">
 									<div class="text-2xl font-bold" style="color: var(--text-primary);">{hashStats.withEbook}</div>
-									<div class="text-sm" style="color: var(--text-muted);">Books with ebooks</div>
+									<div class="text-sm" style="color: var(--text-muted);">{t('adminSettings.booksWithEbooks')}</div>
 								</div>
 								<div class="p-3 rounded-lg" style="background: var(--bg-tertiary);">
 									<div class="text-2xl font-bold" style="color: #22c55e;">{hashStats.withHash}</div>
-									<div class="text-sm" style="color: var(--text-muted);">Have MD5 hash</div>
+									<div class="text-sm" style="color: var(--text-muted);">{t('adminSettings.haveHash')}</div>
 								</div>
 								<div class="p-3 rounded-lg" style="background: var(--bg-tertiary);">
 									<div class="text-2xl font-bold" style="color: {hashStats.needsHash > 0 ? '#f59e0b' : 'var(--text-muted)'};">
 										{hashStats.needsHash}
 									</div>
-									<div class="text-sm" style="color: var(--text-muted);">Need MD5 hash</div>
+									<div class="text-sm" style="color: var(--text-muted);">{t('adminSettings.needHash')}</div>
 								</div>
 							</div>
 						{/if}
@@ -1713,14 +1793,14 @@
 								style="background: var(--accent); color: white;"
 								onclick={verifyEbookHashes}
 								disabled={generatingHashes}
-								title="Hash every ebook file and add any hash not on record. Existing hashes are kept, so devices holding older copies still match."
+								title={t('adminSettings.verifyTitle')}
 							>
 								{#if generatingHashes}
 									<Loader2 class="w-4 h-4 animate-spin" />
-									Verifying...
+									{t('adminSettings.verifying')}
 								{:else}
 									<Hash class="w-4 h-4" />
-									Verify & Add Hashes
+									{t('adminSettings.verifyHashes')}
 								{/if}
 							</button>
 						</div>
@@ -1729,16 +1809,16 @@
 							<div class="mt-4 p-3 rounded-lg" style="background: var(--bg-tertiary);">
 								{#if hashResult.added > 0}
 									<p class="text-sm" style="color: #22c55e;">
-										Added {hashResult.added} new hash{hashResult.added === 1 ? '' : 'es'}.
+										{tp('adminSettings.hashesAdded', hashResult.added)}
 									</p>
 								{:else if hashResult.total > 0 && hashResult.errors.length === 0}
 									<p class="text-sm" style="color: var(--text-muted);">
-										No new hashes. Everything is on record.
+										{t('adminSettings.noNewHashes')}
 									</p>
 								{/if}
 								{#if hashResult.missing.length > 0}
 									<p class="text-sm mt-2" style="color: #f59e0b;">
-										{hashResult.missing.length} ebook file{hashResult.missing.length === 1 ? '' : 's'} missing. Stored hashes were kept.
+										{tp('adminSettings.filesMissing', hashResult.missing.length)}
 									</p>
 									<ul class="mt-1 text-xs space-y-1" style="color: var(--text-muted);">
 										{#each hashResult.missing as book (book.id)}
@@ -1748,14 +1828,14 @@
 								{/if}
 								{#if hashResult.errors.length > 0}
 									<p class="text-sm mt-2" style="color: #ef4444;">
-										{hashResult.errors.length} error{hashResult.errors.length === 1 ? '' : 's'} occurred.
+										{tp('adminSettings.errorsOccurred', hashResult.errors.length)}
 									</p>
 									<ul class="mt-1 text-xs space-y-1" style="color: var(--text-muted);">
 										{#each hashResult.errors.slice(0, 5) as error}
 											<li>• {error.title}: {error.error}</li>
 										{/each}
 										{#if hashResult.errors.length > 5}
-											<li>• ... and {hashResult.errors.length - 5} more</li>
+											<li>• {t('adminSettings.andMore', { count: hashResult.errors.length - 5 })}</li>
 										{/if}
 									</ul>
 								{/if}
@@ -1768,22 +1848,21 @@
 			<!-- Storage info box -->
 			{#if activeTab === 'storage'}
 				<div class="p-4 rounded-lg" style="background: var(--bg-secondary);">
-					<h3 class="font-medium mb-2" style="color: var(--text-primary);">About Storage Paths</h3>
+					<h3 class="font-medium mb-2" style="color: var(--text-primary);">{t('adminSettings.storageAboutTitle')}</h3>
 					<p class="text-sm" style="color: var(--text-muted);">
-						Storage paths can be absolute (starting with /) or relative to the application root.
-						When changing storage paths, existing files will NOT be automatically moved.
+						{t('adminSettings.storageAboutText')}
 					</p>
 					<div class="mt-3 grid grid-cols-3 gap-4 text-sm">
 						<div>
-							<span class="font-medium" style="color: var(--text-secondary);">Default Covers:</span>
+							<span class="font-medium" style="color: var(--text-secondary);">{t('adminSettings.defaultCovers')}</span>
 							<code class="ml-2 px-2 py-0.5 rounded" style="background: var(--bg-tertiary);">./static/covers</code>
 						</div>
 						<div>
-							<span class="font-medium" style="color: var(--text-secondary);">Default Ebooks:</span>
+							<span class="font-medium" style="color: var(--text-secondary);">{t('adminSettings.defaultEbooks')}</span>
 							<code class="ml-2 px-2 py-0.5 rounded" style="background: var(--bg-tertiary);">./static/ebooks</code>
 						</div>
 						<div>
-							<span class="font-medium" style="color: var(--text-secondary);">Default Audiobooks:</span>
+							<span class="font-medium" style="color: var(--text-secondary);">{t('adminSettings.defaultAudiobooks')}</span>
 							<code class="ml-2 px-2 py-0.5 rounded" style="background: var(--bg-tertiary);">./data/audiobooks</code>
 						</div>
 					</div>
@@ -1793,7 +1872,7 @@
 			<!-- Empty state for tabs with no settings -->
 			{#if tabSettings.length === 0}
 				<div class="rounded-xl p-8 text-center" style="background: var(--bg-secondary);">
-					<p style="color: var(--text-muted);">No settings available for this category.</p>
+					<p style="color: var(--text-muted);">{t('adminSettings.noSettings')}</p>
 				</div>
 			{/if}
 		{/if}

@@ -5,6 +5,7 @@
 	} from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import ConfirmDialog from './ConfirmDialog.svelte';
+	import { t, tp, currentLocale, type MessageKey } from '#lib/i18n/index.ts';
 
 	// Backup and restore. Everything comes from the admin-only /api/admin/backups endpoints; a
 	// backup or restore runs in the background on the server and this panel polls its progress.
@@ -67,18 +68,28 @@
 	}
 
 	const API = '/api/admin/backups';
-	const INTERVALS = [
-		{ value: 0, label: 'Off' },
-		{ value: 6, label: 'Every 6 hours' },
-		{ value: 12, label: 'Every 12 hours' },
-		{ value: 24, label: 'Daily' },
-		{ value: 168, label: 'Weekly' }
-	];
-	const KIND_LABEL: Record<BackupFile['kind'], string> = {
-		manual: 'Manual',
-		auto: 'Automatic',
-		'pre-restore': 'Before restore',
-		upload: 'Uploaded'
+	const INTERVALS = $derived([
+		{ value: 0, label: t('backup.intervalOff') },
+		{ value: 6, label: t('adminSettings.every6Hours') },
+		{ value: 12, label: t('adminSettings.every12Hours') },
+		{ value: 24, label: t('adminSettings.daily') },
+		{ value: 168, label: t('adminSettings.weekly') }
+	]);
+	const KIND_LABEL: Record<BackupFile['kind'], string> = $derived({
+		manual: t('backup.kindManual'),
+		auto: t('backup.kindAuto'),
+		'pre-restore': t('backup.kindPreRestore'),
+		upload: t('backup.kindUpload')
+	});
+	const SECTION_NAME: Record<SectionName, MessageKey> = {
+		covers: 'backup.sectionCovers',
+		photos: 'backup.sectionPhotos',
+		ebooks: 'backup.sectionEbooks'
+	};
+	const SECTION_COUNT: Record<SectionName, MessageKey> = {
+		covers: 'backup.countCovers',
+		photos: 'backup.countPhotos',
+		ebooks: 'backup.countEbooks'
 	};
 
 	let overview = $state<Overview | null>(null);
@@ -111,7 +122,7 @@
 		try {
 			const res = await fetch(API, { cache: 'no-store' });
 			if (!res.ok) {
-				loadError = await readError(res, "Couldn't load the backups");
+				loadError = await readError(res, t('backup.loadFailed'));
 				return;
 			}
 			const next = (await res.json()) as Overview;
@@ -126,7 +137,7 @@
 				lastJobId = next.job?.id ?? 0;
 			}
 		} catch {
-			loadError = "Couldn't load the backups";
+			loadError = t('backup.loadFailed');
 		}
 	}
 
@@ -135,11 +146,11 @@
 		if (!job || job.state === 'running' || job.id <= lastJobId || overview === null) return;
 		lastJobId = job.id;
 		if (job.state === 'failed') {
-			toasts.error(job.kind === 'backup' ? `Backup failed: ${job.error}` : `Restore failed: ${job.error}`);
+			toasts.error(t(job.kind === 'backup' ? 'backup.backupFailedWith' : 'backup.restoreFailedWith', { error: job.error ?? '' }));
 		} else if (job.kind === 'backup') {
-			toasts.success(`Backup ready: ${job.fileName}`);
+			toasts.success(t('backup.backupReady', { file: job.fileName ?? '' }));
 		} else {
-			toasts.success('Restore ready. Restart BookShelf to apply it.');
+			toasts.success(t('backup.restoreReadyRestart'));
 		}
 	}
 
@@ -163,7 +174,7 @@
 				body: JSON.stringify({ includeEbooks })
 			});
 			if (!res.ok) {
-				toasts.error(await readError(res, "Couldn't start the backup"));
+				toasts.error(await readError(res, t('backup.startFailed')));
 				return;
 			}
 			await load();
@@ -194,18 +205,18 @@
 				body = null;
 			}
 			if (xhr.status === 201 && body?.file) {
-				toasts.success('Backup uploaded and checked');
+				toasts.success(t('backup.uploaded'));
 				await load();
 				confirmRestore = overview?.backups.find((b) => b.name === body!.file!.name) ?? body.file;
 			} else if (xhr.status === 413) {
-				toasts.error('The file is larger than the server accepts (BODY_SIZE_LIMIT). Copy it into the backups folder instead.');
+				toasts.error(t('backup.tooLarge'));
 			} else {
-				toasts.error(body?.message || `Upload failed (${xhr.status})`);
+				toasts.error(body?.message || t('backup.uploadFailedStatus', { status: xhr.status }));
 			}
 		};
 		xhr.onerror = () => {
 			uploadPercent = null;
-			toasts.error('Upload failed');
+			toasts.error(t('backup.uploadFailed'));
 		};
 		xhr.send(file);
 	}
@@ -223,7 +234,7 @@
 		try {
 			const res = await fetch(`${API}/${encodeURIComponent(confirmRestore.name)}/restore`, { method: 'POST' });
 			if (!res.ok) {
-				toasts.error(await readError(res, "Couldn't start the restore"));
+				toasts.error(await readError(res, t('backup.restoreStartFailed')));
 				return;
 			}
 			confirmRestore = null;
@@ -239,10 +250,10 @@
 		try {
 			const res = await fetch(`${API}/${encodeURIComponent(confirmDelete.name)}`, { method: 'DELETE' });
 			if (!res.ok) {
-				toasts.error(await readError(res, "Couldn't delete the backup"));
+				toasts.error(await readError(res, t('backup.deleteFailed')));
 				return;
 			}
-			toasts.success('Backup deleted');
+			toasts.success(t('backup.deleted'));
 			confirmDelete = null;
 			await load();
 		} finally {
@@ -255,10 +266,10 @@
 		try {
 			const res = await fetch(`${API}/pending`, { method: 'DELETE' });
 			if (!res.ok && res.status !== 404) {
-				toasts.error(await readError(res, "Couldn't cancel the restore"));
+				toasts.error(await readError(res, t('backup.cancelFailed')));
 				return;
 			}
-			toasts.success('Restore cancelled. Nothing was changed.');
+			toasts.success(t('backup.cancelled'));
 			confirmCancel = false;
 			await load();
 		} finally {
@@ -275,10 +286,10 @@
 				body: JSON.stringify({ intervalHours: interval, includeEbooks: scheduleEbooks, retention: Number(retention) })
 			});
 			if (!res.ok) {
-				toasts.error(await readError(res, "Couldn't save the schedule"));
+				toasts.error(await readError(res, t('backup.scheduleFailed')));
 				return;
 			}
-			toasts.success(interval === 0 ? 'Automatic backups are off' : 'Automatic backups saved');
+			toasts.success(interval === 0 ? t('backup.autoOff') : t('backup.autoSaved'));
 			await load();
 		} finally {
 			savingSchedule = false;
@@ -297,14 +308,16 @@
 		return `${value.toFixed(value < 10 ? 1 : 0)} ${units[i]}`;
 	}
 
-	const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : 'never');
+	const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString(currentLocale()) : t('backup.never'));
 
 	function contents(m: Manifest | null): string {
-		if (!m) return 'Contents unknown';
-		const parts = [`${m.database.books} books`];
-		for (const s of m.sections) parts.push(`${m.files[s]?.count ?? 0} ${s}`);
+		if (!m) return t('backup.contentsUnknown');
+		const parts = [tp('common.books', m.database.books)];
+		for (const s of m.sections) parts.push(t(SECTION_COUNT[s], { count: m.files[s]?.count ?? 0 }));
 		return parts.join(' · ');
 	}
+
+	const sectionList = (sections: SectionName[]) => sections.map((s) => t(SECTION_NAME[s])).join(', ');
 </script>
 
 <div class="space-y-6 backup-panel">
@@ -315,9 +328,9 @@
 				<Archive class="w-5 h-5" style="color: var(--accent);" />
 			</div>
 			<div>
-				<h2 class="text-lg font-semibold" style="color: var(--text-primary);">Backups</h2>
+				<h2 class="text-lg font-semibold" style="color: var(--text-primary);">{t('adminSettings.backups')}</h2>
 				<p class="text-sm" style="color: var(--text-muted);">
-					One .tar.gz with the database, covers and photos, and the ebooks if you want them
+					{t('backup.intro')}
 				</p>
 			</div>
 		</div>
@@ -329,14 +342,12 @@
 					<div class="flex items-start gap-2">
 						<AlertTriangle class="w-5 h-5 flex-shrink-0 mt-0.5 text-amber-500" />
 						<div class="text-sm space-y-2" style="color: var(--text-secondary);">
-							<p class="font-medium" style="color: var(--text-primary);">Restore ready: restart BookShelf to apply it</p>
+							<p class="font-medium" style="color: var(--text-primary);">{t('backup.restoreReady')}</p>
 							<p>
-								<strong>{p.source}</strong>, made {when(p.archiveCreatedAt)} by BookShelf {p.archiveAppVersion}, replaces the
-								database, {p.sections.join(', ')} at the next start (for Docker: <code>docker compose restart</code>).
-								Changes made here until then are lost. The library as it was is saved in <strong>{p.preRestoreBackup}</strong>.
+								<strong>{p.source}</strong>{t('backup.pendingMade', { date: when(p.archiveCreatedAt), version: p.archiveAppVersion, sections: sectionList(p.sections) })} <code>docker compose restart</code>{t('backup.pendingLost')} <strong>{p.preRestoreBackup}</strong>.
 							</p>
 							<button type="button" class="backup-cancel-restore hover:underline" style="color: var(--accent);" onclick={() => (confirmCancel = true)} disabled={busy}>
-								Cancel the restore
+								{t('backup.cancelRestore')}
 							</button>
 						</div>
 					</div>
@@ -348,11 +359,11 @@
 				{#if r.ok}
 					<p class="flex items-center gap-2 text-sm" style="color: var(--text-muted);">
 						<CheckCircle2 class="w-4 h-4 text-green-500" />
-						Restored from {r.source} at {when(r.appliedAt)}.
+						{t('backup.restoredFrom', { source: r.source, date: when(r.appliedAt) })}
 					</p>
 				{:else}
 					<div class="rounded-lg p-3 border border-red-500/40 bg-red-500/10 text-sm" style="color: var(--text-secondary);">
-						<p class="font-medium" style="color: var(--text-primary);">The restore of {r.source} at {when(r.appliedAt)} did not complete</p>
+						<p class="font-medium" style="color: var(--text-primary);">{t('backup.restoreIncomplete', { source: r.source, date: when(r.appliedAt) })}</p>
 						<ul class="list-disc ml-5 mt-1">
 							{#each r.errors as err}<li>{err}</li>{/each}
 						</ul>
@@ -367,14 +378,14 @@
 						<Loader2 class="w-5 h-5 animate-spin" style="color: var(--accent);" />
 						<div class="text-sm" style="color: var(--text-secondary);">
 							<span class="font-medium" style="color: var(--text-primary);">
-								{job.kind === 'backup' ? (job.trigger === 'scheduled' ? 'Automatic backup' : 'Backup') : 'Restore'}:
+								{job.kind === 'backup' ? (job.trigger === 'scheduled' ? t('backup.jobAuto') : t('backup.jobBackup')) : t('backup.jobRestore')}:
 							</span>
-							{job.step}{#if job.progress && job.progress.totalFiles > 0}, {job.progress.files} of {job.progress.totalFiles} files{/if}
+							{job.step}{#if job.progress && job.progress.totalFiles > 0}, {t('backup.progressFiles', { files: job.progress.files, total: job.progress.totalFiles })}{/if}
 						</div>
 					</div>
 				{:else if job.state === 'failed'}
 					<div class="backup-job-failed rounded-lg p-3 border border-red-500/40 bg-red-500/10 text-sm" style="color: var(--text-secondary);">
-						<span class="font-medium" style="color: var(--text-primary);">{job.kind === 'backup' ? 'Backup failed' : 'Restore failed'}:</span>
+						<span class="font-medium" style="color: var(--text-primary);">{job.kind === 'backup' ? t('backup.backupFailed') : t('backup.restoreFailed')}:</span>
 						{job.error}
 					</div>
 				{/if}
@@ -387,19 +398,19 @@
 			<div class="flex flex-wrap items-center gap-4">
 				<button type="button" class="backup-now btn-accent flex items-center gap-2" onclick={startBackup} disabled={starting || running || !overview}>
 					{#if starting}<Loader2 class="w-4 h-4 animate-spin" />{:else}<Archive class="w-4 h-4" />{/if}
-					Back up now
+					{t('backup.backUpNow')}
 				</button>
 				<label class="flex items-center gap-2 text-sm cursor-pointer" style="color: var(--text-secondary);">
 					<input type="checkbox" bind:checked={includeEbooks} class="rounded" />
-					Include ebooks
+					{t('backup.includeEbooks')}
 				</label>
 				<button type="button" class="backup-upload btn-secondary flex items-center gap-2" onclick={pickUpload} disabled={uploadPercent !== null || running || !!overview?.pending}>
 					{#if uploadPercent !== null}
 						<Loader2 class="w-4 h-4 animate-spin" />
-						{uploadPercent < 100 ? `Uploading ${uploadPercent}%` : 'Checking…'}
+						{uploadPercent < 100 ? t('backup.uploading', { percent: uploadPercent }) : t('backup.checking')}
 					{:else}
 						<Upload class="w-4 h-4" />
-						Upload a backup…
+						{t('backup.uploadBackup')}
 					{/if}
 				</button>
 				<input bind:this={uploadInput} type="file" accept=".gz,.tgz,application/gzip" class="hidden" onchange={onFileChosen} />
@@ -410,7 +421,7 @@
 	<!-- Backups in the folder -->
 	<section class="rounded-xl overflow-hidden" style="background: var(--bg-secondary);">
 		<div class="p-4 border-b flex items-center justify-between gap-3" style="border-color: var(--border-color);">
-			<h3 class="font-semibold" style="color: var(--text-primary);">Saved backups</h3>
+			<h3 class="font-semibold" style="color: var(--text-primary);">{t('backup.savedBackups')}</h3>
 			{#if overview}
 				<span class="text-sm" style="color: var(--text-muted);">{overview.backups.length} · {size(overview.totalBytes)}</span>
 			{/if}
@@ -418,7 +429,7 @@
 		{#if !overview}
 			<div class="p-6 flex justify-center"><Loader2 class="w-5 h-5 animate-spin" style="color: var(--text-muted);" /></div>
 		{:else if overview.backups.length === 0}
-			<p class="p-4 text-sm" style="color: var(--text-muted);">No backups yet.</p>
+			<p class="p-4 text-sm" style="color: var(--text-muted);">{t('backup.none')}</p>
 		{:else}
 			<ul class="backup-list divide-y" style="border-color: var(--border-color);">
 				{#each overview.backups as b (b.name)}
@@ -434,13 +445,13 @@
 							<div class="text-xs mt-0.5 truncate font-mono" style="color: var(--text-muted);">{b.name}</div>
 						</div>
 						<div class="flex items-center gap-1">
-							<a class="btn-ghost btn-sm flex items-center gap-1" href="{API}/{encodeURIComponent(b.name)}" download title="Download">
-								<Download class="w-4 h-4" /> Download
+							<a class="btn-ghost btn-sm flex items-center gap-1" href="{API}/{encodeURIComponent(b.name)}" download title={t('backup.download')}>
+								<Download class="w-4 h-4" /> {t('backup.download')}
 							</a>
-							<button type="button" class="backup-restore btn-ghost btn-sm flex items-center gap-1" onclick={() => (confirmRestore = b)} disabled={running || !!overview.pending} title="Restore this backup">
-								<RotateCcw class="w-4 h-4" /> Restore
+							<button type="button" class="backup-restore btn-ghost btn-sm flex items-center gap-1" onclick={() => (confirmRestore = b)} disabled={running || !!overview.pending} title={t('backup.restoreThis')}>
+								<RotateCcw class="w-4 h-4" /> {t('backup.restore')}
 							</button>
-							<button type="button" class="backup-delete btn-ghost btn-sm" onclick={() => (confirmDelete = b)} disabled={running} title="Delete" aria-label="Delete {b.name}">
+							<button type="button" class="backup-delete btn-ghost btn-sm" onclick={() => (confirmDelete = b)} disabled={running} title={t('common.delete')} aria-label={t('backup.deleteName', { name: b.name })}>
 								<Trash2 class="w-4 h-4" />
 							</button>
 						</div>
@@ -454,77 +465,76 @@
 	<section class="rounded-xl overflow-hidden" style="background: var(--bg-secondary);">
 		<div class="p-4 border-b flex items-center gap-3" style="border-color: var(--border-color);">
 			<Clock class="w-5 h-5" style="color: var(--accent);" />
-			<h3 class="font-semibold" style="color: var(--text-primary);">Automatic backups</h3>
+			<h3 class="font-semibold" style="color: var(--text-primary);">{t('backup.autoTitle')}</h3>
 		</div>
 		<div class="p-4 space-y-4">
 			<div class="grid grid-cols-1 md:grid-cols-3 gap-4">
 				<div>
-					<label class="label" for="backup-interval">Back up</label>
+					<label class="label" for="backup-interval">{t('backup.backUp')}</label>
 					<select id="backup-interval" class="select" bind:value={interval}>
 						{#each INTERVALS as opt}<option value={opt.value}>{opt.label}</option>{/each}
 					</select>
 				</div>
 				<div>
-					<label class="label" for="backup-retention">Automatic backups to keep</label>
+					<label class="label" for="backup-retention">{t('backup.keep')}</label>
 					<input id="backup-retention" class="input" type="number" min="1" max="100" bind:value={retention} />
 				</div>
 				<label class="flex items-center gap-2 text-sm cursor-pointer md:pt-7" style="color: var(--text-secondary);">
 					<input type="checkbox" bind:checked={scheduleEbooks} class="rounded" />
-					Include ebooks
+					{t('backup.includeEbooks')}
 				</label>
 			</div>
 			<div class="flex flex-wrap items-center justify-between gap-3">
 				<p class="text-sm" style="color: var(--text-muted);">
 					{#if overview}
-						Last automatic backup: {when(overview.schedule.lastAutoAt)}.
-						{#if overview.schedule.nextRunAt}Next: {when(overview.schedule.nextRunAt)}.{/if}
-						Older automatic backups beyond the number kept are deleted; manual, uploaded and pre-restore backups stay until you delete them.
+						{t('backup.lastAuto', { date: when(overview.schedule.lastAutoAt) })}
+						{#if overview.schedule.nextRunAt}{t('backup.next', { date: when(overview.schedule.nextRunAt) })}{/if}
+						{t('backup.retentionNote')}
 					{/if}
 				</p>
 				<button type="button" class="backup-save-schedule btn-accent flex items-center gap-2" onclick={saveSchedule} disabled={savingSchedule || !overview}>
 					{#if savingSchedule}<Loader2 class="w-4 h-4 animate-spin" />{:else}<Save class="w-4 h-4" />{/if}
-					Save schedule
+					{t('backup.saveSchedule')}
 				</button>
 			</div>
 		</div>
 	</section>
 
 	<div class="p-4 rounded-lg text-sm space-y-2" style="background: var(--bg-secondary); color: var(--text-muted);">
-		<h3 class="font-medium flex items-center gap-2" style="color: var(--text-primary);"><FolderOpen class="w-4 h-4" /> About backups</h3>
+		<h3 class="font-medium flex items-center gap-2" style="color: var(--text-primary);"><FolderOpen class="w-4 h-4" /> {t('backup.aboutTitle')}</h3>
 		{#if overview}
-			<p>Backups are kept in <code class="px-1.5 py-0.5 rounded" style="background: var(--bg-tertiary);">{overview.backupsDir}</code>. Copy them somewhere else too: a backup on the same disk doesn't survive that disk.</p>
+			<p>{t('backup.keptInBefore')} <code class="px-1.5 py-0.5 rounded" style="background: var(--bg-tertiary);">{overview.backupsDir}</code>{t('backup.keptInAfter')}</p>
 		{/if}
-		<p>Audiobook files are not included. A backup holds everyone's accounts and password hashes: keep it private.</p>
-		<p>An archive too large to upload can be copied into the backups folder by hand; it appears in the list.</p>
+		<p>{t('backup.noAudiobooks')}</p>
+		<p>{t('backup.manualCopy')}</p>
 	</div>
 </div>
 
 {#if confirmRestore}
 	{@const b = confirmRestore}
-	<ConfirmDialog title="Restore this backup?" confirmLabel="Restore" busyLabel="Starting…" {busy} onConfirm={restore} onCancel={() => (confirmRestore = null)}>
+	<ConfirmDialog title={t('backup.confirmRestoreTitle')} confirmLabel={t('backup.restore')} busyLabel={t('backup.starting')} {busy} onConfirm={restore} onCancel={() => (confirmRestore = null)}>
 		<div class="space-y-2 text-sm" style="color: var(--text-secondary);">
 			<p><strong>{b.name}</strong></p>
 			{#if b.manifest}
-				<p>Made {when(b.manifest.createdAt)} by BookShelf {b.manifest.appVersion}: {contents(b.manifest)}, {b.manifest.database.users} users.</p>
+				<p>{tp('backup.madeBy', b.manifest.database.users, { date: when(b.manifest.createdAt), version: b.manifest.appVersion, contents: contents(b.manifest) })}</p>
 			{/if}
 			<p>
-				BookShelf checks the archive and backs up the current library first. The database,
-				{b.manifest ? b.manifest.sections.join(', ') : 'covers and photos'} are then replaced at the next restart.
-				{#if b.manifest && !b.manifest.sections.includes('ebooks')}Ebooks stay as they are.{/if}
+				{t('backup.restoreExplain', { sections: b.manifest ? sectionList(b.manifest.sections) : t('backup.coversAndPhotos') })}
+				{#if b.manifest && !b.manifest.sections.includes('ebooks')}{t('backup.ebooksStay')}{/if}
 			</p>
-			<p>Accounts and sign-ins come from the backup: you may need to sign in again.</p>
+			<p>{t('backup.signInAgain')}</p>
 		</div>
 	</ConfirmDialog>
 {/if}
 
 {#if confirmDelete}
-	<ConfirmDialog title="Delete this backup?" confirmLabel="Delete" busyLabel="Deleting…" {busy} onConfirm={remove} onCancel={() => (confirmDelete = null)}>
-		<p class="text-sm" style="color: var(--text-secondary);"><strong>{confirmDelete.name}</strong> is deleted from the server. This can't be undone.</p>
+	<ConfirmDialog title={t('backup.confirmDeleteTitle')} confirmLabel={t('common.delete')} busyLabel={t('backup.deletingBusy')} {busy} onConfirm={remove} onCancel={() => (confirmDelete = null)}>
+		<p class="text-sm" style="color: var(--text-secondary);"><strong>{confirmDelete.name}</strong> {t('backup.deleteAfter')}</p>
 	</ConfirmDialog>
 {/if}
 
 {#if confirmCancel}
-	<ConfirmDialog title="Cancel the restore?" confirmLabel="Cancel restore" busyLabel="Cancelling…" {busy} onConfirm={cancelPending} onCancel={() => (confirmCancel = false)}>
-		<p class="text-sm" style="color: var(--text-secondary);">The staged files are thrown away and nothing changes at the next restart. The backups stay in the list.</p>
+	<ConfirmDialog title={t('backup.confirmCancelTitle')} confirmLabel={t('backup.cancelRestoreShort')} busyLabel={t('backup.cancelling')} {busy} onConfirm={cancelPending} onCancel={() => (confirmCancel = false)}>
+		<p class="text-sm" style="color: var(--text-secondary);">{t('backup.cancelExplain')}</p>
 	</ConfirmDialog>
 {/if}

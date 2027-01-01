@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.65.0] - 2027-01-01
+
+### Added
+- **Admin: system settings and backups in Italian** - every settings tab (general, storage, metadata, OPDS, import, users, email, SSO, notifications, integrations, backups, interface), the Audiobookshelf sync options and history, and the backups panel with its schedule, restore and delete dialogs follow the interface language. Setting labels and file-name pattern descriptions sent by the server are looked up by key, so they are translated too; saved values, status names, env vars and messages from the server stay as they are.
+
+### Changed
+- Backup contents and the restore dialog use the singular where it belongs ("1 book", "1 user").
+
 ## [2.64.0] - 2027-01-01
 
 ### Added
