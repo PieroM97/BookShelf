@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.55.0] - 2027-01-01
+
+### Added
+- **Account pages in Italian** - profile, settings (appearance, books display, reader, notifications, KOReader and Kobo sync, library sharing, linked sign-ins, Audiobookshelf), API tokens and widgets follow the interface language, with dates in the chosen language. Role names are shown translated.
+
+### Changed
+- Italian release and expiry dates read "Uscita: 17 nov 2026" and "Scadenza: …", avoiding "il 1 gennaio".
+
 ## [2.54.0] - 2027-01-01
 
 ### Added

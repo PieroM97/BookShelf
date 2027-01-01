@@ -39,6 +39,7 @@
 	} from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import AbsAccountCard from '#lib/components/audiobook/AbsAccountCard.svelte';
+	import { t, tp, currentLocale } from '#lib/i18n/index.ts';
 	import { theme as themeStore, type Theme } from '#lib/stores/theme.ts';
 
 	let { data } = $props();
@@ -52,15 +53,15 @@
 	let sharingInProgress = $state(false);
 	let removingShareId = $state<number | null>(null);
 
-	const permissionLabels: Record<string, { label: string; description: string; icon: typeof Eye }> = {
-		read: { label: 'View Only', description: 'Can browse and read books', icon: Eye },
-		read_write: { label: 'Can Edit', description: 'Can edit book details', icon: Edit },
-		full: { label: 'Full Access', description: 'Can edit and delete books', icon: KeyRound }
-	};
+	const permissionLabels: Record<string, { label: string; description: string; icon: typeof Eye }> = $derived({
+		read: { label: t('accountSettings.permRead'), description: t('accountSettings.permReadDesc'), icon: Eye },
+		read_write: { label: t('accountSettings.permReadWrite'), description: t('accountSettings.permReadWriteDesc'), icon: Edit },
+		full: { label: t('accountSettings.permFull'), description: t('accountSettings.permFullDesc'), icon: KeyRound }
+	});
 
 	async function shareLibrary() {
 		if (!selectedUserId) {
-			toasts.error('Please select a user');
+			toasts.error(t('accountSettings.selectUserError'));
 			return;
 		}
 
@@ -73,24 +74,24 @@
 			});
 
 			if (res.ok) {
-				toasts.success('Library shared successfully');
+				toasts.success(t('accountSettings.libraryShared'));
 				showShareModal = false;
 				selectedUserId = null;
 				selectedPermission = 'read';
 				invalidateAll();
 			} else {
 				const result = await res.json();
-				toasts.error(result.message || 'Failed to share library');
+				toasts.error(result.message || t('accountSettings.shareFailed'));
 			}
 		} catch {
-			toasts.error('An error occurred');
+			toasts.error(t('account.errorOccurred'));
 		} finally {
 			sharingInProgress = false;
 		}
 	}
 
 	async function removeLibraryShare(userId: number) {
-		if (!confirm('Are you sure you want to stop sharing your library with this user?')) {
+		if (!confirm(t('accountSettings.confirmStopSharing'))) {
 			return;
 		}
 
@@ -101,13 +102,13 @@
 			});
 
 			if (res.ok) {
-				toasts.success('Library share removed');
+				toasts.success(t('accountSettings.shareRemoved'));
 				invalidateAll();
 			} else {
-				toasts.error('Failed to remove share');
+				toasts.error(t('accountSettings.shareRemoveFailed'));
 			}
 		} catch {
-			toasts.error('An error occurred');
+			toasts.error(t('account.errorOccurred'));
 		} finally {
 			removingShareId = null;
 		}
@@ -122,13 +123,13 @@
 			});
 
 			if (res.ok) {
-				toasts.success('Permission updated');
+				toasts.success(t('accountSettings.permissionUpdated'));
 				invalidateAll();
 			} else {
-				toasts.error('Failed to update permission');
+				toasts.error(t('accountSettings.permissionUpdateFailed'));
 			}
 		} catch {
-			toasts.error('An error occurred');
+			toasts.error(t('account.errorOccurred'));
 		}
 	}
 	let saving = $state(false);
@@ -174,7 +175,7 @@
 		} else if (timestamp) {
 			date = new Date(timestamp * 1000);
 		} else {
-			return 'Unknown';
+			return t('accountSettings.unknown');
 		}
 
 		const now = new Date();
@@ -183,11 +184,11 @@
 		const diffHours = Math.floor(diffMs / 3600000);
 		const diffDays = Math.floor(diffMs / 86400000);
 
-		if (diffMins < 1) return 'Just now';
-		if (diffMins < 60) return `${diffMins}m ago`;
-		if (diffHours < 24) return `${diffHours}h ago`;
-		if (diffDays < 7) return `${diffDays}d ago`;
-		return date.toLocaleDateString();
+		if (diffMins < 1) return t('account.justNow');
+		if (diffMins < 60) return t('account.minutesAgo', { count: diffMins });
+		if (diffHours < 24) return t('account.hoursAgo', { count: diffHours });
+		if (diffDays < 7) return t('account.daysAgo', { count: diffDays });
+		return date.toLocaleDateString(currentLocale());
 	}
 
 	// Load KOReader settings
@@ -211,11 +212,11 @@
 	// Save KOReader credentials
 	async function saveKoreaderCredentials() {
 		if (!koreaderUsername || koreaderUsername.length < 3) {
-			toasts.error('Username must be at least 3 characters');
+			toasts.error(t('accountSettings.usernameTooShort'));
 			return;
 		}
 		if (!koreaderPassword || koreaderPassword.length < 6) {
-			toasts.error('Password must be at least 6 characters');
+			toasts.error(t('accountSettings.passwordTooShort'));
 			return;
 		}
 
@@ -228,14 +229,14 @@
 			});
 
 			if (res.ok) {
-				toasts.success('KOReader credentials saved');
+				toasts.success(t('accountSettings.koreaderSaved'));
 				await loadKoreaderSettings();
 			} else {
 				const result = await res.json();
-				toasts.error(result.message || 'Failed to save credentials');
+				toasts.error(result.message || t('accountSettings.credentialsSaveFailed'));
 			}
 		} catch {
-			toasts.error('An error occurred');
+			toasts.error(t('account.errorOccurred'));
 		} finally {
 			koreaderSaving = false;
 		}
@@ -254,18 +255,18 @@
 
 			if (res.ok) {
 				koreaderSettings.syncEnabled = !koreaderSettings.syncEnabled;
-				toasts.success(koreaderSettings.syncEnabled ? 'Sync enabled' : 'Sync disabled');
+				toasts.success(koreaderSettings.syncEnabled ? t('accountSettings.syncEnabledToast') : t('accountSettings.syncDisabledToast'));
 			} else {
-				toasts.error('Failed to update sync setting');
+				toasts.error(t('accountSettings.syncUpdateFailed'));
 			}
 		} catch {
-			toasts.error('An error occurred');
+			toasts.error(t('account.errorOccurred'));
 		}
 	}
 
 	// Delete KOReader credentials
 	async function deleteKoreaderCredentials() {
-		if (!confirm('Are you sure you want to remove your KOReader credentials? This will stop syncing progress from your e-reader.')) {
+		if (!confirm(t('accountSettings.confirmRemoveKoreader'))) {
 			return;
 		}
 
@@ -276,12 +277,12 @@
 				koreaderSettings = { configured: false, username: null, syncEnabled: false, progressEntries: 0, recentActivity: [] };
 				koreaderUsername = '';
 				koreaderPassword = '';
-				toasts.success('KOReader credentials removed');
+				toasts.success(t('accountSettings.koreaderRemoved'));
 			} else {
-				toasts.error('Failed to remove credentials');
+				toasts.error(t('accountSettings.credentialsRemoveFailed'));
 			}
 		} catch {
-			toasts.error('An error occurred');
+			toasts.error(t('account.errorOccurred'));
 		}
 	}
 
@@ -289,9 +290,9 @@
 	async function copyToClipboard(text: string, label: string) {
 		try {
 			await navigator.clipboard.writeText(text);
-			toasts.success(`${label} copied to clipboard`);
+			toasts.success(t('accountSettings.copiedToClipboard', { label }));
 		} catch {
-			toasts.error('Failed to copy');
+			toasts.error(t('account.copyFailed'));
 		}
 	}
 
@@ -322,7 +323,7 @@
 				}));
 			}
 		} catch {
-			toasts.error('Failed to search books');
+			toasts.error(t('accountSettings.searchFailed'));
 		} finally {
 			linkSearching = false;
 		}
@@ -341,23 +342,23 @@
 
 			if (res.ok) {
 				const result = await res.json();
-				toasts.success(`Linked to "${result.bookTitle}"`);
+				toasts.success(t('accountSettings.linkedTo', { title: result.bookTitle }));
 				showLinkModal = false;
 				linkingProgressId = null;
 				// Refresh settings to show updated activity
 				await loadKoreaderSettings();
 			} else {
 				const err = await res.json();
-				toasts.error(err.message || 'Failed to link');
+				toasts.error(err.message || t('accountSettings.linkFailed'));
 			}
 		} catch {
-			toasts.error('An error occurred');
+			toasts.error(t('account.errorOccurred'));
 		}
 	}
 
 	// Delete a progress entry
 	async function deleteProgressEntry(progressId: number) {
-		if (!confirm('Delete this sync entry? This will remove the reading progress for this document.')) {
+		if (!confirm(t('accountSettings.confirmDeleteEntry'))) {
 			return;
 		}
 
@@ -368,15 +369,15 @@
 			});
 
 			if (res.ok) {
-				toasts.success('Sync entry deleted');
+				toasts.success(t('accountSettings.entryDeleted'));
 				// Refresh settings to show updated activity
 				await loadKoreaderSettings();
 			} else {
 				const err = await res.json();
-				toasts.error(err.message || 'Failed to delete');
+				toasts.error(err.message || t('accountSettings.deleteFailed'));
 			}
 		} catch {
-			toasts.error('An error occurred');
+			toasts.error(t('account.errorOccurred'));
 		} finally {
 			deletingProgressId = null;
 		}
@@ -431,14 +432,14 @@
 			});
 
 			if (res.ok) {
-				toasts.success('Kobo sync enabled');
+				toasts.success(t('accountSettings.koboEnabled'));
 				await loadKoboSettings();
 			} else {
 				const result = await res.json();
-				toasts.error(result.message || 'Failed to enable Kobo sync');
+				toasts.error(result.message || t('accountSettings.koboEnableFailed'));
 			}
 		} catch {
-			toasts.error('An error occurred');
+			toasts.error(t('account.errorOccurred'));
 		} finally {
 			koboSaving = false;
 		}
@@ -457,18 +458,18 @@
 
 			if (res.ok) {
 				koboSettings.syncEnabled = !koboSettings.syncEnabled;
-				toasts.success(koboSettings.syncEnabled ? 'Sync enabled' : 'Sync disabled');
+				toasts.success(koboSettings.syncEnabled ? t('accountSettings.syncEnabledToast') : t('accountSettings.syncDisabledToast'));
 			} else {
-				toasts.error('Failed to update sync setting');
+				toasts.error(t('accountSettings.syncUpdateFailed'));
 			}
 		} catch {
-			toasts.error('An error occurred');
+			toasts.error(t('account.errorOccurred'));
 		}
 	}
 
 	// Regenerate Kobo token
 	async function regenerateKoboToken() {
-		if (!confirm('Are you sure? You will need to reconfigure your Kobo device with the new URL.')) {
+		if (!confirm(t('accountSettings.confirmRegenerate'))) {
 			return;
 		}
 
@@ -480,19 +481,19 @@
 			});
 
 			if (res.ok) {
-				toasts.success('Token regenerated');
+				toasts.success(t('accountSettings.tokenRegenerated'));
 				await loadKoboSettings();
 			} else {
-				toasts.error('Failed to regenerate token');
+				toasts.error(t('accountSettings.tokenRegenerateFailed'));
 			}
 		} catch {
-			toasts.error('An error occurred');
+			toasts.error(t('account.errorOccurred'));
 		}
 	}
 
 	// Delete Kobo settings
 	async function deleteKoboSettings() {
-		if (!confirm('Are you sure you want to disable Kobo sync? Your Kobo device will no longer be able to sync with BookShelf.')) {
+		if (!confirm(t('accountSettings.confirmDisableKobo'))) {
 			return;
 		}
 
@@ -501,12 +502,12 @@
 
 			if (res.ok) {
 				koboSettings = { configured: false, token: null, syncEnabled: false };
-				toasts.success('Kobo sync disabled');
+				toasts.success(t('accountSettings.koboDisabled'));
 			} else {
-				toasts.error('Failed to disable Kobo sync');
+				toasts.error(t('accountSettings.koboDisableFailed'));
 			}
 		} catch {
-			toasts.error('An error occurred');
+			toasts.error(t('account.errorOccurred'));
 		}
 	}
 
@@ -516,36 +517,36 @@
 	});
 
 	// Theme options
-	const themeOptions = [
-		{ value: 'light', label: 'Light', icon: Sun },
-		{ value: 'dark', label: 'Dark', icon: Moon },
-		{ value: 'system', label: 'System', icon: Monitor }
-	];
+	const themeOptions = $derived([
+		{ value: 'light', label: t('account.light'), icon: Sun },
+		{ value: 'dark', label: t('account.dark'), icon: Moon },
+		{ value: 'system', label: t('accountSettings.themeSystem'), icon: Monitor }
+	]);
 
 	// View options
-	const viewOptions = [
-		{ value: 'grid', label: 'Grid', icon: Grid },
-		{ value: 'list', label: 'List', icon: List },
-		{ value: 'table', label: 'Table', icon: Table }
-	];
+	const viewOptions = $derived([
+		{ value: 'grid', label: t('accountSettings.viewGrid'), icon: Grid },
+		{ value: 'list', label: t('accountSettings.viewList'), icon: List },
+		{ value: 'table', label: t('accountSettings.viewTable'), icon: Table }
+	]);
 
 	// Sort options
-	const sortOptions = [
-		{ value: 'title', label: 'Title' },
-		{ value: 'author', label: 'Author' },
-		{ value: 'rating', label: 'Rating' },
-		{ value: 'releaseDate', label: 'Release Date' },
-		{ value: 'createdAt', label: 'Date Added' },
-		{ value: 'completedDate', label: 'Date Completed' }
-	];
+	const sortOptions = $derived([
+		{ value: 'title', label: t('accountSettings.sortTitle') },
+		{ value: 'author', label: t('accountSettings.sortAuthor') },
+		{ value: 'rating', label: t('accountSettings.sortRating') },
+		{ value: 'releaseDate', label: t('accountSettings.sortReleaseDate') },
+		{ value: 'createdAt', label: t('accountSettings.sortDateAdded') },
+		{ value: 'completedDate', label: t('accountSettings.sortDateCompleted') }
+	]);
 
 	// Reader theme options
-	const readerThemeOptions = [
-		{ value: 'auto', label: 'Auto' },
-		{ value: 'light', label: 'Light' },
-		{ value: 'dark', label: 'Dark' },
-		{ value: 'sepia', label: 'Sepia' }
-	];
+	const readerThemeOptions = $derived([
+		{ value: 'auto', label: t('accountSettings.readerThemeAuto') },
+		{ value: 'light', label: t('account.light') },
+		{ value: 'dark', label: t('account.dark') },
+		{ value: 'sepia', label: t('accountSettings.readerThemeSepia') }
+	]);
 
 	// Accent color presets
 	const accentPresets = [
@@ -572,7 +573,7 @@
 
 			if (res.ok) {
 				saved = true;
-				toasts.success('Preferences saved');
+				toasts.success(t('accountSettings.preferencesSaved'));
 
 				// Update theme store if theme changed
 				if (preferences.theme) {
@@ -583,10 +584,10 @@
 				setTimeout(() => saved = false, 2000);
 			} else {
 				const result = await res.json();
-				toasts.error(result.message || 'Failed to save preferences');
+				toasts.error(result.message || t('accountSettings.preferencesSaveFailed'));
 			}
 		} catch {
-			toasts.error('An error occurred');
+			toasts.error(t('account.errorOccurred'));
 		} finally {
 			saving = false;
 		}
@@ -603,14 +604,14 @@
 			if (res.ok) {
 				const result = await res.json();
 				preferences = result.preferences;
-				toasts.success('Preferences reset to defaults');
+				toasts.success(t('accountSettings.preferencesReset'));
 				themeStore.set('system');
 				invalidateAll();
 			} else {
-				toasts.error('Failed to reset preferences');
+				toasts.error(t('accountSettings.preferencesResetFailed'));
 			}
 		} catch {
-			toasts.error('An error occurred');
+			toasts.error(t('account.errorOccurred'));
 		} finally {
 			resetting = false;
 		}
@@ -623,7 +624,7 @@
 	}
 
 	async function unlinkOidcAccount(providerId: number) {
-		if (!confirm('Are you sure you want to unlink this account? You will need to link it again to use it for sign-in.')) {
+		if (!confirm(t('accountSettings.confirmUnlink'))) {
 			return;
 		}
 
@@ -639,14 +640,14 @@
 			if (!res.ok) {
 				// The last-link refusal explains itself; anything else keeps the generic text
 				const body = res.status === 409 ? await res.json().catch(() => null) : null;
-				toasts.error(body?.code === 'last_sso_link' && body.message ? body.message : 'Failed to unlink account');
+				toasts.error(body?.code === 'last_sso_link' && body.message ? body.message : t('accountSettings.unlinkFailed'));
 				return;
 			}
 
-			toasts.success('Account unlinked');
+			toasts.success(t('accountSettings.accountUnlinked'));
 			invalidateAll();
 		} catch {
-			toasts.error('An error occurred');
+			toasts.error(t('account.errorOccurred'));
 		} finally {
 			unlinkingProvider = null;
 		}
@@ -670,13 +671,13 @@
 			notificationTestResult = result;
 
 			if (result.success) {
-				toasts.success('Test notification sent!');
+				toasts.success(t('accountSettings.testSent'));
 			} else {
-				toasts.error(result.error || 'Failed to send test notification');
+				toasts.error(result.error || t('accountSettings.testFailed'));
 			}
 		} catch {
-			notificationTestResult = { success: false, error: 'Failed to send test notification' };
-			toasts.error('An error occurred');
+			notificationTestResult = { success: false, error: t('accountSettings.testFailed') };
+			toasts.error(t('account.errorOccurred'));
 		} finally {
 			testingNotification = false;
 		}
@@ -684,7 +685,7 @@
 </script>
 
 <svelte:head>
-	<title>Settings | My Account</title>
+	<title>{t('accountSettings.pageTitle')}</title>
 </svelte:head>
 
 <div class="container mx-auto px-4 py-6 max-w-4xl">
@@ -692,7 +693,7 @@
 	<div class="flex items-center justify-between mb-6">
 		<div class="flex items-center gap-3">
 			<Settings class="w-6 h-6" style="color: var(--accent);" />
-			<h1 class="text-2xl font-bold" style="color: var(--text-primary);">Settings</h1>
+			<h1 class="text-2xl font-bold" style="color: var(--text-primary);">{t('account.navSettings')}</h1>
 		</div>
 		<div class="flex items-center gap-2">
 			<button
@@ -706,7 +707,7 @@
 				{:else}
 					<RotateCcw class="w-4 h-4" />
 				{/if}
-				Reset
+				{t('common.reset')}
 			</button>
 			<button
 				type="button"
@@ -721,7 +722,7 @@
 				{:else}
 					<Save class="w-4 h-4" />
 				{/if}
-				{saved ? 'Saved!' : 'Save'}
+				{saved ? t('account.saved') : t('common.save')}
 			</button>
 		</div>
 	</div>
@@ -729,16 +730,16 @@
 	<!-- Quick Nav -->
 	<div class="flex gap-2 mb-6">
 		<a href="/account" class="px-4 py-2 rounded-lg font-medium" style="background-color: var(--bg-tertiary); color: var(--text-secondary);">
-			Profile
+			{t('account.navProfile')}
 		</a>
 		<a href="/account/settings" class="px-4 py-2 rounded-lg font-medium" style="background-color: var(--accent); color: white;">
-			Settings
+			{t('account.navSettings')}
 		</a>
 		<a href="/account/tokens" class="px-4 py-2 rounded-lg font-medium" style="background-color: var(--bg-tertiary); color: var(--text-secondary);">
-			API Tokens
+			{t('account.navTokens')}
 		</a>
 		<a href="/account/widgets" class="px-4 py-2 rounded-lg font-medium" style="background-color: var(--bg-tertiary); color: var(--text-secondary);">
-			Widgets
+			{t('account.navWidgets')}
 		</a>
 	</div>
 
@@ -747,12 +748,12 @@
 		<section class="card p-6">
 			<div class="flex items-center gap-2 mb-4">
 				<Palette class="w-5 h-5" style="color: var(--accent);" />
-				<h2 class="text-lg font-semibold" style="color: var(--text-primary);">Appearance</h2>
+				<h2 class="text-lg font-semibold" style="color: var(--text-primary);">{t('accountSettings.appearance')}</h2>
 			</div>
 
 			<!-- Theme -->
 			<div class="mb-6">
-				<span class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Theme</span>
+				<span class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">{t('account.theme')}</span>
 				<div class="flex gap-2">
 					{#each themeOptions as option}
 						{@const Icon = option.icon}
@@ -773,11 +774,11 @@
 
 			<!-- Accent Color -->
 			<div>
-				<span class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Accent Color</span>
+				<span class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">{t('accountSettings.accentColor')}</span>
 				<div class="flex items-center gap-3">
 					<div class="flex gap-2">
 						{#each accentPresets as color}
-							<button aria-label={"Accent color " + color}
+							<button aria-label={t('accountSettings.accentColorNamed', { color })}
 								type="button"
 								class="w-8 h-8 rounded-full transition-transform hover:scale-110"
 								style="background-color: {color}; outline: {preferences.accentColor === color ? '2px solid ' + color : 'none'}; outline-offset: 2px;"
@@ -798,12 +799,12 @@
 		<section class="card p-6">
 			<div class="flex items-center gap-2 mb-4">
 				<Layout class="w-5 h-5" style="color: var(--accent);" />
-				<h2 class="text-lg font-semibold" style="color: var(--text-primary);">Books Display</h2>
+				<h2 class="text-lg font-semibold" style="color: var(--text-primary);">{t('accountSettings.booksDisplay')}</h2>
 			</div>
 
 			<!-- Default View -->
 			<div class="mb-6">
-				<span class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Default View</span>
+				<span class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">{t('accountSettings.defaultView')}</span>
 				<div class="flex gap-2">
 					{#each viewOptions as option}
 						{@const Icon = option.icon}
@@ -825,7 +826,7 @@
 			<div class="grid grid-cols-2 gap-4 mb-6">
 				<!-- Default Sort -->
 				<div>
-					<label for="us-default-sort" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Default Sort</label>
+					<label for="us-default-sort" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">{t('accountSettings.defaultSort')}</label>
 					<select id="us-default-sort" class="form-input w-full" bind:value={preferences.defaultBooksSort}>
 						{#each sortOptions as option}
 							<option value={option.value}>{option.label}</option>
@@ -835,17 +836,17 @@
 
 				<!-- Sort Order -->
 				<div>
-					<label for="us-sort-order" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Sort Order</label>
+					<label for="us-sort-order" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">{t('accountSettings.sortOrder')}</label>
 					<select id="us-sort-order" class="form-input w-full" bind:value={preferences.defaultBooksSortOrder}>
-						<option value="asc">Ascending (A-Z, 1-9)</option>
-						<option value="desc">Descending (Z-A, 9-1)</option>
+						<option value="asc">{t('accountSettings.ascending')}</option>
+						<option value="desc">{t('accountSettings.descending')}</option>
 					</select>
 				</div>
 			</div>
 
 			<!-- Books Per Page -->
 			<div>
-				<label for="us-books-per-page" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Books Per Page: {preferences.booksPerPage}</label>
+				<label for="us-books-per-page" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">{t('accountSettings.booksPerPage', { count: preferences.booksPerPage })}</label>
 				<input id="us-books-per-page"
 					type="range"
 					min="12"
@@ -865,13 +866,13 @@
 		<section class="card p-6">
 			<div class="flex items-center gap-2 mb-4">
 				<BookOpen class="w-5 h-5" style="color: var(--accent);" />
-				<h2 class="text-lg font-semibold" style="color: var(--text-primary);">Reader</h2>
+				<h2 class="text-lg font-semibold" style="color: var(--text-primary);">{t('accountSettings.reader')}</h2>
 			</div>
 
 			<div class="grid grid-cols-2 gap-4 mb-6">
 				<!-- Reader Theme -->
 				<div>
-					<label for="us-reader-theme" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Reader Theme</label>
+					<label for="us-reader-theme" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">{t('accountSettings.readerTheme')}</label>
 					<select id="us-reader-theme" class="form-input w-full" bind:value={preferences.readerTheme}>
 						{#each readerThemeOptions as option}
 							<option value={option.value}>{option.label}</option>
@@ -881,12 +882,12 @@
 
 				<!-- Font Family -->
 				<div>
-					<label for="us-font-family" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Font Family</label>
+					<label for="us-font-family" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">{t('accountSettings.fontFamily')}</label>
 					<select id="us-font-family" class="form-input w-full" bind:value={preferences.readerFontFamily}>
-						<option value="system">System Default</option>
-						<option value="serif">Serif</option>
-						<option value="sans-serif">Sans Serif</option>
-						<option value="monospace">Monospace</option>
+						<option value="system">{t('accountSettings.fontSystem')}</option>
+						<option value="serif">{t('accountSettings.fontSerif')}</option>
+						<option value="sans-serif">{t('accountSettings.fontSansSerif')}</option>
+						<option value="monospace">{t('accountSettings.fontMonospace')}</option>
 					</select>
 				</div>
 			</div>
@@ -894,7 +895,7 @@
 			<div class="grid grid-cols-2 gap-4">
 				<!-- Font Size -->
 				<div>
-					<label for="us-font-size" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Font Size: {preferences.readerFontSize}px</label>
+					<label for="us-font-size" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">{t('accountSettings.fontSize', { size: preferences.readerFontSize })}</label>
 					<input id="us-font-size"
 						type="range"
 						min="10"
@@ -907,7 +908,7 @@
 
 				<!-- Line Height -->
 				<div>
-					<label for="us-line-height" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Line Height: {preferences.readerLineHeight}</label>
+					<label for="us-line-height" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">{t('accountSettings.lineHeight', { value: preferences.readerLineHeight })}</label>
 					<input id="us-line-height"
 						type="range"
 						min="1"
@@ -924,14 +925,14 @@
 		<section class="card p-6">
 			<div class="flex items-center gap-2 mb-4">
 				<Bell class="w-5 h-5" style="color: var(--accent);" />
-				<h2 class="text-lg font-semibold" style="color: var(--text-primary);">Notifications</h2>
+				<h2 class="text-lg font-semibold" style="color: var(--text-primary);">{t('accountSettings.notifications')}</h2>
 			</div>
 
 			<div class="space-y-4">
 				<label class="flex items-center justify-between p-3 rounded-lg cursor-pointer" style="background-color: var(--bg-tertiary);">
 					<div>
-						<p class="font-medium" style="color: var(--text-primary);">Goal Reminders</p>
-						<p class="text-sm" style="color: var(--text-muted);">Get reminders about your reading goals</p>
+						<p class="font-medium" style="color: var(--text-primary);">{t('accountSettings.goalReminders')}</p>
+						<p class="text-sm" style="color: var(--text-muted);">{t('accountSettings.goalRemindersDesc')}</p>
 					</div>
 					<input
 						type="checkbox"
@@ -942,8 +943,8 @@
 
 				<label class="flex items-center justify-between p-3 rounded-lg cursor-pointer" style="background-color: var(--bg-tertiary);">
 					<div>
-						<p class="font-medium" style="color: var(--text-primary);">Email Notifications</p>
-						<p class="text-sm" style="color: var(--text-muted);">Receive updates via email</p>
+						<p class="font-medium" style="color: var(--text-primary);">{t('accountSettings.emailNotifications')}</p>
+						<p class="text-sm" style="color: var(--text-muted);">{t('accountSettings.emailNotificationsDesc')}</p>
 					</div>
 					<input
 						type="checkbox"
@@ -956,31 +957,31 @@
 			<!-- ntfy Push Notifications -->
 			{#if data.ntfyEnabled}
 				<div class="mt-6 pt-6 border-t" style="border-color: var(--border-color);">
-					<h3 class="text-md font-semibold mb-4" style="color: var(--text-primary);">Push Notifications (ntfy)</h3>
+					<h3 class="text-md font-semibold mb-4" style="color: var(--text-primary);">{t('accountSettings.pushTitle')}</h3>
 					<p class="text-sm mb-4" style="color: var(--text-muted);">
-						Receive push notifications on your devices via <a href="https://ntfy.sh" target="_blank" rel="noopener noreferrer" class="underline" style="color: var(--accent);">ntfy</a>.
+						{t('accountSettings.pushIntro')} <a href="https://ntfy.sh" target="_blank" rel="noopener noreferrer" class="underline" style="color: var(--accent);">ntfy</a>.
 					</p>
 
 					<div class="space-y-4">
 						<!-- ntfy Topic -->
 						<div>
-							<label for="us-your-ntfy-topic" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Your ntfy Topic</label>
+							<label for="us-your-ntfy-topic" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">{t('accountSettings.ntfyTopic')}</label>
 							<input id="us-your-ntfy-topic"
 								type="text"
 								class="form-input w-full"
-								placeholder="my-bookshelf-alerts"
+								placeholder={t('accountSettings.ntfyTopicPlaceholder')}
 								bind:value={preferences.ntfyTopic}
 							/>
 							<p class="text-xs mt-1" style="color: var(--text-muted);">
-								Subscribe to this topic in your ntfy app to receive notifications
+								{t('accountSettings.ntfyTopicHelp')}
 							</p>
 						</div>
 
 						<!-- Enable/Disable Toggle -->
 						<label class="flex items-center justify-between p-3 rounded-lg cursor-pointer" style="background-color: var(--bg-tertiary);">
 							<div>
-								<p class="font-medium" style="color: var(--text-primary);">Enable Push Notifications</p>
-								<p class="text-sm" style="color: var(--text-muted);">Master toggle for ntfy notifications</p>
+								<p class="font-medium" style="color: var(--text-primary);">{t('accountSettings.enablePush')}</p>
+								<p class="text-sm" style="color: var(--text-muted);">{t('accountSettings.enablePushDesc')}</p>
 							</div>
 							<input
 								type="checkbox"
@@ -993,12 +994,12 @@
 						{#if preferences.ntfyEnabled && preferences.ntfyTopic}
 							<!-- Notification Types -->
 							<div class="space-y-2">
-								<p class="text-sm font-medium" style="color: var(--text-secondary);">Notify me when...</p>
+								<p class="text-sm font-medium" style="color: var(--text-secondary);">{t('accountSettings.notifyMeWhen')}</p>
 
 								<label class="flex items-center justify-between p-3 rounded-lg cursor-pointer" style="background-color: var(--bg-tertiary);">
 									<div>
-										<p class="font-medium" style="color: var(--text-primary);">Book Added</p>
-										<p class="text-sm" style="color: var(--text-muted);">A new book is added to your library</p>
+										<p class="font-medium" style="color: var(--text-primary);">{t('accountSettings.bookAdded')}</p>
+										<p class="text-sm" style="color: var(--text-muted);">{t('accountSettings.bookAddedDesc')}</p>
 									</div>
 									<input
 										type="checkbox"
@@ -1009,8 +1010,8 @@
 
 								<label class="flex items-center justify-between p-3 rounded-lg cursor-pointer" style="background-color: var(--bg-tertiary);">
 									<div>
-										<p class="font-medium" style="color: var(--text-primary);">Book Completed</p>
-										<p class="text-sm" style="color: var(--text-muted);">You mark a book as finished</p>
+										<p class="font-medium" style="color: var(--text-primary);">{t('accountSettings.bookCompleted')}</p>
+										<p class="text-sm" style="color: var(--text-muted);">{t('accountSettings.bookCompletedDesc')}</p>
 									</div>
 									<input
 										type="checkbox"
@@ -1021,8 +1022,8 @@
 
 								<label class="flex items-center justify-between p-3 rounded-lg cursor-pointer" style="background-color: var(--bg-tertiary);">
 									<div>
-										<p class="font-medium" style="color: var(--text-primary);">Reading Goal Reached</p>
-										<p class="text-sm" style="color: var(--text-muted);">You achieve a reading goal</p>
+										<p class="font-medium" style="color: var(--text-primary);">{t('accountSettings.goalReached')}</p>
+										<p class="text-sm" style="color: var(--text-muted);">{t('accountSettings.goalReachedDesc')}</p>
 									</div>
 									<input
 										type="checkbox"
@@ -1033,8 +1034,8 @@
 
 								<label class="flex items-center justify-between p-3 rounded-lg cursor-pointer" style="background-color: var(--bg-tertiary);">
 									<div>
-										<p class="font-medium" style="color: var(--text-primary);">Series Completed</p>
-										<p class="text-sm" style="color: var(--text-muted);">You finish all books in a series</p>
+										<p class="font-medium" style="color: var(--text-primary);">{t('accountSettings.seriesCompleted')}</p>
+										<p class="text-sm" style="color: var(--text-muted);">{t('accountSettings.seriesCompletedDesc')}</p>
 									</div>
 									<input
 										type="checkbox"
@@ -1046,8 +1047,8 @@
 								{#if data.absCard}
 									<label class="flex items-center justify-between p-3 rounded-lg cursor-pointer" style="background-color: var(--bg-tertiary);">
 										<div>
-											<p class="font-medium" style="color: var(--text-primary);">Audiobookshelf Sync Stopped</p>
-											<p class="text-sm" style="color: var(--text-muted);">Your Audiobookshelf key stops working (told once, not every sync)</p>
+											<p class="font-medium" style="color: var(--text-primary);">{t('accountSettings.absStopped')}</p>
+											<p class="text-sm" style="color: var(--text-muted);">{t('accountSettings.absStoppedDesc')}</p>
 										</div>
 										<input
 											type="checkbox"
@@ -1068,15 +1069,15 @@
 								>
 									{#if testingNotification}
 										<Loader2 class="w-4 h-4 animate-spin" />
-										Sending...
+										{t('accountSettings.sending')}
 									{:else}
 										<Bell class="w-4 h-4" />
-										Send Test Notification
+										{t('accountSettings.sendTest')}
 									{/if}
 								</button>
 								{#if notificationTestResult}
 									<p class="text-sm mt-2" style="color: {notificationTestResult.success ? '#22c55e' : '#ef4444'};">
-										{notificationTestResult.success ? 'Test notification sent!' : notificationTestResult.error}
+										{notificationTestResult.success ? t('accountSettings.testSent') : notificationTestResult.error}
 									</p>
 								{/if}
 							</div>
@@ -1091,18 +1092,18 @@
 			<section class="card p-6">
 				<div class="flex items-center gap-2 mb-4">
 					<Shield class="w-5 h-5" style="color: var(--accent);" />
-					<h2 class="text-lg font-semibold" style="color: var(--text-primary);">Connected Accounts</h2>
+					<h2 class="text-lg font-semibold" style="color: var(--text-primary);">{t('accountSettings.connectedAccounts')}</h2>
 				</div>
 
 				{#if data.justLinked}
 					<div class="mb-4 p-3 rounded-lg flex items-center gap-2" style="background: rgba(34, 197, 94, 0.1); color: #22c55e;">
 						<Check class="w-4 h-4" />
-						<span class="text-sm">Account linked successfully!</span>
+						<span class="text-sm">{t('accountSettings.linkedSuccess')}</span>
 					</div>
 				{:else if data.alreadyLinked}
 					<div class="mb-4 p-3 rounded-lg flex items-center gap-2" style="background: rgba(59, 130, 246, 0.1); color: #3b82f6;">
 						<Check class="w-4 h-4" />
-						<span class="text-sm">This account is already linked.</span>
+						<span class="text-sm">{t('accountSettings.alreadyLinked')}</span>
 					</div>
 				{:else if data.linkingError}
 					<div class="mb-4 p-3 rounded-lg flex items-center gap-2" style="background: rgba(239, 68, 68, 0.1); color: #ef4444;">
@@ -1112,7 +1113,7 @@
 				{/if}
 
 				<p class="text-sm mb-4" style="color: var(--text-muted);">
-					Link external identity providers to sign in without a password.
+					{t('accountSettings.connectedIntro')}
 				</p>
 
 				<div class="space-y-3">
@@ -1139,12 +1140,12 @@
 							</div>
 							<div class="flex items-center gap-2">
 								<span class="text-xs px-2 py-1 rounded-full" style="background: rgba(34, 197, 94, 0.1); color: #22c55e;">
-									Linked
+									{t('accountSettings.linked')}
 								</span>
 								<button
 									type="button"
 									class="p-2 rounded-lg hover:bg-red-500/10 transition-colors"
-									title="Unlink account"
+									title={t('accountSettings.unlinkAccount')}
 									onclick={() => unlinkOidcAccount(link.providerId)}
 									disabled={unlinkingProvider === link.providerId}
 								>
@@ -1178,7 +1179,7 @@
 								{/if}
 								<div>
 									<p class="font-medium" style="color: var(--text-primary);">{provider.name}</p>
-									<p class="text-xs" style="color: var(--text-muted);">Click to link</p>
+									<p class="text-xs" style="color: var(--text-muted);">{t('accountSettings.clickToLink')}</p>
 								</div>
 							</div>
 							<Link class="w-4 h-4" style="color: var(--text-muted);" />
@@ -1198,7 +1199,7 @@
 			<div class="flex items-center justify-between mb-4">
 				<div class="flex items-center gap-2">
 					<Tablet class="w-5 h-5" style="color: var(--accent);" />
-					<h2 class="text-lg font-semibold" style="color: var(--text-primary);">KOReader Sync</h2>
+					<h2 class="text-lg font-semibold" style="color: var(--text-primary);">{t('accountSettings.koreaderTitle')}</h2>
 				</div>
 				{#if koreaderSettings?.configured}
 					<button
@@ -1207,21 +1208,21 @@
 						style="background-color: {koreaderSettings.syncEnabled ? 'var(--accent)' : 'var(--bg-tertiary)'}; color: {koreaderSettings.syncEnabled ? 'white' : 'var(--text-muted)'};"
 						onclick={toggleKoreaderSync}
 					>
-						{koreaderSettings.syncEnabled ? 'Sync Enabled' : 'Sync Disabled'}
+						{koreaderSettings.syncEnabled ? t('accountSettings.syncEnabled') : t('accountSettings.syncDisabled')}
 					</button>
 				{/if}
 			</div>
 
 			<p class="text-sm mb-4" style="color: var(--text-muted);">
-				Sync your reading progress from KOReader on your e-reader (Kobo, Kindle, etc.) to BookShelf.
+				{t('accountSettings.koreaderIntro')}
 			</p>
 
 			<!-- Sync limitations info -->
 			<div class="p-3 rounded-lg mb-4 flex gap-3" style="background-color: var(--bg-tertiary); border-left: 3px solid var(--accent);">
 				<Info class="w-4 h-4 flex-shrink-0 mt-0.5" style="color: var(--accent);" />
 				<div class="text-xs space-y-1" style="color: var(--text-muted);">
-					<p><strong style="color: var(--text-secondary);">Sync Direction:</strong> KOReader → Browser works perfectly. Browser → KOReader only syncs percentage (not exact position) due to incompatible position formats.</p>
-					<p><strong style="color: var(--text-secondary);">Best practice:</strong> Read a few pages on KOReader first, then browser progress updates will sync back.</p>
+					<p><strong style="color: var(--text-secondary);">{t('accountSettings.syncDirectionLabel')}</strong> {t('accountSettings.syncDirectionText')}</p>
+					<p><strong style="color: var(--text-secondary);">{t('accountSettings.bestPracticeLabel')}</strong> {t('accountSettings.bestPracticeText')}</p>
 				</div>
 			</div>
 
@@ -1235,12 +1236,12 @@
 					<!-- Sync Server URL -->
 					<div class="p-4 rounded-lg" style="background-color: var(--bg-tertiary);">
 						<div class="flex items-center justify-between mb-2">
-							<span class="text-sm font-medium" style="color: var(--text-secondary);">Sync Server URL</span>
+							<span class="text-sm font-medium" style="color: var(--text-secondary);">{t('accountSettings.syncServerUrl')}</span>
 							<button
 								type="button"
 								class="p-1.5 rounded transition-colors hover:bg-black/10"
 								onclick={() => copyToClipboard(`${window.location.origin}/api/koreader`, 'URL')}
-								title="Copy URL"
+								title={t('account.copyUrl')}
 							>
 								<Copy class="w-4 h-4" style="color: var(--text-muted);" />
 							</button>
@@ -1254,12 +1255,12 @@
 					<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 						<div class="p-4 rounded-lg" style="background-color: var(--bg-tertiary);">
 							<div class="flex items-center justify-between mb-2">
-								<span class="text-sm font-medium" style="color: var(--text-secondary);">Username</span>
+								<span class="text-sm font-medium" style="color: var(--text-secondary);">{t('account.username')}</span>
 								<button
 									type="button"
 									class="p-1.5 rounded transition-colors hover:bg-black/10"
-									onclick={() => copyToClipboard(koreaderSettings?.username || '', 'Username')}
-									title="Copy username"
+									onclick={() => copyToClipboard(koreaderSettings?.username || '', t('account.username'))}
+									title={t('accountSettings.copyUsername')}
 								>
 									<Copy class="w-4 h-4" style="color: var(--text-muted);" />
 								</button>
@@ -1269,10 +1270,10 @@
 
 						<div class="p-4 rounded-lg" style="background-color: var(--bg-tertiary);">
 							<div class="flex items-center justify-between mb-2">
-								<span class="text-sm font-medium" style="color: var(--text-secondary);">Password</span>
+								<span class="text-sm font-medium" style="color: var(--text-secondary);">{t('account.password')}</span>
 							</div>
 							<p class="text-sm" style="color: var(--text-muted);">
-								The one you chose. BookShelf doesn't keep a readable copy; to change it, use Edit Credentials.
+								{t('accountSettings.passwordKept')}
 							</p>
 						</div>
 					</div>
@@ -1282,9 +1283,9 @@
 						<div class="mt-4">
 							<div class="flex items-center gap-2 mb-3">
 								<Clock class="w-4 h-4" style="color: var(--text-muted);" />
-								<span class="text-sm font-medium" style="color: var(--text-secondary);">Recent Sync Activity</span>
+								<span class="text-sm font-medium" style="color: var(--text-secondary);">{t('accountSettings.recentActivity')}</span>
 								<span class="text-xs px-2 py-0.5 rounded-full" style="background-color: var(--bg-tertiary); color: var(--text-muted);">
-									{koreaderSettings.progressEntries} total
+									{t('accountSettings.total', { count: koreaderSettings.progressEntries })}
 								</span>
 							</div>
 							<div class="space-y-2">
@@ -1299,7 +1300,7 @@
 										</div>
 										<div class="flex-1 min-w-0">
 											<div class="truncate" style="color: var(--text-primary);">
-												{activity.bookTitle || `Document ${activity.documentHash.substring(0, 8)}...`}
+												{activity.bookTitle || t('accountSettings.document', { id: activity.documentHash.substring(0, 8) })}
 											</div>
 											<div class="flex items-center gap-2 text-xs" style="color: var(--text-muted);">
 												{#if activity.percentage !== null}
@@ -1327,10 +1328,10 @@
 												class="flex-shrink-0 text-xs px-2 py-1 rounded transition-colors flex items-center gap-1"
 												style="background-color: var(--bg-secondary); color: var(--accent);"
 												onclick={() => openLinkModal(activity.id)}
-												title="Link to a book in your library"
+												title={t('accountSettings.linkToBookTitle')}
 											>
 												<Link class="w-3 h-3" />
-												Link
+												{t('accountSettings.link')}
 											</button>
 										{/if}
 										<button
@@ -1338,7 +1339,7 @@
 											class="flex-shrink-0 p-1 rounded transition-colors hover:bg-red-500/10"
 											onclick={() => deleteProgressEntry(activity.id)}
 											disabled={deletingProgressId === activity.id}
-											title="Delete this sync entry"
+											title={t('accountSettings.deleteEntry')}
 										>
 											{#if deletingProgressId === activity.id}
 												<Loader2 class="w-3.5 h-3.5 animate-spin" style="color: var(--text-muted);" />
@@ -1352,11 +1353,11 @@
 						</div>
 					{:else if koreaderSettings.progressEntries > 0}
 						<p class="text-sm" style="color: var(--text-muted);">
-							{koreaderSettings.progressEntries} reading progress {koreaderSettings.progressEntries === 1 ? 'entry' : 'entries'} synced
+							{tp('accountSettings.progressSynced', koreaderSettings.progressEntries)}
 						</p>
 					{:else}
 						<p class="text-sm" style="color: var(--text-muted);">
-							No sync activity yet. Start reading on your e-reader to see progress here.
+							{t('accountSettings.noActivity')}
 						</p>
 					{/if}
 
@@ -1368,7 +1369,7 @@
 							onclick={() => { koreaderSettings = null; koreaderLoading = false; }}
 						>
 							<Edit class="w-4 h-4" />
-							Edit Credentials
+							{t('accountSettings.editCredentials')}
 						</button>
 						<button
 							type="button"
@@ -1377,7 +1378,7 @@
 							onclick={deleteKoreaderCredentials}
 						>
 							<Trash2 class="w-4 h-4" />
-							Remove
+							{t('common.remove')}
 						</button>
 					</div>
 				</div>
@@ -1386,18 +1387,18 @@
 				<div class="space-y-4">
 					<div class="p-4 rounded-lg" style="background-color: var(--bg-tertiary);">
 						<p class="text-sm mb-4" style="color: var(--text-secondary);">
-							Create credentials to use with KOReader's sync feature. These are separate from your BookShelf login.
+							{t('accountSettings.createCredentialsIntro')}
 						</p>
 
 						<div class="space-y-3">
 							<div>
 								<label for="us-koreader-username" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">
-									Username
+									{t('account.username')}
 								</label>
 								<input id="us-koreader-username"
 									type="text"
 									class="input w-full"
-									placeholder="e.g., koreader_user"
+									placeholder={t('accountSettings.usernamePlaceholder')}
 									bind:value={koreaderUsername}
 									minlength="3"
 								/>
@@ -1405,12 +1406,12 @@
 
 							<div>
 								<label for="us-koreader-password" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">
-									Password
+									{t('account.password')}
 								</label>
 								<input id="us-koreader-password"
 									type="password"
 									class="input w-full"
-									placeholder="At least 6 characters"
+									placeholder={t('accountSettings.passwordPlaceholder')}
 									bind:value={koreaderPassword}
 									minlength="6"
 								/>
@@ -1424,22 +1425,22 @@
 							>
 								{#if koreaderSaving}
 									<Loader2 class="w-4 h-4 animate-spin" />
-									Saving...
+									{t('common.saving')}
 								{:else}
 									<Save class="w-4 h-4" />
-									Save Credentials
+									{t('accountSettings.saveCredentials')}
 								{/if}
 							</button>
 						</div>
 					</div>
 
 					<div class="text-sm" style="color: var(--text-muted);">
-						<p class="font-medium mb-2">How to set up KOReader:</p>
+						<p class="font-medium mb-2">{t('accountSettings.howToKoreader')}</p>
 						<ol class="list-decimal list-inside space-y-1">
-							<li>Create credentials above</li>
-							<li>On your e-reader, go to KOReader Settings → Cloud Storage → Progress Sync</li>
-							<li>Enter the sync server URL and your credentials</li>
-							<li>Enable sync and your reading progress will sync automatically</li>
+							<li>{t('accountSettings.koreaderStep1')}</li>
+							<li>{t('accountSettings.koreaderStep2')}</li>
+							<li>{t('accountSettings.koreaderStep3')}</li>
+							<li>{t('accountSettings.koreaderStep4')}</li>
 						</ol>
 					</div>
 				</div>
@@ -1451,7 +1452,7 @@
 			<div class="flex items-center justify-between mb-4">
 				<div class="flex items-center gap-2">
 					<Smartphone class="w-5 h-5" style="color: var(--accent);" />
-					<h2 class="text-lg font-semibold" style="color: var(--text-primary);">Kobo Sync</h2>
+					<h2 class="text-lg font-semibold" style="color: var(--text-primary);">{t('accountSettings.koboTitle')}</h2>
 				</div>
 				{#if koboSettings?.configured}
 					<button
@@ -1460,22 +1461,22 @@
 						style="background-color: {koboSettings.syncEnabled ? 'var(--accent)' : 'var(--bg-tertiary)'}; color: {koboSettings.syncEnabled ? 'white' : 'var(--text-muted)'};"
 						onclick={toggleKoboSync}
 					>
-						{koboSettings.syncEnabled ? 'Sync Enabled' : 'Sync Disabled'}
+						{koboSettings.syncEnabled ? t('accountSettings.syncEnabled') : t('accountSettings.syncDisabled')}
 					</button>
 				{/if}
 			</div>
 
 			<p class="text-sm mb-4" style="color: var(--text-muted);">
-				Sync your BookShelf library directly to your Kobo e-reader. Books tagged with "kobo" will appear on your device.
+				{t('accountSettings.koboIntro')}
 			</p>
 
 			<!-- How it works info -->
 			<div class="p-3 rounded-lg mb-4 flex gap-3" style="background-color: var(--bg-tertiary); border-left: 3px solid var(--accent);">
 				<Info class="w-4 h-4 flex-shrink-0 mt-0.5" style="color: var(--accent);" />
 				<div class="text-xs space-y-1" style="color: var(--text-muted);">
-					<p><strong style="color: var(--text-secondary);">How it works:</strong> BookShelf acts as a Kobo sync server. Your Kobo device connects to BookShelf instead of Kobo's servers.</p>
-					<p><strong style="color: var(--text-secondary);">Tag-based sync:</strong> Add the "kobo" tag to any book you want on your device. Remove the tag to remove from device.</p>
-					<p><strong style="color: var(--text-secondary);">Kobo Store:</strong> You can still access purchased Kobo books - those requests are proxied to Kobo's servers.</p>
+					<p><strong style="color: var(--text-secondary);">{t('accountSettings.howItWorksLabel')}</strong> {t('accountSettings.howItWorksText')}</p>
+					<p><strong style="color: var(--text-secondary);">{t('accountSettings.tagSyncLabel')}</strong> {t('accountSettings.tagSyncText')}</p>
+					<p><strong style="color: var(--text-secondary);">{t('accountSettings.koboStoreLabel')}</strong> {t('accountSettings.koboStoreText')}</p>
 				</div>
 			</div>
 
@@ -1489,12 +1490,12 @@
 					<!-- Sync URL -->
 					<div class="p-4 rounded-lg" style="background-color: var(--bg-tertiary);">
 						<div class="flex items-center justify-between mb-2">
-							<span class="text-sm font-medium" style="color: var(--text-secondary);">Kobo Sync URL</span>
+							<span class="text-sm font-medium" style="color: var(--text-secondary);">{t('accountSettings.koboSyncUrl')}</span>
 							<button
 								type="button"
 								class="p-1.5 rounded transition-colors hover:bg-black/10"
 								onclick={() => copyToClipboard(`${window.location.origin}/api/kobo/${koboSettings?.token}`, 'URL')}
-								title="Copy URL"
+								title={t('account.copyUrl')}
 							>
 								<Copy class="w-4 h-4" style="color: var(--text-muted);" />
 							</button>
@@ -1510,7 +1511,7 @@
 								onclick={() => showKoboToken = !showKoboToken}
 							>
 								<Eye class="w-3 h-3" />
-								{showKoboToken ? 'Hide' : 'Show'} token
+								{showKoboToken ? t('tokens.hideToken') : t('tokens.showToken')}
 							</button>
 						</div>
 					</div>
@@ -1520,7 +1521,7 @@
 						<div>
 							<div class="flex items-center gap-2 mb-3">
 								<Tablet class="w-4 h-4" style="color: var(--text-muted);" />
-								<span class="text-sm font-medium" style="color: var(--text-secondary);">Connected Devices</span>
+								<span class="text-sm font-medium" style="color: var(--text-secondary);">{t('accountSettings.connectedDevices')}</span>
 							</div>
 							<div class="space-y-2">
 								{#each koboSettings.devices as device}
@@ -1529,7 +1530,7 @@
 											<Smartphone class="w-5 h-5" style="color: var(--accent);" />
 											<div>
 												<p class="font-medium text-sm" style="color: var(--text-primary);">
-													{device.deviceModel || 'Kobo Device'}
+													{device.deviceModel || t('accountSettings.koboDevice')}
 												</p>
 												<p class="text-xs" style="color: var(--text-muted);">
 													{device.deviceId.substring(0, 16)}...
@@ -1538,7 +1539,7 @@
 										</div>
 										{#if device.lastSyncAt}
 											<span class="text-xs" style="color: var(--text-muted);">
-												Last sync: {formatRelativeTime(device.lastSyncAt, null)}
+												{t('accountSettings.lastSync', { time: formatRelativeTime(device.lastSyncAt, null) })}
 											</span>
 										{/if}
 									</div>
@@ -1549,15 +1550,15 @@
 
 					<!-- Setup Instructions -->
 					<div class="p-4 rounded-lg" style="background-color: var(--bg-tertiary);">
-						<p class="font-medium mb-3" style="color: var(--text-secondary);">Setup Instructions</p>
+						<p class="font-medium mb-3" style="color: var(--text-secondary);">{t('accountSettings.setupInstructions')}</p>
 
 						<div class="space-y-4 text-sm" style="color: var(--text-muted);">
 							<!-- Step 1 -->
 							<div class="flex gap-3">
 								<span class="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold" style="background-color: var(--accent); color: white;">1</span>
 								<div>
-									<p class="font-medium" style="color: var(--text-primary);">Connect Kobo to Computer</p>
-									<p>Connect your Kobo e-reader via USB cable. It should appear as a drive on your computer.</p>
+									<p class="font-medium" style="color: var(--text-primary);">{t('accountSettings.koboStep1Title')}</p>
+									<p>{t('accountSettings.koboStep1Text')}</p>
 								</div>
 							</div>
 
@@ -1565,12 +1566,12 @@
 							<div class="flex gap-3">
 								<span class="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold" style="background-color: var(--accent); color: white;">2</span>
 								<div>
-									<p class="font-medium" style="color: var(--text-primary);">Enable Hidden Files</p>
-									<p>Show hidden files on your computer:</p>
+									<p class="font-medium" style="color: var(--text-primary);">{t('accountSettings.koboStep2Title')}</p>
+									<p>{t('accountSettings.koboStep2Text')}</p>
 									<ul class="list-disc list-inside ml-2 mt-1 space-y-0.5">
-										<li><strong>Windows:</strong> File Explorer → View → Show hidden files</li>
-										<li><strong>macOS:</strong> Press <code class="px-1 py-0.5 rounded text-xs" style="background-color: var(--bg-secondary);">Cmd + Shift + .</code></li>
-										<li><strong>Linux:</strong> Press <code class="px-1 py-0.5 rounded text-xs" style="background-color: var(--bg-secondary);">Ctrl + H</code> in file manager</li>
+										<li><strong>Windows:</strong> {t('accountSettings.koboStep2Windows')}</li>
+										<li><strong>macOS:</strong> {t('accountSettings.press')} <code class="px-1 py-0.5 rounded text-xs" style="background-color: var(--bg-secondary);">Cmd + Shift + .</code></li>
+										<li><strong>Linux:</strong> {t('accountSettings.press')} <code class="px-1 py-0.5 rounded text-xs" style="background-color: var(--bg-secondary);">Ctrl + H</code> {t('accountSettings.inFileManager')}</li>
 									</ul>
 								</div>
 							</div>
@@ -1579,10 +1580,10 @@
 							<div class="flex gap-3">
 								<span class="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold" style="background-color: var(--accent); color: white;">3</span>
 								<div>
-									<p class="font-medium" style="color: var(--text-primary);">Edit Configuration File</p>
-									<p>Navigate to the Kobo drive and open:</p>
+									<p class="font-medium" style="color: var(--text-primary);">{t('accountSettings.koboStep3Title')}</p>
+									<p>{t('accountSettings.koboStep3Text')}</p>
 									<code class="block mt-1 p-2 rounded text-xs break-all" style="background-color: var(--bg-secondary);">.kobo/Kobo/Kobo eReader.conf</code>
-									<p class="mt-1">Open this file with a text editor (Notepad, TextEdit, etc.)</p>
+									<p class="mt-1">{t('accountSettings.koboStep3Editor')}</p>
 								</div>
 							</div>
 
@@ -1590,10 +1591,10 @@
 							<div class="flex gap-3">
 								<span class="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold" style="background-color: var(--accent); color: white;">4</span>
 								<div>
-									<p class="font-medium" style="color: var(--text-primary);">Add BookShelf Endpoint</p>
-									<p>Find or add the <code class="px-1 py-0.5 rounded text-xs" style="background-color: var(--bg-secondary);">[OneStoreServices]</code> section, then add:</p>
+									<p class="font-medium" style="color: var(--text-primary);">{t('accountSettings.koboStep4Title')}</p>
+									<p>{t('accountSettings.koboStep4Before')} <code class="px-1 py-0.5 rounded text-xs" style="background-color: var(--bg-secondary);">[OneStoreServices]</code>{t('accountSettings.koboStep4After')}</p>
 									<code class="block mt-1 p-2 rounded text-xs break-all" style="background-color: var(--bg-secondary);">api_endpoint={typeof window !== 'undefined' ? `${window.location.origin}/api/kobo/${koboSettings?.token}` : 'YOUR_SYNC_URL'}</code>
-									<p class="mt-1 text-xs" style="color: var(--text-muted);">If the section doesn't exist, add it at the end of the file.</p>
+									<p class="mt-1 text-xs" style="color: var(--text-muted);">{t('accountSettings.koboStep4Missing')}</p>
 								</div>
 							</div>
 
@@ -1601,15 +1602,15 @@
 							<div class="flex gap-3">
 								<span class="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold" style="background-color: var(--accent); color: white;">5</span>
 								<div>
-									<p class="font-medium" style="color: var(--text-primary);">Save and Restart</p>
-									<p>Save the file, safely eject your Kobo, and restart the device. Your library will sync on next WiFi connection.</p>
+									<p class="font-medium" style="color: var(--text-primary);">{t('accountSettings.koboStep5Title')}</p>
+									<p>{t('accountSettings.koboStep5Text')}</p>
 								</div>
 							</div>
 						</div>
 
 						<!-- Example config -->
 						<details class="mt-4">
-							<summary class="cursor-pointer text-sm font-medium" style="color: var(--accent);">View example configuration</summary>
+							<summary class="cursor-pointer text-sm font-medium" style="color: var(--accent);">{t('accountSettings.exampleConfig')}</summary>
 							<pre class="mt-2 p-3 rounded text-xs overflow-x-auto" style="background-color: var(--bg-secondary); color: var(--text-primary);">[OneStoreServices]
 api_endpoint={typeof window !== 'undefined' ? `${window.location.origin}/api/kobo/${koboSettings?.token}` : 'https://your-bookshelf-url/api/kobo/YOUR_TOKEN'}</pre>
 						</details>
@@ -1619,19 +1620,19 @@ api_endpoint={typeof window !== 'undefined' ? `${window.location.origin}/api/kob
 					<div class="flex items-start gap-3 p-3 rounded-lg" style="background-color: var(--bg-tertiary);">
 						<Tag class="w-4 h-4 flex-shrink-0 mt-0.5" style="color: var(--accent);" />
 						<div class="text-sm">
-							<p class="font-medium" style="color: var(--text-secondary);">Tag your books to sync</p>
-							<p style="color: var(--text-muted);">Add the <strong>"kobo"</strong> tag to any book you want on your device. Remove the tag to remove it from your Kobo.</p>
+							<p class="font-medium" style="color: var(--text-secondary);">{t('accountSettings.tagReminderTitle')}</p>
+							<p style="color: var(--text-muted);">{t('accountSettings.tagReminderBefore')} <strong>"kobo"</strong> {t('accountSettings.tagReminderAfter')}</p>
 						</div>
 					</div>
 
 					<!-- Troubleshooting -->
 					<details class="text-sm">
-						<summary class="cursor-pointer font-medium py-2" style="color: var(--text-secondary);">Troubleshooting</summary>
+						<summary class="cursor-pointer font-medium py-2" style="color: var(--text-secondary);">{t('accountSettings.troubleshooting')}</summary>
 						<div class="mt-2 space-y-2 pl-4" style="color: var(--text-muted);">
-							<p><strong>Books not appearing?</strong> Make sure the book has the "kobo" tag and has an ebook file (EPUB) attached.</p>
-							<p><strong>Sync not working?</strong> Ensure your Kobo is connected to WiFi and BookShelf is accessible from your network.</p>
-							<p><strong>HTTPS required?</strong> If your BookShelf uses HTTPS, make sure your Kobo's clock is set correctly (Settings → Date & Time).</p>
-							<p><strong>Want to revert?</strong> Remove the <code class="px-1 py-0.5 rounded text-xs" style="background-color: var(--bg-secondary);">api_endpoint</code> line from the config file to use Kobo's default servers again.</p>
+							<p><strong>{t('accountSettings.troubleNotAppearing')}</strong> {t('accountSettings.troubleNotAppearingText')}</p>
+							<p><strong>{t('accountSettings.troubleNotWorking')}</strong> {t('accountSettings.troubleNotWorkingText')}</p>
+							<p><strong>{t('accountSettings.troubleHttps')}</strong> {t('accountSettings.troubleHttpsText')}</p>
+							<p><strong>{t('accountSettings.troubleRevert')}</strong> {t('accountSettings.troubleRevertBefore')} <code class="px-1 py-0.5 rounded text-xs" style="background-color: var(--bg-secondary);">api_endpoint</code> {t('accountSettings.troubleRevertAfter')}</p>
 						</div>
 					</details>
 
@@ -1643,7 +1644,7 @@ api_endpoint={typeof window !== 'undefined' ? `${window.location.origin}/api/kob
 							onclick={regenerateKoboToken}
 						>
 							<RefreshCw class="w-4 h-4" />
-							Regenerate Token
+							{t('accountSettings.regenerateToken')}
 						</button>
 						<button
 							type="button"
@@ -1652,7 +1653,7 @@ api_endpoint={typeof window !== 'undefined' ? `${window.location.origin}/api/kob
 							onclick={deleteKoboSettings}
 						>
 							<Power class="w-4 h-4" />
-							Disable Sync
+							{t('accountSettings.disableSync')}
 						</button>
 					</div>
 				</div>
@@ -1660,9 +1661,9 @@ api_endpoint={typeof window !== 'undefined' ? `${window.location.origin}/api/kob
 				<!-- Not configured - show enable button -->
 				<div class="text-center py-6">
 					<Smartphone class="w-12 h-12 mx-auto mb-3 opacity-30" style="color: var(--text-muted);" />
-					<p class="font-medium mb-2" style="color: var(--text-primary);">Kobo sync not configured</p>
+					<p class="font-medium mb-2" style="color: var(--text-primary);">{t('accountSettings.koboNotConfigured')}</p>
 					<p class="text-sm mb-4" style="color: var(--text-muted);">
-						Enable Kobo sync to sync your BookShelf library to your Kobo e-reader.
+						{t('accountSettings.koboNotConfiguredText')}
 					</p>
 					<button
 						type="button"
@@ -1672,10 +1673,10 @@ api_endpoint={typeof window !== 'undefined' ? `${window.location.origin}/api/kob
 					>
 						{#if koboSaving}
 							<Loader2 class="w-4 h-4 animate-spin" />
-							Enabling...
+							{t('accountSettings.enabling')}
 						{:else}
 							<Power class="w-4 h-4" />
-							Enable Kobo Sync
+							{t('accountSettings.enableKobo')}
 						{/if}
 					</button>
 				</div>
@@ -1687,7 +1688,7 @@ api_endpoint={typeof window !== 'undefined' ? `${window.location.origin}/api/kob
 			<div class="flex items-center justify-between mb-4">
 				<div class="flex items-center gap-2">
 					<Users class="w-5 h-5" style="color: var(--accent);" />
-					<h2 class="text-lg font-semibold" style="color: var(--text-primary);">Library Sharing</h2>
+					<h2 class="text-lg font-semibold" style="color: var(--text-primary);">{t('accountSettings.librarySharing')}</h2>
 				</div>
 				{#if data.librarySharing?.shareableUsers?.length > 0}
 					<button
@@ -1696,20 +1697,20 @@ api_endpoint={typeof window !== 'undefined' ? `${window.location.origin}/api/kob
 						onclick={() => showShareModal = true}
 					>
 						<UserPlus class="w-4 h-4" />
-						Share Library
+						{t('accountSettings.shareLibrary')}
 					</button>
 				{/if}
 			</div>
 
 			<p class="text-sm mb-4" style="color: var(--text-muted);">
-				Share your book library with family members or housemates. They'll be able to see your books based on the permission level you set.
+				{t('accountSettings.sharingIntro')}
 			</p>
 
 			<!-- My Shares (Who I'm sharing with) -->
 			{#if data.librarySharing?.myShares?.length > 0}
 				<div class="mb-6">
 					<h3 class="text-sm font-medium mb-3" style="color: var(--text-secondary);">
-						People with access to your library
+						{t('accountSettings.peopleWithAccess')}
 					</h3>
 					<div class="space-y-2">
 						{#each data.librarySharing.myShares as share}
@@ -1736,14 +1737,14 @@ api_endpoint={typeof window !== 'undefined' ? `${window.location.origin}/api/kob
 										value={share.permission}
 										onchange={(e) => updateSharePermission(share.sharedWithId, (e.target as HTMLSelectElement).value)}
 									>
-										<option value="read">View Only</option>
-										<option value="read_write">Can Edit</option>
-										<option value="full">Full Access</option>
+										<option value="read">{t('accountSettings.permRead')}</option>
+										<option value="read_write">{t('accountSettings.permReadWrite')}</option>
+										<option value="full">{t('accountSettings.permFull')}</option>
 									</select>
 									<button
 										type="button"
 										class="p-2 rounded-lg hover:bg-red-500/10 transition-colors"
-										title="Remove access"
+										title={t('accountSettings.removeAccess')}
 										onclick={() => removeLibraryShare(share.sharedWithId)}
 										disabled={removingShareId === share.sharedWithId}
 									>
@@ -1764,7 +1765,7 @@ api_endpoint={typeof window !== 'undefined' ? `${window.location.origin}/api/kob
 			{#if data.librarySharing?.sharedWithMe?.length > 0}
 				<div>
 					<h3 class="text-sm font-medium mb-3" style="color: var(--text-secondary);">
-						Libraries shared with you
+						{t('accountSettings.sharedWithYou')}
 					</h3>
 					<div class="space-y-2">
 						{#each data.librarySharing.sharedWithMe as share}
@@ -1780,7 +1781,7 @@ api_endpoint={typeof window !== 'undefined' ? `${window.location.origin}/api/kob
 									</div>
 									<div>
 										<p class="font-medium" style="color: var(--text-primary);">
-											{share.ownerName || share.ownerEmail}'s Library
+											{t('accountSettings.ownerLibrary', { name: share.ownerName || share.ownerEmail || '' })}
 										</p>
 										{#if share.ownerName && share.ownerEmail}
 											<p class="text-xs" style="color: var(--text-muted);">{share.ownerEmail}</p>
@@ -1803,8 +1804,8 @@ api_endpoint={typeof window !== 'undefined' ? `${window.location.origin}/api/kob
 			{#if (!data.librarySharing?.myShares || data.librarySharing.myShares.length === 0) && (!data.librarySharing?.sharedWithMe || data.librarySharing.sharedWithMe.length === 0)}
 				<div class="text-center py-8" style="color: var(--text-muted);">
 					<Users class="w-12 h-12 mx-auto mb-3 opacity-30" />
-					<p class="font-medium">No shared libraries</p>
-					<p class="text-sm mt-1">Share your library with family or friends to get started</p>
+					<p class="font-medium">{t('accountSettings.noShared')}</p>
+					<p class="text-sm mt-1">{t('accountSettings.noSharedText')}</p>
 				</div>
 			{/if}
 		</section>
@@ -1816,8 +1817,8 @@ api_endpoint={typeof window !== 'undefined' ? `${window.location.origin}/api/kob
 	<div class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
 		<div class="bg-white dark:bg-gray-800 rounded-xl shadow-2xl w-full max-w-md" style="background-color: var(--bg-secondary);">
 			<div class="flex items-center justify-between px-6 py-4 border-b" style="border-color: var(--border-color);">
-				<h2 class="text-lg font-semibold" style="color: var(--text-primary);">Share Your Library</h2>
-				<button aria-label="Close"
+				<h2 class="text-lg font-semibold" style="color: var(--text-primary);">{t('accountSettings.shareYourLibrary')}</h2>
+				<button aria-label={t('common.close')}
 					type="button"
 					class="p-2 rounded-lg transition-colors hover:bg-gray-100 dark:hover:bg-gray-700"
 					onclick={() => showShareModal = false}
@@ -1832,10 +1833,10 @@ api_endpoint={typeof window !== 'undefined' ? `${window.location.origin}/api/kob
 				<!-- User Selection -->
 				<div>
 					<label for="us-share-user" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
-						Share with
+						{t('accountSettings.shareWith')}
 					</label>
 					<select id="us-share-user" class="form-input w-full" bind:value={selectedUserId}>
-						<option value={null}>Select a user...</option>
+						<option value={null}>{t('accountSettings.selectUser')}</option>
 						{#each data.librarySharing?.shareableUsers || [] as user}
 							<option value={user.id}>{user.username} ({user.email})</option>
 						{/each}
@@ -1845,7 +1846,7 @@ api_endpoint={typeof window !== 'undefined' ? `${window.location.origin}/api/kob
 				<!-- Permission Level -->
 				<div>
 					<span class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
-						Permission Level
+						{t('accountSettings.permissionLevel')}
 					</span>
 					<div class="space-y-2">
 						{#each Object.entries(permissionLabels) as [value, { label, description, icon: PermIcon }]}
@@ -1879,7 +1880,7 @@ api_endpoint={typeof window !== 'undefined' ? `${window.location.origin}/api/kob
 					class="btn-ghost"
 					onclick={() => showShareModal = false}
 				>
-					Cancel
+					{t('common.cancel')}
 				</button>
 				<button
 					type="button"
@@ -1892,7 +1893,7 @@ api_endpoint={typeof window !== 'undefined' ? `${window.location.origin}/api/kob
 					{:else}
 						<UserPlus class="w-4 h-4" />
 					{/if}
-					Share Library
+					{t('accountSettings.shareLibrary')}
 				</button>
 			</div>
 		</div>
@@ -1904,8 +1905,8 @@ api_endpoint={typeof window !== 'undefined' ? `${window.location.origin}/api/kob
 	<div class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
 		<div class="rounded-xl shadow-2xl w-full max-w-md" style="background-color: var(--bg-secondary);">
 			<div class="flex items-center justify-between px-6 py-4 border-b" style="border-color: var(--border-color);">
-				<h2 class="text-lg font-semibold" style="color: var(--text-primary);">Link to Book</h2>
-				<button aria-label="Close"
+				<h2 class="text-lg font-semibold" style="color: var(--text-primary);">{t('accountSettings.linkToBook')}</h2>
+				<button aria-label={t('common.close')}
 					type="button"
 					class="p-2 rounded-lg transition-colors hover:bg-gray-100 dark:hover:bg-gray-700"
 					onclick={() => { showLinkModal = false; linkingProgressId = null; }}
@@ -1918,7 +1919,7 @@ api_endpoint={typeof window !== 'undefined' ? `${window.location.origin}/api/kob
 
 			<div class="p-6 space-y-4">
 				<p class="text-sm" style="color: var(--text-muted);">
-					Search for a book in your library to link this reading progress to.
+					{t('accountSettings.linkSearchIntro')}
 				</p>
 
 				<!-- Search Input -->
@@ -1926,7 +1927,7 @@ api_endpoint={typeof window !== 'undefined' ? `${window.location.origin}/api/kob
 					<input
 						type="text"
 						class="form-input flex-1"
-						placeholder="Search by title or author..."
+						placeholder={t('accountSettings.linkSearchPlaceholder')}
 						bind:value={linkSearchQuery}
 						onkeydown={(e) => e.key === 'Enter' && searchBooksForLink()}
 					/>
@@ -1939,7 +1940,7 @@ api_endpoint={typeof window !== 'undefined' ? `${window.location.origin}/api/kob
 						{#if linkSearching}
 							<Loader2 class="w-4 h-4 animate-spin" />
 						{:else}
-							Search
+							{t('common.search')}
 						{/if}
 					</button>
 				</div>
@@ -1967,7 +1968,7 @@ api_endpoint={typeof window !== 'undefined' ? `${window.location.origin}/api/kob
 					</div>
 				{:else if linkSearchQuery && !linkSearching}
 					<p class="text-sm text-center py-4" style="color: var(--text-muted);">
-						No books found. Try a different search term.
+						{t('accountSettings.noBooksFound')}
 					</p>
 				{/if}
 			</div>
@@ -1978,7 +1979,7 @@ api_endpoint={typeof window !== 'undefined' ? `${window.location.origin}/api/kob
 					class="btn-ghost"
 					onclick={() => { showLinkModal = false; linkingProgressId = null; }}
 				>
-					Cancel
+					{t('common.cancel')}
 				</button>
 			</div>
 		</div>

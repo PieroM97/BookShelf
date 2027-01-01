@@ -21,6 +21,7 @@
 		CalendarClock
 	} from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
+	import { t, tp, currentLocale } from '#lib/i18n/index.ts';
 
 	type WidgetType = 'currently-reading' | 'recent-reads' | 'stats' | 'goal' | 'next-up' | 'upcoming-releases';
 	type WidgetTheme = 'light' | 'dark';
@@ -45,14 +46,14 @@
 
 	let { data } = $props();
 
-	const widgetTypes = [
-		{ id: 'currently-reading' as const, name: 'Currently Reading', description: 'Books you are reading right now', icon: Book, hasLimit: true },
-		{ id: 'recent-reads' as const, name: 'Recent Reads', description: 'Books you finished most recently, with your ratings', icon: CheckCircle, hasLimit: true },
-		{ id: 'next-up' as const, name: 'Next Up', description: 'Books on your Next Up list', icon: ListOrdered, hasLimit: true },
-		{ id: 'upcoming-releases' as const, name: 'Upcoming Releases', description: 'Books in your library with a release date still to come', icon: CalendarClock, hasLimit: true },
-		{ id: 'stats' as const, name: 'Reading Stats', description: 'Totals for your library: books, read, authors and more', icon: BarChart3, hasLimit: false },
-		{ id: 'goal' as const, name: 'Reading Goal', description: "Your progress toward this year's reading goal", icon: Target, hasLimit: false }
-	];
+	const widgetTypes = $derived([
+		{ id: 'currently-reading' as const, name: t('widgets.typeCurrentlyReading'), description: t('widgets.typeCurrentlyReadingDesc'), icon: Book, hasLimit: true },
+		{ id: 'recent-reads' as const, name: t('widgets.typeRecentReads'), description: t('widgets.typeRecentReadsDesc'), icon: CheckCircle, hasLimit: true },
+		{ id: 'next-up' as const, name: t('widgets.typeNextUp'), description: t('widgets.typeNextUpDesc'), icon: ListOrdered, hasLimit: true },
+		{ id: 'upcoming-releases' as const, name: t('widgets.typeUpcoming'), description: t('widgets.typeUpcomingDesc'), icon: CalendarClock, hasLimit: true },
+		{ id: 'stats' as const, name: t('widgets.typeStats'), description: t('widgets.typeStatsDesc'), icon: BarChart3, hasLimit: false },
+		{ id: 'goal' as const, name: t('widgets.typeGoal'), description: t('widgets.typeGoalDesc'), icon: Target, hasLimit: false }
+	]);
 
 	function typeInfo(type: WidgetType) {
 		return widgetTypes.find((t) => t.id === type);
@@ -94,18 +95,18 @@
 	}
 
 	function formatRelativeTime(dateStr: string | null): string {
-		if (!dateStr) return 'never';
+		if (!dateStr) return t('widgets.never');
 		const date = new Date(dateStr);
 		const diffMs = Date.now() - date.getTime();
 		const diffMins = Math.floor(diffMs / 60000);
 		const diffHours = Math.floor(diffMs / 3600000);
 		const diffDays = Math.floor(diffMs / 86400000);
 
-		if (diffMins < 1) return 'just now';
-		if (diffMins < 60) return `${diffMins}m ago`;
-		if (diffHours < 24) return `${diffHours}h ago`;
-		if (diffDays < 7) return `${diffDays}d ago`;
-		return date.toLocaleDateString();
+		if (diffMins < 1) return t('widgets.justNow');
+		if (diffMins < 60) return t('account.minutesAgo', { count: diffMins });
+		if (diffHours < 24) return t('account.hoursAgo', { count: diffHours });
+		if (diffDays < 7) return t('account.daysAgo', { count: diffDays });
+		return date.toLocaleDateString(currentLocale());
 	}
 
 	async function errorMessage(res: Response, fallback: string): Promise<string> {
@@ -133,13 +134,13 @@
 			if (res.ok) {
 				revealed = await res.json();
 				newName = '';
-				toasts.success('Widget created');
+				toasts.success(t('widgets.created'));
 				await invalidateAll();
 			} else {
-				toasts.error(await errorMessage(res, 'Failed to create widget'));
+				toasts.error(await errorMessage(res, t('widgets.createFailed')));
 			}
 		} catch {
-			toasts.error('An error occurred');
+			toasts.error(t('account.errorOccurred'));
 		} finally {
 			creating = false;
 		}
@@ -166,20 +167,20 @@
 
 			if (res.ok) {
 				editingId = null;
-				toasts.success('Widget updated');
+				toasts.success(t('widgets.updated'));
 				await invalidateAll();
 			} else {
-				toasts.error(await errorMessage(res, 'Failed to update widget'));
+				toasts.error(await errorMessage(res, t('widgets.updateFailed')));
 			}
 		} catch {
-			toasts.error('An error occurred');
+			toasts.error(t('account.errorOccurred'));
 		} finally {
 			saving = false;
 		}
 	}
 
 	async function rotateWidget(widget: Widget) {
-		if (!confirm('Rotate this widget\'s key? The old URL stops working and you will need to update your embed code.')) {
+		if (!confirm(t('widgets.confirmRotate'))) {
 			return;
 		}
 
@@ -188,20 +189,20 @@
 			const res = await fetch(`/api/widgets/${widget.id}/rotate`, { method: 'POST' });
 			if (res.ok) {
 				revealed = await res.json();
-				toasts.success('New widget URL created');
+				toasts.success(t('widgets.rotated'));
 				await invalidateAll();
 			} else {
-				toasts.error(await errorMessage(res, 'Failed to rotate key'));
+				toasts.error(await errorMessage(res, t('widgets.rotateFailed')));
 			}
 		} catch {
-			toasts.error('An error occurred');
+			toasts.error(t('account.errorOccurred'));
 		} finally {
 			busyId = null;
 		}
 	}
 
 	async function revokeWidget(widget: Widget) {
-		if (!confirm('Revoke this widget? Its URL stops working immediately and this cannot be undone.')) {
+		if (!confirm(t('widgets.confirmRevoke'))) {
 			return;
 		}
 
@@ -210,13 +211,13 @@
 			const res = await fetch(`/api/widgets/${widget.id}`, { method: 'DELETE' });
 			if (res.ok) {
 				if (revealed?.widget.id === widget.id) revealed = null;
-				toasts.success('Widget revoked');
+				toasts.success(t('widgets.revoked'));
 				await invalidateAll();
 			} else {
-				toasts.error(await errorMessage(res, 'Failed to revoke widget'));
+				toasts.error(await errorMessage(res, t('widgets.revokeFailed')));
 			}
 		} catch {
-			toasts.error('An error occurred');
+			toasts.error(t('account.errorOccurred'));
 		} finally {
 			busyId = null;
 		}
@@ -228,20 +229,20 @@
 			copied = what;
 			setTimeout(() => (copied = null), 2000);
 		} catch {
-			toasts.error('Failed to copy');
+			toasts.error(t('account.copyFailed'));
 		}
 	}
 </script>
 
 <svelte:head>
-	<title>Widgets | My Account</title>
+	<title>{t('widgets.pageTitle')}</title>
 </svelte:head>
 
 <div class="container mx-auto px-4 py-6 max-w-4xl">
 	<!-- Header -->
 	<div class="flex items-center gap-3 mb-6">
 		<LayoutGrid class="w-6 h-6" style="color: var(--accent);" />
-		<h1 class="text-2xl font-bold" style="color: var(--text-primary);">Widgets</h1>
+		<h1 class="text-2xl font-bold" style="color: var(--text-primary);">{t('account.navWidgets')}</h1>
 	</div>
 
 	<!-- Quick Nav -->
@@ -251,28 +252,28 @@
 			class="px-4 py-2 rounded-lg font-medium"
 			style="background-color: var(--bg-tertiary); color: var(--text-secondary);"
 		>
-			Profile
+			{t('account.navProfile')}
 		</a>
 		<a
 			href="/account/settings"
 			class="px-4 py-2 rounded-lg font-medium"
 			style="background-color: var(--bg-tertiary); color: var(--text-secondary);"
 		>
-			Settings
+			{t('account.navSettings')}
 		</a>
 		<a
 			href="/account/tokens"
 			class="px-4 py-2 rounded-lg font-medium"
 			style="background-color: var(--bg-tertiary); color: var(--text-secondary);"
 		>
-			API Tokens
+			{t('account.navTokens')}
 		</a>
 		<a
 			href="/account/widgets"
 			class="px-4 py-2 rounded-lg font-medium"
 			style="background-color: var(--accent); color: white;"
 		>
-			Widgets
+			{t('account.navWidgets')}
 		</a>
 	</div>
 
@@ -283,8 +284,7 @@
 		>
 			<AlertTriangle class="w-5 h-5 flex-shrink-0 mt-0.5" style="color: #f59e0b;" />
 			<p class="text-sm" style="color: var(--text-secondary);">
-				Widgets are turned off by your administrator. Your widget URLs show 'Not found' until they
-				are turned on.
+				{t('widgets.turnedOff')}
 			</p>
 		</div>
 	{/if}
@@ -296,14 +296,14 @@
 				<div class="p-3 rounded-lg flex items-start gap-3 flex-1" style="background: rgba(239, 68, 68, 0.1);">
 					<AlertCircle class="w-5 h-5 flex-shrink-0 mt-0.5" style="color: #ef4444;" />
 					<div class="text-sm" style="color: #ef4444;">
-						<p class="font-medium">Copy now!</p>
-						<p>Anyone with this URL sees this widget. It won't be shown again.</p>
+						<p class="font-medium">{t('widgets.copyNow')}</p>
+						<p>{t('widgets.copyNowText')}</p>
 					</div>
 				</div>
 				<button
 					type="button"
 					class="p-2 rounded-lg hover:bg-black/10"
-					title="Close"
+					title={t('common.close')}
 					onclick={() => (revealed = null)}
 				>
 					<X class="w-5 h-5" style="color: var(--text-muted);" />
@@ -312,7 +312,7 @@
 
 			<div>
 				<label for="widget-json-url" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
-					JSON URL
+					{t('widgets.jsonUrl')}
 				</label>
 				<div class="relative">
 					<input
@@ -325,7 +325,7 @@
 					<button
 						type="button"
 						class="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded hover:bg-black/10"
-						title="Copy URL"
+						title={t('account.copyUrl')}
 						onclick={() => copyToClipboard(revealed?.urls.json ?? '', 'json')}
 					>
 						{#if copied === 'json'}
@@ -339,14 +339,14 @@
 
 			<div>
 				<div class="flex items-end justify-between gap-4 mb-2">
-					<span class="block text-sm font-medium" style="color: var(--text-secondary);">Embed code</span>
+					<span class="block text-sm font-medium" style="color: var(--text-secondary);">{t('widgets.embedCode')}</span>
 					<div class="flex gap-2">
 						<label class="text-xs flex items-center gap-1" style="color: var(--text-muted);">
-							Width
+							{t('widgets.width')}
 							<input type="text" class="form-input w-20 text-xs" bind:value={snippetWidth} />
 						</label>
 						<label class="text-xs flex items-center gap-1" style="color: var(--text-muted);">
-							Height
+							{t('widgets.height')}
 							<input type="text" class="form-input w-20 text-xs" bind:value={snippetHeight} />
 						</label>
 					</div>
@@ -358,7 +358,7 @@
 					<button
 						type="button"
 						class="absolute top-2 right-2 p-2 rounded hover:bg-black/10"
-						title="Copy embed code"
+						title={t('widgets.copyEmbed')}
 						onclick={() => copyToClipboard(iframeCode, 'iframe')}
 					>
 						{#if copied === 'iframe'}
@@ -371,11 +371,11 @@
 			</div>
 
 			<div>
-				<span class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Preview</span>
+				<span class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">{t('widgets.preview')}</span>
 				<div class="rounded-lg overflow-hidden" style="background-color: var(--bg-tertiary); height: 300px;">
 					<iframe
 						src={revealed.urls.embed}
-						title="Widget preview"
+						title={t('widgets.previewTitle')}
 						width="100%"
 						height="100%"
 						style="border: none;"
@@ -389,7 +389,7 @@
 	<!-- New widget -->
 	{#if data.canCreate}
 		<div class="card p-4 mb-6">
-			<h2 class="font-semibold mb-4" style="color: var(--text-primary);">New widget</h2>
+			<h2 class="font-semibold mb-4" style="color: var(--text-primary);">{t('widgets.newWidget')}</h2>
 
 			<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 mb-4">
 				{#each widgetTypes as wtype}
@@ -415,7 +415,7 @@
 
 			<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
 				<div>
-					<span class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">Theme</span>
+					<span class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">{t('account.theme')}</span>
 					<div class="flex gap-2">
 						{#each ['light', 'dark'] as const as theme}
 							<button
@@ -424,7 +424,7 @@
 								style="background-color: {newTheme === theme ? 'var(--accent)' : 'var(--bg-tertiary)'}; color: {newTheme === theme ? 'white' : 'var(--text-primary)'};"
 								onclick={() => (newTheme = theme)}
 							>
-								{theme === 'light' ? 'Light' : 'Dark'}
+								{theme === 'light' ? t('account.light') : t('account.dark')}
 							</button>
 						{/each}
 					</div>
@@ -433,7 +433,7 @@
 				{#if typeInfo(newType)?.hasLimit}
 					<div>
 						<label for="new-widget-limit" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
-							Number of books (1–20)
+							{t('widgets.numberOfBooks')}
 						</label>
 						<input id="new-widget-limit" type="number" min="1" max="20" class="form-input w-full" bind:value={newLimit} />
 					</div>
@@ -441,13 +441,13 @@
 
 				<div>
 					<label for="new-widget-name" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
-						Name (optional)
+						{t('widgets.nameOptional')}
 					</label>
 					<input
 						id="new-widget-name"
 						type="text"
 						class="form-input w-full"
-						placeholder="e.g., Blog sidebar"
+						placeholder={t('widgets.namePlaceholder')}
 						maxlength="100"
 						bind:value={newName}
 					/>
@@ -457,7 +457,7 @@
 			<div class="flex items-center justify-end gap-3">
 				{#if atMax}
 					<span class="text-xs" style="color: var(--text-muted);">
-						You have reached the limit of {data.maxWidgets} widgets
+						{t('widgets.limitReached', { max: data.maxWidgets })}
 					</span>
 				{/if}
 				<button
@@ -471,7 +471,7 @@
 					{:else}
 						<Plus class="w-4 h-4" />
 					{/if}
-					Create
+					{t('common.create')}
 				</button>
 			</div>
 		</div>
@@ -479,13 +479,13 @@
 
 	<!-- Your widgets -->
 	<div class="card">
-		<h2 class="font-semibold px-4 pt-4" style="color: var(--text-primary);">Your widgets</h2>
+		<h2 class="font-semibold px-4 pt-4" style="color: var(--text-primary);">{t('widgets.yourWidgets')}</h2>
 		{#if data.widgets.length === 0}
 			<div class="text-center py-12">
 				<LayoutGrid class="w-12 h-12 mx-auto mb-3 opacity-30" style="color: var(--text-muted);" />
-				<p class="font-medium" style="color: var(--text-primary);">No widgets</p>
+				<p class="font-medium" style="color: var(--text-primary);">{t('widgets.empty')}</p>
 				<p class="text-sm mt-1" style="color: var(--text-muted);">
-					Create a widget to show your reading on a blog or website
+					{t('widgets.emptyText')}
 				</p>
 			</div>
 		{:else}
@@ -504,29 +504,29 @@
 											class="text-xs px-2 py-0.5 rounded-full"
 											style="background: rgba(239, 68, 68, 0.1); color: #ef4444;"
 										>
-											Disabled by an administrator
+											{t('widgets.disabledByAdmin')}
 										</span>
 									{/if}
 								</div>
 								<div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1 text-xs" style="color: var(--text-muted);">
 									<span>{info?.name ?? widget.type}</span>
-									<span>{widget.theme === 'dark' ? 'Dark' : 'Light'}</span>
+									<span>{widget.theme === 'dark' ? t('account.dark') : t('account.light')}</span>
 									{#if info?.hasLimit}
-										<span>{widget.itemLimit} books</span>
+										<span>{tp('common.books', widget.itemLimit)}</span>
 									{/if}
 									<span class="font-mono">{widget.keyPrefix}…</span>
 									<span class="flex items-center gap-1">
 										<Clock class="w-3 h-3" />
-										Created {formatRelativeTime(widget.createdAt)}
+										{t('account.created', { time: formatRelativeTime(widget.createdAt) })}
 									</span>
-									<span>Last fetched {formatRelativeTime(widget.lastFetchedAt)}</span>
+									<span>{t('widgets.lastFetched', { time: formatRelativeTime(widget.lastFetchedAt) })}</span>
 								</div>
 							</div>
 							<div class="flex items-center gap-1">
 								<button
 									type="button"
 									class="p-2 rounded-lg hover:bg-black/10 transition-colors disabled:opacity-40"
-									title="Edit"
+									title={t('common.edit')}
 									onclick={() => (editingId === widget.id ? (editingId = null) : startEdit(widget))}
 									disabled={widget.disabled}
 								>
@@ -535,7 +535,7 @@
 								<button
 									type="button"
 									class="p-2 rounded-lg hover:bg-black/10 transition-colors disabled:opacity-40"
-									title="Rotate key"
+									title={t('widgets.rotateKey')}
 									onclick={() => rotateWidget(widget)}
 									disabled={widget.disabled || busyId === widget.id}
 								>
@@ -544,7 +544,7 @@
 								<button
 									type="button"
 									class="p-2 rounded-lg hover:bg-red-500/10 transition-colors"
-									title="Revoke"
+									title={t('widgets.revoke')}
 									onclick={() => revokeWidget(widget)}
 									disabled={busyId === widget.id}
 								>
@@ -560,26 +560,26 @@
 						{#if editingId === widget.id}
 							<div class="mt-3 grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
 								<div>
-									<label for="edit-name-{widget.id}" class="block text-xs font-medium mb-1" style="color: var(--text-secondary);">Name</label>
+									<label for="edit-name-{widget.id}" class="block text-xs font-medium mb-1" style="color: var(--text-secondary);">{t('widgets.name')}</label>
 									<input id="edit-name-{widget.id}" type="text" class="form-input w-full" maxlength="100" bind:value={editName} />
 								</div>
 								<div>
-									<label for="edit-theme-{widget.id}" class="block text-xs font-medium mb-1" style="color: var(--text-secondary);">Theme</label>
+									<label for="edit-theme-{widget.id}" class="block text-xs font-medium mb-1" style="color: var(--text-secondary);">{t('account.theme')}</label>
 									<select id="edit-theme-{widget.id}" class="form-input w-full" bind:value={editTheme}>
-										<option value="light">Light</option>
-										<option value="dark">Dark</option>
+										<option value="light">{t('account.light')}</option>
+										<option value="dark">{t('account.dark')}</option>
 									</select>
 								</div>
 								{#if info?.hasLimit}
 									<div>
-										<label for="edit-limit-{widget.id}" class="block text-xs font-medium mb-1" style="color: var(--text-secondary);">Books (1–20)</label>
+										<label for="edit-limit-{widget.id}" class="block text-xs font-medium mb-1" style="color: var(--text-secondary);">{t('widgets.booksLimit')}</label>
 										<input id="edit-limit-{widget.id}" type="number" min="1" max="20" class="form-input w-full" bind:value={editLimit} />
 									</div>
 								{:else}
 									<div></div>
 								{/if}
 								<div class="flex gap-2 justify-end">
-									<button type="button" class="btn-ghost" onclick={() => (editingId = null)}>Cancel</button>
+									<button type="button" class="btn-ghost" onclick={() => (editingId = null)}>{t('common.cancel')}</button>
 									<button
 										type="button"
 										class="btn-primary flex items-center gap-2"
@@ -589,7 +589,7 @@
 										{#if saving}
 											<Loader2 class="w-4 h-4 animate-spin" />
 										{/if}
-										Save
+										{t('common.save')}
 									</button>
 								</div>
 							</div>

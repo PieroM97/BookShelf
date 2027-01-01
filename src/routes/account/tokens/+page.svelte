@@ -15,6 +15,7 @@
 		Info
 	} from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
+	import { t, currentLocale } from '#lib/i18n/index.ts';
 
 	let { data } = $props();
 
@@ -29,9 +30,9 @@
 	let deletingTokenId = $state<number | null>(null);
 
 	function formatDate(dateStr: string | null): string {
-		if (!dateStr) return 'Never';
+		if (!dateStr) return t('account.never');
 		const date = new Date(dateStr);
-		return date.toLocaleDateString(undefined, {
+		return date.toLocaleDateString(currentLocale(), {
 			year: 'numeric',
 			month: 'short',
 			day: 'numeric',
@@ -41,7 +42,7 @@
 	}
 
 	function formatRelativeTime(dateStr: string | null): string {
-		if (!dateStr) return 'Never';
+		if (!dateStr) return t('account.never');
 		const date = new Date(dateStr);
 		const now = new Date();
 		const diffMs = now.getTime() - date.getTime();
@@ -49,11 +50,11 @@
 		const diffHours = Math.floor(diffMs / 3600000);
 		const diffDays = Math.floor(diffMs / 86400000);
 
-		if (diffMins < 1) return 'Just now';
-		if (diffMins < 60) return `${diffMins}m ago`;
-		if (diffHours < 24) return `${diffHours}h ago`;
-		if (diffDays < 7) return `${diffDays}d ago`;
-		return date.toLocaleDateString();
+		if (diffMins < 1) return t('account.justNow');
+		if (diffMins < 60) return t('account.minutesAgo', { count: diffMins });
+		if (diffHours < 24) return t('account.hoursAgo', { count: diffHours });
+		if (diffDays < 7) return t('account.daysAgo', { count: diffDays });
+		return date.toLocaleDateString(currentLocale());
 	}
 
 	function isExpired(expiresAt: string | null): boolean {
@@ -63,7 +64,7 @@
 
 	async function createToken() {
 		if (!newTokenName.trim()) {
-			toasts.error('Token name is required');
+			toasts.error(t('tokens.nameRequired'));
 			return;
 		}
 
@@ -93,17 +94,17 @@
 				invalidateAll();
 			} else {
 				const result = await res.json();
-				toasts.error(result.message || 'Failed to create token');
+				toasts.error(result.message || t('tokens.createFailed'));
 			}
 		} catch {
-			toasts.error('An error occurred');
+			toasts.error(t('account.errorOccurred'));
 		} finally {
 			creating = false;
 		}
 	}
 
 	async function deleteToken(tokenId: number) {
-		if (!confirm('Are you sure you want to revoke this token? Any applications using it will stop working.')) {
+		if (!confirm(t('tokens.confirmRevoke'))) {
 			return;
 		}
 
@@ -114,13 +115,13 @@
 			});
 
 			if (res.ok) {
-				toasts.success('Token revoked');
+				toasts.success(t('tokens.revoked'));
 				invalidateAll();
 			} else {
-				toasts.error('Failed to revoke token');
+				toasts.error(t('tokens.revokeFailed'));
 			}
 		} catch {
-			toasts.error('An error occurred');
+			toasts.error(t('account.errorOccurred'));
 		} finally {
 			deletingTokenId = null;
 		}
@@ -130,10 +131,10 @@
 		try {
 			await navigator.clipboard.writeText(text);
 			copied = true;
-			toasts.success('Token copied to clipboard');
+			toasts.success(t('tokens.copied'));
 			setTimeout(() => (copied = false), 2000);
 		} catch {
-			toasts.error('Failed to copy');
+			toasts.error(t('account.copyFailed'));
 		}
 	}
 
@@ -147,7 +148,7 @@
 </script>
 
 <svelte:head>
-	<title>API Tokens | My Account</title>
+	<title>{t('tokens.pageTitle')}</title>
 </svelte:head>
 
 <div class="container mx-auto px-4 py-6 max-w-4xl">
@@ -155,7 +156,7 @@
 	<div class="flex items-center justify-between mb-6">
 		<div class="flex items-center gap-3">
 			<Key class="w-6 h-6" style="color: var(--accent);" />
-			<h1 class="text-2xl font-bold" style="color: var(--text-primary);">API Tokens</h1>
+			<h1 class="text-2xl font-bold" style="color: var(--text-primary);">{t('account.navTokens')}</h1>
 		</div>
 		<button
 			type="button"
@@ -163,7 +164,7 @@
 			onclick={() => (showCreateModal = true)}
 		>
 			<Plus class="w-4 h-4" />
-			Create Token
+			{t('tokens.createToken')}
 		</button>
 	</div>
 
@@ -174,28 +175,28 @@
 			class="px-4 py-2 rounded-lg font-medium"
 			style="background-color: var(--bg-tertiary); color: var(--text-secondary);"
 		>
-			Profile
+			{t('account.navProfile')}
 		</a>
 		<a
 			href="/account/settings"
 			class="px-4 py-2 rounded-lg font-medium"
 			style="background-color: var(--bg-tertiary); color: var(--text-secondary);"
 		>
-			Settings
+			{t('account.navSettings')}
 		</a>
 		<a
 			href="/account/tokens"
 			class="px-4 py-2 rounded-lg font-medium"
 			style="background-color: var(--accent); color: white;"
 		>
-			API Tokens
+			{t('account.navTokens')}
 		</a>
 		<a
 			href="/account/widgets"
 			class="px-4 py-2 rounded-lg font-medium"
 			style="background-color: var(--bg-tertiary); color: var(--text-secondary);"
 		>
-			Widgets
+			{t('account.navWidgets')}
 		</a>
 	</div>
 
@@ -206,13 +207,12 @@
 	>
 		<Info class="w-5 h-5 flex-shrink-0 mt-0.5" style="color: var(--accent);" />
 		<div class="text-sm" style="color: var(--text-muted);">
-			<p class="font-medium" style="color: var(--text-secondary);">API Tokens</p>
+			<p class="font-medium" style="color: var(--text-secondary);">{t('account.navTokens')}</p>
 			<p class="mt-1">
-				Use API tokens to authenticate with the BookShelf API from external applications,
-				scripts, or integrations. Tokens provide the same access as your user account.
+				{t('tokens.intro')}
 			</p>
 			<p class="mt-2">
-				<strong>Usage:</strong> Include the token in your HTTP requests as a Bearer token:
+				<strong>{t('tokens.usageLabel')}</strong> {t('tokens.usageText')}
 			</p>
 			<code
 				class="block mt-1 p-2 rounded text-xs"
@@ -228,9 +228,9 @@
 		{#if data.tokens.length === 0}
 			<div class="text-center py-12">
 				<Key class="w-12 h-12 mx-auto mb-3 opacity-30" style="color: var(--text-muted);" />
-				<p class="font-medium" style="color: var(--text-primary);">No API tokens</p>
+				<p class="font-medium" style="color: var(--text-primary);">{t('tokens.empty')}</p>
 				<p class="text-sm mt-1" style="color: var(--text-muted);">
-					Create a token to access the BookShelf API
+					{t('tokens.emptyText')}
 				</p>
 				<button
 					type="button"
@@ -238,7 +238,7 @@
 					onclick={() => (showCreateModal = true)}
 				>
 					<Plus class="w-4 h-4" />
-					Create Token
+					{t('tokens.createToken')}
 				</button>
 			</div>
 		{:else}
@@ -259,7 +259,7 @@
 										class="text-xs px-2 py-0.5 rounded-full"
 										style="background-color: var(--bg-tertiary); color: var(--text-secondary);"
 									>
-										Read-only
+										{t('tokens.readOnly')}
 									</span>
 								{/if}
 								{#if expired}
@@ -267,7 +267,7 @@
 										class="text-xs px-2 py-0.5 rounded-full"
 										style="background: rgba(239, 68, 68, 0.1); color: #ef4444;"
 									>
-										Expired
+										{t('tokens.expired')}
 									</span>
 								{/if}
 							</div>
@@ -275,17 +275,17 @@
 								<span class="font-mono">{token.tokenPrefix}...</span>
 								<span class="flex items-center gap-1">
 									<Clock class="w-3 h-3" />
-									Created {formatRelativeTime(token.createdAt)}
+									{t('account.created', { time: formatRelativeTime(token.createdAt) })}
 								</span>
 								{#if token.lastUsedAt}
-									<span>Last used {formatRelativeTime(token.lastUsedAt)}</span>
+									<span>{t('tokens.lastUsed', { time: formatRelativeTime(token.lastUsedAt) })}</span>
 								{:else}
-									<span>Never used</span>
+									<span>{t('tokens.neverUsed')}</span>
 								{/if}
 								{#if token.expiresAt}
 									<span class="flex items-center gap-1">
 										<Calendar class="w-3 h-3" />
-										{expired ? 'Expired' : 'Expires'} {formatDate(token.expiresAt)}
+										{expired ? t('tokens.expiredOn', { date: formatDate(token.expiresAt) }) : t('tokens.expiresOn', { date: formatDate(token.expiresAt) })}
 									</span>
 								{/if}
 							</div>
@@ -293,7 +293,7 @@
 						<button
 							type="button"
 							class="p-2 rounded-lg hover:bg-red-500/10 transition-colors"
-							title="Revoke token"
+							title={t('tokens.revokeToken')}
 							onclick={() => deleteToken(token.id)}
 							disabled={deletingTokenId === token.id}
 						>
@@ -322,9 +322,9 @@
 				style="border-color: var(--border-color);"
 			>
 				<h2 class="text-lg font-semibold" style="color: var(--text-primary);">
-					{createdToken ? 'Token Created' : 'Create API Token'}
+					{createdToken ? t('tokens.tokenCreated') : t('tokens.createApiToken')}
 				</h2>
-				<button aria-label="Close"
+				<button aria-label={t('common.close')}
 					type="button"
 					class="p-2 rounded-lg transition-colors hover:bg-gray-100 dark:hover:bg-gray-700"
 					onclick={closeCreateModal}
@@ -355,14 +355,14 @@
 					>
 						<AlertCircle class="w-5 h-5 flex-shrink-0 mt-0.5" style="color: #ef4444;" />
 						<div class="text-sm" style="color: #ef4444;">
-							<p class="font-medium">Copy this token now!</p>
-							<p>You won't be able to see it again. Store it securely.</p>
+							<p class="font-medium">{t('tokens.copyNow')}</p>
+							<p>{t('tokens.copyNowText')}</p>
 						</div>
 					</div>
 
 					<div>
 						<label for="tok-created" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
-							Your API Token
+							{t('tokens.yourToken')}
 						</label>
 						<div class="relative">
 							<input id="tok-created"
@@ -376,7 +376,7 @@
 									type="button"
 									class="p-1.5 rounded transition-colors hover:bg-black/10"
 									onclick={() => (showCreatedToken = !showCreatedToken)}
-									title={showCreatedToken ? 'Hide token' : 'Show token'}
+									title={showCreatedToken ? t('tokens.hideToken') : t('tokens.showToken')}
 								>
 									{#if showCreatedToken}
 										<EyeOff class="w-4 h-4" style="color: var(--text-muted);" />
@@ -388,7 +388,7 @@
 									type="button"
 									class="p-1.5 rounded transition-colors hover:bg-black/10"
 									onclick={() => copyToClipboard(createdToken || '')}
-									title="Copy token"
+									title={t('tokens.copyToken')}
 								>
 									{#if copied}
 										<Check class="w-4 h-4" style="color: #22c55e;" />
@@ -403,36 +403,36 @@
 					<!-- Create Token Form -->
 					<div>
 						<label for="tok-name" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
-							Token Name
+							{t('tokens.tokenName')}
 						</label>
 						<input id="tok-name"
 							type="text"
 							class="form-input w-full"
-							placeholder="e.g., My Script, Home Assistant"
+							placeholder={t('tokens.namePlaceholder')}
 							bind:value={newTokenName}
 							maxlength="100"
 						/>
 						<p class="text-xs mt-1" style="color: var(--text-muted);">
-							A name to help you identify this token
+							{t('tokens.nameHelp')}
 						</p>
 					</div>
 
 					<div>
 						<label for="tok-expiry" class="block text-sm font-medium mb-2" style="color: var(--text-secondary);">
-							Expiration (Optional)
+							{t('tokens.expiration')}
 						</label>
 						<input id="tok-expiry" type="datetime-local" class="form-input w-full" bind:value={newTokenExpiry} />
 						<p class="text-xs mt-1" style="color: var(--text-muted);">
-							Leave empty for a token that never expires
+							{t('tokens.expirationHelp')}
 						</p>
 					</div>
 
 					<label class="flex items-start gap-2 text-sm cursor-pointer" style="color: var(--text-secondary);">
 						<input type="checkbox" class="mt-0.5" bind:checked={newTokenReadOnly} />
 						<span>
-							Read-only
+							{t('tokens.readOnly')}
 							<span class="block text-xs" style="color: var(--text-muted);">
-								Can browse and download, but can't change anything. Enough for OPDS readers and dashboards.
+								{t('tokens.readOnlyHelp')}
 							</span>
 						</span>
 					</label>
@@ -444,9 +444,9 @@
 				style="border-color: var(--border-color);"
 			>
 				{#if createdToken}
-					<button type="button" class="btn-primary" onclick={closeCreateModal}> Done </button>
+					<button type="button" class="btn-primary" onclick={closeCreateModal}> {t('tokens.done')} </button>
 				{:else}
-					<button type="button" class="btn-ghost" onclick={closeCreateModal}> Cancel </button>
+					<button type="button" class="btn-ghost" onclick={closeCreateModal}> {t('common.cancel')} </button>
 					<button
 						type="button"
 						class="btn-primary flex items-center gap-2"
@@ -458,7 +458,7 @@
 						{:else}
 							<Plus class="w-4 h-4" />
 						{/if}
-						Create Token
+						{t('tokens.createToken')}
 					</button>
 				{/if}
 			</div>

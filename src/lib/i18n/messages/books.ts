@@ -244,12 +244,12 @@ export const it: Record<keyof typeof en, string> = {
 
 	'bookRow.hasEbook': 'Ebook disponibile',
 	'bookRow.prerelease': 'In uscita',
-	'bookRow.releases': 'Esce il {date}',
+	'bookRow.releases': 'Uscita: {date}',
 	'bookRow.listenOnAbs': 'Ascolta su Audiobookshelf',
 
 	'shelfBook.status': 'Stato: {name}',
 	'shelfBook.prerelease': 'In uscita',
-	'shelfBook.releases': 'Esce il {date}',
+	'shelfBook.releases': 'Uscita: {date}',
 	'shelfBook.select': 'Seleziona {title}',
 	'shelfBook.readEbook': "Leggi l'ebook",
 	'shelfBook.read': 'Leggi {title}',

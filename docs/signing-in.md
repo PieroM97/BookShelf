@@ -17,7 +17,7 @@ There are two ways to sign in, and you can use both at once.
 
 - English or Italian. The first visit follows the browser's language; any other language shows English.
 - Switch it in the account menu (**Language**) or at the bottom of the sign-in page. The choice is kept in this browser.
-- Translated so far: sidebar, top bar, account menu, sign-in page, dashboard, books list, book page, statistics and reading goals. Other pages, and messages from the server, are still in English.
+- Translated so far: sidebar, top bar, account menu, sign-in page, dashboard, books list, book page, statistics, reading goals and account pages. Other pages (admin, series, authors, import and export, the book edit form), and messages from the server, are still in English.
 
 ## Single Sign-On
 

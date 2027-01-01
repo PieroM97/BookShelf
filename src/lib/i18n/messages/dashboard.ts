@@ -201,7 +201,7 @@ export const it: Record<keyof typeof en, string> = {
 	'dashboard.createShelfAfter': 'per iniziare.',
 	'dashboard.saveChanges': 'Salva le modifiche',
 
-	'bookCard.releases': 'Esce il {date}',
+	'bookCard.releases': 'Uscita: {date}',
 	'bookCard.preRelease': 'In uscita',
 	'bookCard.readBook': 'Leggi il libro',
 	'bookCard.listenOnAbs': 'Ascolta su Audiobookshelf',

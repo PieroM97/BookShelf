@@ -111,7 +111,7 @@ and discover patterns in their reading habits. Think of it as your cozy digital 
 - **Book detail tabs** - Details (summary, notes, what to read next, book details) and Media
 - **Quick edit overlay** - change rating and status without leaving the page
 - **Dark mode** with system preference detection
-- **English and Italian** interface, following the browser's language (menus, sign-in, dashboard, books and statistics translated so far)
+- **English and Italian** interface, following the browser's language (admin pages and some dialogs are still in English)
 - Responsive design for desktop and mobile
 
 </td>

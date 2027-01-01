@@ -18,6 +18,7 @@
 	import UserAvatar from '#lib/components/ui/UserAvatar.svelte';
 	import { uploadAvatarFile } from '#lib/utils/avatarImage.ts';
 	import { announceAccountChange } from '#lib/utils/accountSync.ts';
+	import { t, currentLocale } from '#lib/i18n/index.ts';
 
 	let { data } = $props();
 
@@ -56,7 +57,7 @@
 		try {
 			const result = await uploadAvatarFile(file);
 			if (result.ok) {
-				await avatarChanged('Profile photo updated');
+				await avatarChanged(t('account.photoUpdated'));
 			} else {
 				toasts.error(result.message);
 			}
@@ -77,12 +78,12 @@
 		try {
 			const res = await fetch('/api/account/avatar', { method: 'DELETE' });
 			if (res.ok) {
-				await avatarChanged('Profile photo removed');
+				await avatarChanged(t('account.photoRemoved'));
 			} else {
-				toasts.error('Failed to remove profile photo');
+				toasts.error(t('account.photoRemoveFailed'));
 			}
 		} catch {
-			toasts.error('Could not reach the server');
+			toasts.error(t('account.serverUnreachable'));
 		} finally {
 			avatarBusy = false;
 		}
@@ -101,15 +102,15 @@
 
 			if (res.ok) {
 				profileSuccess = true;
-				toasts.success('Profile updated');
+				toasts.success(t('account.profileUpdated'));
 				invalidateAll();
 				setTimeout(() => profileSuccess = false, 2000);
 			} else {
 				const result = await res.json();
-				toasts.error(result.message || 'Failed to update profile');
+				toasts.error(result.message || t('account.profileUpdateFailed'));
 			}
 		} catch {
-			toasts.error('An error occurred');
+			toasts.error(t('account.errorOccurred'));
 		} finally {
 			profileLoading = false;
 		}
@@ -119,12 +120,12 @@
 		passwordError = '';
 
 		if (passwordData.newPassword !== passwordData.confirmPassword) {
-			passwordError = 'New passwords do not match';
+			passwordError = t('account.passwordsMismatch');
 			return;
 		}
 
 		if (passwordData.newPassword.length < 8) {
-			passwordError = 'Password must be at least 8 characters';
+			passwordError = t('account.passwordTooShort');
 			return;
 		}
 
@@ -142,14 +143,14 @@
 
 			if (res.ok) {
 				const result = await res.json();
-				toasts.success(result.message || 'Password changed successfully');
+				toasts.success(result.message || t('account.passwordChanged'));
 				passwordData = { currentPassword: '', newPassword: '', confirmPassword: '' };
 			} else {
 				const result = await res.json();
-				passwordError = result.message || 'Failed to change password';
+				passwordError = result.message || t('account.passwordChangeFailed');
 			}
 		} catch {
-			passwordError = 'An error occurred';
+			passwordError = t('account.errorOccurred');
 		} finally {
 			passwordLoading = false;
 		}
@@ -157,46 +158,46 @@
 
 	function formatDate(dateStr: string | null): string {
 		if (!dateStr) return '-';
-		return new Date(dateStr).toLocaleDateString('en-US', {
+		return new Date(dateStr).toLocaleDateString(currentLocale(), {
 			year: 'numeric',
 			month: 'long',
 			day: 'numeric'
 		});
 	}
 
-	const roleLabels: Record<string, string> = {
-		admin: 'Administrator',
-		librarian: 'Librarian',
-		member: 'Member',
-		viewer: 'Viewer',
-		guest: 'Guest'
-	};
+	const roleLabels: Record<string, string> = $derived({
+		admin: t('account.role.admin'),
+		librarian: t('account.role.librarian'),
+		member: t('account.role.member'),
+		viewer: t('account.role.viewer'),
+		guest: t('account.role.guest')
+	});
 </script>
 
 <svelte:head>
-	<title>My Account | BookShelf</title>
+	<title>{t('account.pageTitle')}</title>
 </svelte:head>
 
 <div class="container mx-auto px-4 py-6 max-w-4xl">
 	<!-- Header -->
 	<div class="flex items-center gap-3 mb-6">
 		<User class="w-6 h-6" style="color: var(--accent);" />
-		<h1 class="text-2xl font-bold" style="color: var(--text-primary);">My Account</h1>
+		<h1 class="text-2xl font-bold" style="color: var(--text-primary);">{t('account.title')}</h1>
 	</div>
 
 	<!-- Quick Nav -->
 	<div class="flex gap-2 mb-6">
 		<a href="/account" class="px-4 py-2 rounded-lg font-medium" style="background-color: var(--accent); color: white;">
-			Profile
+			{t('account.navProfile')}
 		</a>
 		<a href="/account/settings" class="px-4 py-2 rounded-lg font-medium" style="background-color: var(--bg-tertiary); color: var(--text-secondary);">
-			Settings
+			{t('account.navSettings')}
 		</a>
 		<a href="/account/tokens" class="px-4 py-2 rounded-lg font-medium" style="background-color: var(--bg-tertiary); color: var(--text-secondary);">
-			API Tokens
+			{t('account.navTokens')}
 		</a>
 		<a href="/account/widgets" class="px-4 py-2 rounded-lg font-medium" style="background-color: var(--bg-tertiary); color: var(--text-secondary);">
-			Widgets
+			{t('account.navWidgets')}
 		</a>
 	</div>
 
@@ -228,7 +229,7 @@
 						{:else}
 							<Camera class="w-3.5 h-3.5" />
 						{/if}
-						Change photo
+						{t('account.changePhoto')}
 					</button>
 					{#if data.user.avatarPath}
 						<button
@@ -239,7 +240,7 @@
 							onclick={removeAvatar}
 						>
 							<Trash2 class="w-3.5 h-3.5" />
-							Remove photo
+							{t('account.removePhoto')}
 						</button>
 					{/if}
 				</div>
@@ -264,7 +265,7 @@
 					</div>
 					<div class="flex items-center gap-3">
 						<Calendar class="w-4 h-4" style="color: var(--text-muted);" />
-						<span class="text-sm" style="color: var(--text-secondary);">Joined {formatDate(data.user.createdAt)}</span>
+						<span class="text-sm" style="color: var(--text-secondary);">{t('account.joined', { date: formatDate(data.user.createdAt) })}</span>
 					</div>
 				</div>
 
@@ -276,7 +277,7 @@
 				>
 					<div class="flex items-center gap-2">
 						<Settings class="w-4 h-4" style="color: var(--accent);" />
-						<span class="text-sm font-medium" style="color: var(--text-primary);">Preferences</span>
+						<span class="text-sm font-medium" style="color: var(--text-primary);">{t('account.preferences')}</span>
 					</div>
 					<ChevronRight class="w-4 h-4" style="color: var(--text-muted);" />
 				</a>
@@ -287,27 +288,27 @@
 		<div class="lg:col-span-2 space-y-6">
 			<!-- Profile Form -->
 			<div class="card p-6">
-				<h3 class="text-lg font-semibold mb-4" style="color: var(--text-primary);">Edit Profile</h3>
+				<h3 class="text-lg font-semibold mb-4" style="color: var(--text-primary);">{t('account.editProfile')}</h3>
 
 				<form onsubmit={(e) => { e.preventDefault(); saveProfile(); }}>
 					<div class="grid grid-cols-2 gap-4 mb-4">
 						<div>
-							<label for="acct-first-name" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">First Name</label>
+							<label for="acct-first-name" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{t('account.firstName')}</label>
 							<input id="acct-first-name" type="text" class="form-input w-full" bind:value={profileData.firstName} />
 						</div>
 						<div>
-							<label for="acct-last-name" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Last Name</label>
+							<label for="acct-last-name" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{t('account.lastName')}</label>
 							<input id="acct-last-name" type="text" class="form-input w-full" bind:value={profileData.lastName} />
 						</div>
 					</div>
 
 					<div class="mb-4">
-						<label for="acct-username" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Username</label>
+						<label for="acct-username" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{t('account.username')}</label>
 						<input id="acct-username" type="text" class="form-input w-full" bind:value={profileData.username} required />
 					</div>
 
 					<div class="mb-6">
-						<label for="acct-email" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Email</label>
+						<label for="acct-email" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{t('account.email')}</label>
 						<input id="acct-email" type="email" class="form-input w-full" bind:value={profileData.email} required />
 					</div>
 
@@ -319,7 +320,7 @@
 						{:else}
 							<Save class="w-4 h-4" />
 						{/if}
-						{profileSuccess ? 'Saved!' : 'Save Changes'}
+						{profileSuccess ? t('account.saved') : t('account.saveChanges')}
 					</button>
 				</form>
 			</div>
@@ -328,7 +329,7 @@
 			<div class="card p-6">
 				<h3 class="text-lg font-semibold mb-4 flex items-center gap-2" style="color: var(--text-primary);">
 					<Key class="w-5 h-5" />
-					Change Password
+					{t('account.changePassword')}
 				</h3>
 
 				{#if passwordError}
@@ -339,17 +340,17 @@
 
 				<form onsubmit={(e) => { e.preventDefault(); changePassword(); }}>
 					<div class="mb-4">
-						<label for="acct-current-password" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Current Password</label>
+						<label for="acct-current-password" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{t('account.currentPassword')}</label>
 						<input id="acct-current-password" type="password" class="form-input w-full" bind:value={passwordData.currentPassword} required />
 					</div>
 
 					<div class="grid grid-cols-2 gap-4 mb-6">
 						<div>
-							<label for="acct-new-password" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">New Password</label>
+							<label for="acct-new-password" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{t('account.newPassword')}</label>
 							<input id="acct-new-password" type="password" class="form-input w-full" bind:value={passwordData.newPassword} required minlength="8" />
 						</div>
 						<div>
-							<label for="acct-confirm-new-password" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">Confirm New Password</label>
+							<label for="acct-confirm-new-password" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{t('account.confirmNewPassword')}</label>
 							<input id="acct-confirm-new-password" type="password" class="form-input w-full" bind:value={passwordData.confirmPassword} required />
 						</div>
 					</div>
@@ -360,7 +361,7 @@
 						{:else}
 							<Key class="w-4 h-4" />
 						{/if}
-						Change Password
+						{t('account.changePassword')}
 					</button>
 				</form>
 			</div>
