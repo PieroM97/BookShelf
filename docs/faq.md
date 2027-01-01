@@ -102,7 +102,7 @@ docker compose up -d
 
 Migrations run on startup, and BookShelf copies the database to `/data/backups` before changing the schema. Admins see a banner in the app when a new release is out, and a "What's New" popup after updating.
 
-Before a big jump, read the [changelog](https://github.com/iamernie/BookShelf/blob/main/CHANGELOG.md): some releases have an "Upgrading" note with a one-time step, for example running **Verify & Add Hashes** for KOReader, or turning the Audiobookshelf sync back on. Take your own backup first (see [Data, Backups & Privacy](#data-backups-privacy)).
+Before a big jump, read the [changelog](https://github.com/PieroM97/BookShelf/blob/main/CHANGELOG.md): some releases have an "Upgrading" note with a one-time step, for example running **Verify & Add Hashes** for KOReader, or turning the Audiobookshelf sync back on. Take your own backup first (see [Data, Backups & Privacy](#data-backups-privacy)).
 
 ### Which timezone does BookShelf use for "today"?
 
@@ -411,7 +411,7 @@ The GitHub repository is a mirror used for builds. The [README](https://github.c
 ### Where can I get help?
 
 - **Documentation:** You're reading it!
-- **Changelog:** [what changed in each release](https://github.com/iamernie/BookShelf/blob/main/CHANGELOG.md)
+- **Changelog:** [what changed in each release](https://github.com/PieroM97/BookShelf/blob/main/CHANGELOG.md)
 - **GitHub Issues:** For bugs and feature requests
 - **GitHub Discussions:** For questions and community help
 

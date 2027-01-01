@@ -12,10 +12,13 @@ export const APP_CONFIG = {
 		owner: 'Pomme',
 		year: 2027
 	},
+	/** This fork on GitHub: the update check reads its latest release */
+	repository: 'PieroM97/BookShelf',
 	links: {
 		github: 'https://github.com/iamernie/BookShelf',
 		// This fork's own manual (its docs/ folder, published by the Deploy Documentation workflow)
-		docs: 'https://pierom97.github.io/BookShelf'
+		docs: 'https://pierom97.github.io/BookShelf',
+		releases: 'https://github.com/PieroM97/BookShelf/releases'
 	},
 	// Formatted strings for display
 	get versionString() {

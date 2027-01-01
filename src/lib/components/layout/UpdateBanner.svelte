@@ -56,23 +56,18 @@
 		checking = true;
 
 		try {
-			const response = await fetch(
-				'https://api.github.com/repos/iamernie/BookShelf/releases/latest',
-				{
-					headers: {
-						'Accept': 'application/vnd.github.v3+json'
-					}
-				}
-			);
+			// The server asks GitHub: pages may only connect to their own origin (CSP connect-src 'self')
+			const response = await fetch('/api/version/latest');
 
 			if (!response.ok) {
 				console.warn('Failed to check for updates:', response.status);
 				return;
 			}
 
-			const data = await response.json();
-			const latestVersion = data.tag_name?.replace(/^v/, '') || '';
-			const releaseUrl = data.html_url || `${APP_CONFIG.links.github}/releases`;
+			const data: { version: string | null; url: string | null } = await response.json();
+			if (!data.version) return;
+			const latestVersion = data.version;
+			const releaseUrl = data.url || APP_CONFIG.links.releases;
 
 			// Cache the result
 			localStorage.setItem(LAST_CHECK_KEY, Date.now().toString());

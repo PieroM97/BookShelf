@@ -225,7 +225,7 @@ The easiest way to run BookShelf:
 mkdir bookshelf && cd bookshelf
 
 # 2. Download the compose file
-curl -O https://raw.githubusercontent.com/iamernie/BookShelf/main/docker-compose.yml
+curl -O https://raw.githubusercontent.com/PieroM97/BookShelf/main/docker-compose.yml
 
 # 3. Create your .env file
 cat > .env << EOF
@@ -403,7 +403,7 @@ Once single sign-on works for you, you can make it the only way in: **Admin → 
 
 ```bash
 # Clone and install
-git clone https://github.com/iamernie/BookShelf.git
+git clone https://github.com/PieroM97/BookShelf.git
 cd BookShelf
 npm install
 

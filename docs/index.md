@@ -61,7 +61,7 @@ Get BookShelf running in minutes.
 mkdir bookshelf && cd bookshelf
 
 # 2. Download the compose file
-curl -O https://raw.githubusercontent.com/iamernie/BookShelf/main/docker-compose.yml
+curl -O https://raw.githubusercontent.com/PieroM97/BookShelf/main/docker-compose.yml
 
 # 3. Create your .env file
 cat > .env << EOF

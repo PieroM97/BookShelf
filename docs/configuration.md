@@ -104,7 +104,7 @@ For local development or custom deployments:
 
 ```bash
 # 1. Clone repository
-git clone https://github.com/iamernie/BookShelf.git
+git clone https://github.com/PieroM97/BookShelf.git
 cd BookShelf
 
 # 2. Install dependencies

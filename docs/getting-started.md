@@ -18,13 +18,13 @@ BookShelf can be installed in several ways:
 
 ## Docker Compose Setup
 
-The image is published as `ghcr.io/iamernie/bookshelf:latest`. This is the quickest way to a permanent install.
+The image is published as `ghcr.io/pierom97/bookshelf:latest`. This is the quickest way to a permanent install.
 
 ### 1. Create a Directory and Download the Compose File
 
 ```bash
 mkdir bookshelf && cd bookshelf
-curl -O https://raw.githubusercontent.com/iamernie/BookShelf/main/docker-compose.yml
+curl -O https://raw.githubusercontent.com/PieroM97/BookShelf/main/docker-compose.yml
 ```
 
 Or write `docker-compose.yml` yourself. This is the same file, trimmed to what BookShelf uses today:
@@ -32,7 +32,7 @@ Or write `docker-compose.yml` yourself. This is the same file, trimmed to what B
 ```yaml
 services:
   bookshelf:
-    image: ghcr.io/iamernie/bookshelf:latest
+    image: ghcr.io/pierom97/bookshelf:latest
     container_name: bookshelf
     restart: unless-stopped
     ports:
@@ -119,7 +119,7 @@ docker run -d \
   -e DATABASE_PATH=/data/bookshelf.sqlite \
   -e LOG_DIR=/logs \
   -e BODY_SIZE_LIMIT=500M \
-  ghcr.io/iamernie/bookshelf:latest
+  ghcr.io/pierom97/bookshelf:latest
 ```
 
 !!! note "Write the secret down"
@@ -156,14 +156,14 @@ docker compose up -d
 ### Docker
 
 ```bash
-docker pull ghcr.io/iamernie/bookshelf:latest
+docker pull ghcr.io/pierom97/bookshelf:latest
 docker stop bookshelf
 docker rm bookshelf
 # Run your docker run command again, with the same SESSION_SECRET
 ```
 
 !!! note "Data Safety"
-    Your data is kept in volumes. Database migrations run automatically on startup, and BookShelf writes a copy of the database to `/data/backups` before changing the schema. Read the [changelog](https://github.com/iamernie/BookShelf/blob/main/CHANGELOG.md) before a big jump: some releases have an "Upgrading" note with a one-time step. Admins also see a banner in the app when a new release is out.
+    Your data is kept in volumes. Database migrations run automatically on startup, and BookShelf writes a copy of the database to `/data/backups` before changing the schema. Read the [changelog](https://github.com/PieroM97/BookShelf/blob/main/CHANGELOG.md) before a big jump: some releases have an "Upgrading" note with a one-time step. Admins also see a banner in the app when a new release is out.
 
 ## Troubleshooting
 

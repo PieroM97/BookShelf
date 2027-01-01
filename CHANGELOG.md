@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.67.1] - 2027-01-01
+
+### Fixed
+- **Update banner** - the check for a new version had stopped working in 2.50.1: the stricter Content-Security-Policy blocks pages from calling GitHub. The server now asks GitHub (at most every few hours) and the banner reads `/api/version/latest`. It also follows this fork's releases instead of the original's, which stopped at 2.39.1.
+
+### Changed
+- **Docker image and install steps** - `docker-compose.yml` and the manual's install, update and clone instructions use this fork: `ghcr.io/pierom97/bookshelf` and `github.com/PieroM97/BookShelf`. If your compose file still says `ghcr.io/iamernie/bookshelf`, switch the image to get the fork's versions.
+
 ## [2.67.0] - 2027-01-01
 
 ### Added
