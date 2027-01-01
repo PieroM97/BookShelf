@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.42.0] - 2027-01-01
+
+### Added
+- Automated tests: `npm test` runs a Vitest suite against a temporary, freshly migrated database.
+
+### Removed
+- AI recommendations through OpenAI: the ChatGPT picks on the Recommendations page, the AI block in a book's Similar tab and the AI tab in Admin → Settings. Suggestions from your own library stay. If you had set an OpenAI key, revoke it in your OpenAI account: BookShelf no longer uses it or shows it.
+- The `/api/recommendations/ai`, `/api/recommendations/ai/settings` and `/api/books/{id}/ai-recommendations` endpoints, which now answer 404.
+
+### Fixed
+- Recommendations work again for books added through the app. "Continue Your Series", "More From Authors You Love", the genre suggestions and the book page's Similar tab now read a book's authors and series where the app stores them, so they are no longer empty.
+- Suggestions use a book's primary author and series, the same ones its card shows, so a translator or second co-author is never taken for an author you love.
+- Books you are reading (Current) or gave up on (DNF) are no longer suggested.
+- A series without a book count now appears in "Continue Your Series" with "(N read)" as its subtitle. The total is shown only while it is still ahead, so a prequel or a novella no longer gives "3/3 read" or "4/3 read".
+- Statuses are looked up by their key, so instances whose statuses were created in a different order get recommendations too.
+
+### Security
+- The admin settings page no longer sends the stored OpenAI key to the browser, and the settings API no longer returns settings left behind by removed features.
+
 ## [2.41.0] - 2027-01-01
 
 ### Added
