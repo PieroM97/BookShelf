@@ -567,7 +567,7 @@ export async function getSettingsByCategory(category: string): Promise<Record<st
 	return result;
 }
 
-// Get all settings with metadata
+// Get all settings with metadata; select-type settings also carry their options
 export async function getAllSettings(): Promise<Array<{
 	key: string;
 	value: string;
@@ -575,6 +575,7 @@ export async function getAllSettings(): Promise<Array<{
 	category: string;
 	label: string;
 	description: string;
+	options?: Array<{ value: string; label: string }>;
 }>> {
 	const stored = await db.select().from(settings).all();
 	const storedMap = new Map(stored.map(s => [s.key, s.value]));
@@ -585,7 +586,8 @@ export async function getAllSettings(): Promise<Array<{
 		type: meta.type,
 		category: meta.category,
 		label: meta.label,
-		description: meta.description
+		description: meta.description,
+		...('options' in meta ? { options: meta.options.map((o) => ({ value: o.value, label: o.label })) } : {})
 	}));
 }
 

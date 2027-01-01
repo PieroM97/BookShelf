@@ -375,6 +375,37 @@
 		return key ? t(key) : setting.description;
 	}
 
+	// Options of select-type settings, also labelled in English by the server
+	const OPTION_KEYS: Record<string, Record<string, MessageKey>> = {
+		'registration.default_role': { member: 'account.role.member', viewer: 'account.role.viewer', guest: 'account.role.guest' },
+		'display.default_sort': {
+			title: 'adminSettings.sortOptionTitle',
+			author: 'adminSettings.sortOptionAuthor',
+			rating: 'adminSettings.sortOptionRating',
+			createdAt: 'adminSettings.sortOptionAdded',
+			publishYear: 'adminSettings.sortOptionYear'
+		},
+		'display.default_view': { grid: 'adminSettings.viewOptionGrid', list: 'adminSettings.viewOptionList', compact: 'adminSettings.viewOptionCompact' }
+	};
+	// Audible domains are labelled by their country, named in the interface language
+	const AUDIBLE_REGIONS: Record<string, string> = {
+		com: 'US', 'co.uk': 'GB', de: 'DE', fr: 'FR', it: 'IT', es: 'ES', ca: 'CA', 'com.au': 'AU', 'co.jp': 'JP', in: 'IN'
+	};
+	function optionLabel(setting: Setting, option: SettingOption): string {
+		const key = OPTION_KEYS[setting.key]?.[option.value];
+		if (key) return t(key);
+		const region = setting.key === 'metadata.audible_domain' ? AUDIBLE_REGIONS[option.value] : undefined;
+		if (region) {
+			try {
+				const country = new Intl.DisplayNames([currentLocale()], { type: 'region' }).of(region);
+				if (country) return `${country} (.${option.value})`;
+			} catch {
+				// no region names in this runtime: keep the server's label
+			}
+		}
+		return option.label;
+	}
+
 	// Pattern placeholders, also described in English by the server
 	const PLACEHOLDER_KEYS: Record<string, MessageKey> = {
 		'{author}': 'adminSettings.phAuthor',
@@ -1648,16 +1679,20 @@
 											{/each}
 										</select>
 									{:else if setting.type === 'select' && setting.options}
+										{@const selected = editedSettings[setting.key] ?? setting.value}
 										<select
 											id={setting.key}
-											value={editedSettings[setting.key] ?? setting.value}
+											value={selected}
 											onchange={(e) => updateSetting(setting.key, (e.target as HTMLSelectElement).value)}
 											disabled={!data.isAdmin}
 											class="w-full px-3 py-2 rounded-lg text-sm"
 											style="background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color);"
 										>
+											{#if !setting.options.some((o) => o.value === selected)}
+												<option value={selected}>{selected}</option>
+											{/if}
 											{#each setting.options as option}
-												<option value={option.value}>{option.label}</option>
+												<option value={option.value}>{optionLabel(setting, option)}</option>
 											{/each}
 										</select>
 									{:else if setting.type === 'boolean'}

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.66.2] - 2027-01-01
+
+### Fixed
+- **Dropdown settings in the admin settings** - the default role for new users, the default sort, the default view and the Audible domain showed as text boxes with raw values such as `member` or `grid`. The server now sends their choices, so they are dropdowns again, with labels in the interface language (Audible domains by country name). A saved value that is not among the choices stays visible instead of being replaced by the first one.
+
 ## [2.66.1] - 2027-01-01
 
 ### Changed
