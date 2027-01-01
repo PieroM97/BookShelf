@@ -42,7 +42,6 @@ I've made the decision to streamline BookShelf.  Begining in version 2.11 I'll b
 
 ### Discover New Books
 - **Similar Books** recommendations based on shared authors, series, and genres
-- **AI-powered recommendations** via OpenAI integration
 - Browse by author, series, or genre to find your next read
 
 ### Modern Interface
@@ -115,7 +114,6 @@ Open **http://localhost:3000** and the setup wizard will guide you through creat
 | `PORT` | No | `3000` | Server port |
 | `DATABASE_PATH` | No | `/data/bookshelf.sqlite` | SQLite database location |
 | `PUID` / `PGID` | No | `1000` | User/group ID for file permissions |
-| `OPENAI_API_KEY` | No | - | For AI recommendations feature |
 
 **Tip:** Run `id` to find your UID/GID for proper file permissions.
 
@@ -196,7 +194,6 @@ Visit **http://localhost:5173** (Vite's default port).
 | Metadata Providers (6 sources) | ✅ |
 | Author Wikipedia Fetch | ✅ |
 | Similar Books | ✅ |
-| AI Recommendations | ✅ |
 | Kobo Device Sync | ✅ |
 | OPDS Catalog | ✅ |
 | BookDrop Auto-Import | ✅ |

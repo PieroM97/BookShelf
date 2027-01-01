@@ -1,19 +1,15 @@
 import { redirect } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import { getRuleBasedRecommendations, getAISettings } from '#lib/server/services/recommendationService.ts';
+import { getRuleBasedRecommendations } from '#lib/server/services/recommendationService.ts';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	if (!locals.user) {
 		throw redirect(303, '/login');
 	}
 
-	const [ruleBasedRecommendations, aiSettings] = await Promise.all([
-		getRuleBasedRecommendations(locals.user.id),
-		getAISettings()
-	]);
+	const ruleBasedRecommendations = await getRuleBasedRecommendations(locals.user.id);
 
 	return {
-		ruleBasedRecommendations,
-		aiEnabled: aiSettings.enabled && !!aiSettings.apiKey
+		ruleBasedRecommendations
 	};
 };

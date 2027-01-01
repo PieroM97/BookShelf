@@ -1,11 +1,11 @@
 /**
  * Recommendation Service
- * AI-powered and rule-based book recommendations
+ * Rule-based book recommendations (series, authors, genres) and similar books
  */
 
 import { db } from '#lib/server/db/index.ts';
-import { books, authors, series, genres, bookAuthors, bookSeries, settings } from '#lib/server/db/schema.ts';
-import { eq, ne, desc, sql, and, isNull, isNotNull, notInArray, inArray, gt, type SQL, type AnyColumn } from 'drizzle-orm';
+import { books, authors, genres, bookAuthors, bookSeries } from '#lib/server/db/schema.ts';
+import { eq, desc, sql, and, gt, type SQL, type AnyColumn } from 'drizzle-orm';
 import { createLogger } from './loggerService';
 import { getStatusByKey } from './statusService';
 import { viewerBooks as vub, writePersonal } from './personalState';
@@ -15,7 +15,7 @@ import { primaryJunctionOrder } from './bookService';
 /**
  * Everything here is one viewer's: taste comes from their own user_books rows (status, rating),
  * candidates are books they can reach (ownerless, public, their own, shared with them, or in their library). No
- * other member's rating or reading ever shapes a list or reaches an AI prompt.
+ * other member's rating or reading ever shapes a list.
  */
 function viewerJoin(userId: number) {
 	return and(eq(vub.bookId, books.id), eq(vub.userId, userId));
@@ -68,14 +68,6 @@ export async function getRecommendationStatusId(): Promise<number | null> {
 	return status?.id ?? null;
 }
 
-export interface AIRecommendation {
-	title: string;
-	author: string;
-	reason: string;
-	inLibrary?: boolean;
-	bookId?: number;
-}
-
 export interface RuleBasedRecommendation {
 	type: 'series' | 'author' | 'genre';
 	title: string;
@@ -88,265 +80,6 @@ export interface RuleBasedRecommendation {
 		seriesTitle?: string | null;
 		bookNum?: number | null;
 	}[];
-}
-
-/**
- * Get AI recommendation settings
- */
-export async function getAISettings(): Promise<{
-	enabled: boolean;
-	apiKey: string | null;
-	model: string;
-}> {
-	const keys = ['recommendations.ai.enabled', 'recommendations.ai.apiKey', 'recommendations.ai.model'];
-	const result = await db.select().from(settings).where(inArray(settings.key, keys));
-
-	const settingsMap = new Map(result.map((s) => [s.key, s.value]));
-
-	return {
-		enabled: settingsMap.get('recommendations.ai.enabled') === 'true',
-		apiKey: settingsMap.get('recommendations.ai.apiKey') || null,
-		model: settingsMap.get('recommendations.ai.model') || 'gpt-4o-mini'
-	};
-}
-
-/**
- * Save AI settings
- */
-export async function saveAISettings(data: {
-	enabled?: boolean;
-	apiKey?: string;
-	model?: string;
-}): Promise<void> {
-	const now = new Date().toISOString();
-
-	if (data.enabled !== undefined) {
-		await db
-			.insert(settings)
-			.values({
-				key: 'recommendations.ai.enabled',
-				value: data.enabled ? 'true' : 'false',
-				type: 'boolean',
-				category: 'recommendations',
-				label: 'Enable AI Recommendations',
-				createdAt: now,
-				updatedAt: now
-			})
-			.onConflictDoUpdate({
-				target: settings.key,
-				set: { value: data.enabled ? 'true' : 'false', updatedAt: now }
-			});
-	}
-
-	if (data.apiKey !== undefined) {
-		await db
-			.insert(settings)
-			.values({
-				key: 'recommendations.ai.apiKey',
-				value: data.apiKey,
-				type: 'string',
-				category: 'recommendations',
-				label: 'OpenAI API Key',
-				isSystem: true,
-				createdAt: now,
-				updatedAt: now
-			})
-			.onConflictDoUpdate({
-				target: settings.key,
-				set: { value: data.apiKey, updatedAt: now }
-			});
-	}
-
-	if (data.model !== undefined) {
-		await db
-			.insert(settings)
-			.values({
-				key: 'recommendations.ai.model',
-				value: data.model,
-				type: 'string',
-				category: 'recommendations',
-				label: 'AI Model',
-				createdAt: now,
-				updatedAt: now
-			})
-			.onConflictDoUpdate({
-				target: settings.key,
-				set: { value: data.model, updatedAt: now }
-			});
-	}
-}
-
-/**
- * Test OpenAI API connection
- */
-export async function testAIConnection(apiKey: string): Promise<{ success: boolean; error?: string }> {
-	try {
-		const response = await fetch('https://api.openai.com/v1/chat/completions', {
-			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json',
-				Authorization: `Bearer ${apiKey}`
-			},
-			body: JSON.stringify({
-				model: 'gpt-4o-mini',
-				messages: [{ role: 'user', content: 'Say "OK" if you can read this.' }],
-				max_tokens: 10
-			})
-		});
-
-		if (!response.ok) {
-			const error = await response.json();
-			return { success: false, error: error.error?.message || 'API request failed' };
-		}
-
-		return { success: true };
-	} catch (error) {
-		return { success: false, error: error instanceof Error ? error.message : 'Connection failed' };
-	}
-}
-
-/**
- * Get top rated books for AI context
- */
-async function getTopRatedBooks(userId: number, limit: number = 20) {
-	const result = await db
-		.select({
-			id: books.id,
-			title: books.title,
-			rating: vub.rating,
-			authorName: primaryAuthor('name'),
-			genreName: genres.name
-		})
-		.from(books)
-		.innerJoin(vub, viewerJoin(userId))
-		.leftJoin(genres, eq(books.genreId, genres.id))
-		.where(statusKeyIn(vub.statusId, ['READ']))
-		.orderBy(desc(vub.rating), desc(vub.completedDate))
-		.limit(limit);
-
-	return result;
-}
-
-/**
- * Get AI-powered recommendations
- */
-export async function getAIRecommendations(
-	userId: number,
-	limit: number = 10
-): Promise<{ recommendations: AIRecommendation[]; model: string; basedOnBooks: number } | { error: string }> {
-	const aiSettings = await getAISettings();
-
-	if (!aiSettings.enabled) {
-		return { error: 'AI recommendations are disabled' };
-	}
-
-	if (!aiSettings.apiKey) {
-		return { error: 'OpenAI API key not configured' };
-	}
-
-	// Get user's top rated books for context
-	const topBooks = await getTopRatedBooks(userId, 20);
-
-	if (topBooks.length < 3) {
-		return { error: 'Need at least 3 read books for AI recommendations' };
-	}
-
-	// Build context for the prompt
-	const bookContext = topBooks
-		.map((b) => {
-			const parts = [`"${b.title}" by ${b.authorName || 'Unknown'}`];
-			if (b.genreName) parts.push(`(${b.genreName})`);
-			if (b.rating) parts.push(`- ${b.rating}/5 stars`);
-			return parts.join(' ');
-		})
-		.join('\n- ');
-
-	const prompt = `Based on these books I've enjoyed reading (sorted by rating and recency):
-- ${bookContext}
-
-Please recommend ${limit} books I might enjoy that are NOT already in the list above. For each recommendation, provide:
-1. Title (exact, searchable title)
-2. Author name
-3. A brief reason why I might like it based on my reading history
-
-Format your response as a JSON array with objects containing: title, author, reason
-
-Example format:
-[{"title": "Book Title", "author": "Author Name", "reason": "Short reason..."}]`;
-
-	try {
-		const response = await fetch('https://api.openai.com/v1/chat/completions', {
-			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json',
-				Authorization: `Bearer ${aiSettings.apiKey}`
-			},
-			body: JSON.stringify({
-				model: aiSettings.model,
-				messages: [
-					{
-						role: 'system',
-						content:
-							'You are a helpful book recommendation assistant. Always respond with valid JSON arrays only, no extra text.'
-					},
-					{ role: 'user', content: prompt }
-				],
-				temperature: 0.7,
-				max_tokens: 2000
-			})
-		});
-
-		if (!response.ok) {
-			const error = await response.json();
-			log.error('OpenAI API error', error);
-			return { error: error.error?.message || 'Failed to get recommendations' };
-		}
-
-		const data = await response.json();
-		const content = data.choices[0]?.message?.content || '[]';
-
-		// Parse JSON response (handle potential extra text)
-		let recommendations: AIRecommendation[];
-		try {
-			// Try direct parse first
-			recommendations = JSON.parse(content);
-		} catch {
-			// Try to extract JSON from response
-			const jsonMatch = content.match(/\[[\s\S]*\]/);
-			if (jsonMatch) {
-				recommendations = JSON.parse(jsonMatch[0]);
-			} else {
-				log.error('Failed to parse AI response', { content });
-				return { error: 'Failed to parse AI response' };
-			}
-		}
-
-		// Check if recommended books exist in library (a title match only among books the viewer could Add)
-		const enrichedRecommendations = await Promise.all(
-			recommendations.map(async (rec) => {
-				const existingBook = await db
-					.select({ id: books.id })
-					.from(books)
-					.where(and(sql`LOWER(${books.title}) = LOWER(${rec.title})`, reachable(userId)))
-					.limit(1);
-
-				return {
-					...rec,
-					inLibrary: existingBook.length > 0,
-					bookId: existingBook[0]?.id
-				};
-			})
-		);
-
-		return {
-			recommendations: enrichedRecommendations,
-			model: aiSettings.model,
-			basedOnBooks: topBooks.length
-		};
-	} catch (error) {
-		log.error('AI recommendation error', { error });
-		return { error: error instanceof Error ? error.message : 'Failed to get recommendations' };
-	}
 }
 
 /**
@@ -602,179 +335,7 @@ export async function getSimilarBooks(bookId: number, limit: number = 8, userId:
 }
 
 /**
- * Get AI recommendations based on a specific book
- */
-export async function getAIRecommendationsForBook(
-	bookId: number,
-	userId: number,
-	limit: number = 5
-): Promise<{ recommendations: AIRecommendation[]; model: string } | { error: string }> {
-	const aiSettings = await getAISettings();
-
-	if (!aiSettings.enabled) {
-		return { error: 'AI recommendations are disabled. Enable them in Admin Settings.' };
-	}
-
-	if (!aiSettings.apiKey) {
-		return { error: 'OpenAI API key not configured. Set it in Admin Settings.' };
-	}
-
-	// Get the book with all its details
-	const bookResult = await db
-		.select({
-			id: books.id,
-			title: books.title,
-			authorName: authors.name,
-			seriesTitle: series.title,
-			bookNum: books.bookNum,
-			genreName: genres.name,
-			summary: books.summary,
-			rating: vub.rating
-		})
-		.from(books)
-		.leftJoin(vub, viewerJoin(userId))
-		.leftJoin(authors, eq(books.authorId, authors.id))
-		.leftJoin(series, eq(books.seriesId, series.id))
-		.leftJoin(genres, eq(books.genreId, genres.id))
-		.where(eq(books.id, bookId))
-		.limit(1);
-
-	if (bookResult.length === 0) {
-		return { error: 'Book not found' };
-	}
-
-	const book = bookResult[0];
-
-	// Get all authors for this book
-	const bookAuthorRows = await db
-		.select({ name: authors.name, role: bookAuthors.role })
-		.from(bookAuthors)
-		.innerJoin(authors, eq(bookAuthors.authorId, authors.id))
-		.where(eq(bookAuthors.bookId, bookId));
-
-	const authorNames = bookAuthorRows.length > 0
-		? bookAuthorRows.map(a => a.name).join(', ')
-		: book.authorName || 'Unknown Author';
-
-	// Get all series for this book
-	const bookSeriesRows = await db
-		.select({ title: series.title, bookNum: bookSeries.bookNum })
-		.from(bookSeries)
-		.innerJoin(series, eq(bookSeries.seriesId, series.id))
-		.where(eq(bookSeries.bookId, bookId));
-
-	const seriesInfo = bookSeriesRows.length > 0
-		? bookSeriesRows.map(s => `${s.title}${s.bookNum ? ` #${s.bookNum}` : ''}`).join(', ')
-		: book.seriesTitle
-			? `${book.seriesTitle}${book.bookNum ? ` #${book.bookNum}` : ''}`
-			: null;
-
-	// Build context for the prompt
-	let bookContext = `"${book.title}" by ${authorNames}`;
-	if (seriesInfo) bookContext += `\nSeries: ${seriesInfo}`;
-	if (book.genreName) bookContext += `\nGenre: ${book.genreName}`;
-	if (book.summary) {
-		// Truncate summary to avoid token limits
-		const shortSummary = book.summary.length > 500
-			? book.summary.substring(0, 500) + '...'
-			: book.summary;
-		bookContext += `\nSummary: ${shortSummary}`;
-	}
-
-	const prompt = `I just finished reading this book:
-
-${bookContext}
-
-Please recommend ${limit} similar books I might enjoy. Consider:
-- The author's writing style and other works
-- The series if applicable (similar series in the genre)
-- The themes, tone, and genre
-- Books that fans of this book typically enjoy
-
-For each recommendation, provide:
-1. Title (exact, searchable title)
-2. Author name
-3. A brief reason why someone who liked the book above would enjoy this one
-
-Format your response as a JSON array with objects containing: title, author, reason
-
-Example format:
-[{"title": "Book Title", "author": "Author Name", "reason": "Short reason..."}]`;
-
-	try {
-		const response = await fetch('https://api.openai.com/v1/chat/completions', {
-			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json',
-				Authorization: `Bearer ${aiSettings.apiKey}`
-			},
-			body: JSON.stringify({
-				model: aiSettings.model,
-				messages: [
-					{
-						role: 'system',
-						content:
-							'You are a knowledgeable book recommendation assistant. Always respond with valid JSON arrays only, no extra text. Recommend well-known, real books that are actually similar to the given book.'
-					},
-					{ role: 'user', content: prompt }
-				],
-				temperature: 0.7,
-				max_tokens: 1500
-			})
-		});
-
-		if (!response.ok) {
-			const error = await response.json();
-			log.error('OpenAI API error for book recommendation', error);
-			return { error: error.error?.message || 'Failed to get recommendations' };
-		}
-
-		const data = await response.json();
-		const content = data.choices[0]?.message?.content || '[]';
-
-		// Parse JSON response
-		let recommendations: AIRecommendation[];
-		try {
-			recommendations = JSON.parse(content);
-		} catch {
-			const jsonMatch = content.match(/\[[\s\S]*\]/);
-			if (jsonMatch) {
-				recommendations = JSON.parse(jsonMatch[0]);
-			} else {
-				log.error('Failed to parse AI response for book', { content });
-				return { error: 'Failed to parse AI response' };
-			}
-		}
-
-		// Check if recommended books exist in library (a title match only among books the viewer could Add)
-		const enrichedRecommendations = await Promise.all(
-			recommendations.map(async (rec) => {
-				const existingBook = await db
-					.select({ id: books.id })
-					.from(books)
-					.where(and(sql`LOWER(${books.title}) = LOWER(${rec.title})`, reachable(userId)))
-					.limit(1);
-
-				return {
-					...rec,
-					inLibrary: existingBook.length > 0,
-					bookId: existingBook[0]?.id
-				};
-			})
-		);
-
-		return {
-			recommendations: enrichedRecommendations,
-			model: aiSettings.model
-		};
-	} catch (error) {
-		log.error('AI book recommendation error', { error, bookId });
-		return { error: error instanceof Error ? error.message : 'Failed to get recommendations' };
-	}
-}
-
-/**
- * Add AI recommendation to library as wishlist item
+ * Add a recommended book to the viewer's own library as a wishlist item
  */
 export async function addRecommendationToLibrary(data: {
 	title: string;
@@ -858,7 +419,7 @@ export async function addRecommendationToLibrary(data: {
 			});
 		}
 
-		log.info('Added AI recommendation to library', { title: data.title, bookId: newBook.id });
+		log.info('Added recommendation to library', { title: data.title, bookId: newBook.id });
 		return { success: true, bookId: newBook.id };
 	} catch (error) {
 		log.error('Failed to add recommendation to library', { error });

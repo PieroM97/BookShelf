@@ -1,7 +1,6 @@
 import type { PageServerLoad } from './$types';
 import { redirect } from '@sveltejs/kit';
 import { getAllSettings, getSetting, SECRET_SETTING_KEYS, SERVER_MANAGED_SETTING_KEYS, type SettingKey } from '#lib/server/services/settingsService.ts';
-import { getAISettings } from '#lib/server/services/recommendationService.ts';
 import { getEmailConfigStatus } from '#lib/server/services/emailService.ts';
 import { getStatuses } from '#lib/server/services/statusService.ts';
 import { getSyncOverview } from '#lib/server/services/absSyncService.ts';
@@ -31,9 +30,6 @@ export const load: PageServerLoad = async ({ locals }) => {
 		grouped[setting.category].push(setting);
 	}
 
-	// Get AI settings separately (they use a different storage pattern)
-	const aiSettings = await getAISettings();
-
 	// Get email configuration status
 	const emailStatus = await getEmailConfigStatus();
 
@@ -55,7 +51,6 @@ export const load: PageServerLoad = async ({ locals }) => {
 		settings: grouped,
 		absStatus,
 		audibleSuggest: await getRefreshOverview(),
-		aiSettings,
 		emailStatus,
 		statuses,
 		localLoginDisabled: (await getSetting('auth.disable_local_login')) === 'true',

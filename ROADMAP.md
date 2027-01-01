@@ -58,7 +58,7 @@ This document outlines planned features, improvements, and future direction for 
 - [x] Upgrade progress page for V1 to V2 migrations
 - [x] **Tabbed settings page** - Cleaner admin settings with organized tabs
 - [x] **Collapsible admin sidebar** - Better navigation for admin users
-- [x] **AI-powered recommendations** - Book suggestions based on reading history and preferences
+- [ ] **Semantic recommendations** - on-device similarity on title and summary, replacing the OpenAI suggestions
 - [x] **Customizable dashboard** - Toggle, reorder, and configure dashboard sections
 - [x] **Kobo Device Sync** - Sync your BookShelf library directly to Kobo e-readers
   - Tag-based sync: Add "kobo" tag to books you want on your device

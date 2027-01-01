@@ -14,7 +14,6 @@ This page covers the admin settings, the other admin pages and data cleanup.
 | **Users** | **Allow Public Signup**, **Require Email Verification**, **Require Admin Approval**, **Require Invite Code**, default role |
 | **Email** | SMTP host, port, SSL/TLS, credentials, from address, test email (environment variables win if set) |
 | **SSO** | Whether password sign-in is on, and **Manage SSO Providers** (see [Single Sign-On](signing-in.md#single-sign-on-openid-connect)) |
-| **AI** | OpenAI API key for AI recommendations |
 | **Notifications** | **Enable ntfy Notifications**, server URL, admin topic |
 | **Integrations** | **Enable Audiobookshelf**, URL and key, **Sync library items**, sync owner, schedule, **New audiobooks from ABS sync join**, **Fill blank authors and narrators**, the unlinked-audiobooks list, and the Audible series check schedule |
 | **UI** | **Show What's New Modal** |
