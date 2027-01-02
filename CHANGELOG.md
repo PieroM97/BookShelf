@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.80.1] - 2027-01-02
+
+### Changed
+- **Reading goal on the home page** - the *N to go* next to your count is gone: the count, the bar, the percentage and ahead/behind already say it.
+
 ## [2.80.0] - 2027-01-02
 
 ### Added

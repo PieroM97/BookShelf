@@ -24,8 +24,6 @@ export const en = {
 	// Reading goal widget
 	'dashboard.readingGoalYear': '{year} Reading Goal',
 	'dashboard.goalAchieved': 'Goal achieved!',
-	'dashboard.toGo.one': '{count} to go',
-	'dashboard.toGo.other': '{count} to go',
 	'dashboard.percentComplete': '{percent}% complete',
 	'dashboard.ahead': '{count} ahead',
 	'dashboard.behind': '{count} behind',
@@ -187,8 +185,6 @@ export const it: Record<keyof typeof en, string> = {
 
 	'dashboard.readingGoalYear': 'Obiettivo di lettura {year}',
 	'dashboard.goalAchieved': 'Obiettivo raggiunto!',
-	'dashboard.toGo.one': 'Manca {count}',
-	'dashboard.toGo.other': 'Mancano {count}',
 	'dashboard.percentComplete': '{percent}% completato',
 	'dashboard.ahead': '{count} in anticipo',
 	'dashboard.behind': '{count} in ritardo',

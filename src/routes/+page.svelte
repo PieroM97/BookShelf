@@ -350,8 +350,6 @@
 								<Trophy class="w-5 h-5 text-yellow-500" />
 								<span class="text-sm font-medium text-yellow-600">{t('dashboard.goalAchieved')}</span>
 							</div>
-						{:else}
-							<span class="text-sm" style="color: var(--text-muted);">{tp('dashboard.toGo', data.goalData.remaining)}</span>
 						{/if}
 					</div>
 
