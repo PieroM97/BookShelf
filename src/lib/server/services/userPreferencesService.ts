@@ -17,7 +17,9 @@ export type DashboardSectionId =
 	| 'smart-collection'
 	| 'up-next-series'
 	| 'recently-added'
-	| 'recently-completed';
+	| 'recently-completed'
+	| 'authors-map'
+	| 'publication-timeline';
 
 export interface DashboardSection {
 	id: DashboardSectionId;
@@ -53,7 +55,9 @@ export const DEFAULT_DASHBOARD_CONFIG: DashboardConfig = {
 		{ id: 'smart-collection', enabled: false, order: 2 }, // Disabled by default
 		{ id: 'up-next-series', enabled: true, order: 3 },
 		{ id: 'recently-added', enabled: true, order: 4 },
-		{ id: 'recently-completed', enabled: true, order: 5 }
+		{ id: 'recently-completed', enabled: true, order: 5 },
+		{ id: 'authors-map', enabled: true, order: 6 },
+		{ id: 'publication-timeline', enabled: true, order: 7 }
 	]
 };
 
@@ -64,7 +68,9 @@ export const DASHBOARD_SECTION_LABELS: Record<DashboardSectionId, string> = {
 	'smart-collection': 'Smart Collection',
 	'up-next-series': 'Up Next in Series',
 	'recently-added': 'Recently Added',
-	'recently-completed': 'Recently Completed'
+	'recently-completed': 'Recently Completed',
+	'authors-map': 'Where Your Authors Come From',
+	'publication-timeline': 'When Your Books Were Published'
 };
 
 // ============================================
@@ -356,7 +362,19 @@ export async function setSidebarState(userId: number, collapsed: boolean): Promi
  */
 export async function getDashboardConfig(userId: number): Promise<DashboardConfig> {
 	const prefs = await getUserPreferences(userId);
-	return prefs.dashboardConfig || { ...DEFAULT_DASHBOARD_CONFIG };
+	return prefs.dashboardConfig ? withMissingSections(prefs.dashboardConfig) : { ...DEFAULT_DASHBOARD_CONFIG };
+}
+
+/** A config saved before a section existed gets it, as the default has it, after its own sections */
+function withMissingSections(config: DashboardConfig): DashboardConfig {
+	const known = new Set(config.sections.map((s) => s.id));
+	const missing = DEFAULT_DASHBOARD_CONFIG.sections.filter((s) => !known.has(s.id));
+	if (missing.length === 0) return config;
+	const lastOrder = Math.max(-1, ...config.sections.map((s) => s.order));
+	return {
+		...config,
+		sections: [...config.sections, ...missing.map((s, i) => ({ ...s, order: lastOrder + 1 + i }))]
+	};
 }
 
 /**

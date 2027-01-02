@@ -82,6 +82,10 @@ export const authors = sqliteTable('authors', {
 	// Automatic Wikipedia photo lookup: found | no_match | failed; NULL = never tried
 	photoLookupStatus: text('photoLookupStatus'),
 	photoLookupAt: text('photoLookupAt'),
+	countryCode: text('countryCode'), // ISO 3166-1 alpha-2, upper case: the author's country (citizenship)
+	// Automatic country lookup (Wikipedia → Wikidata): found | no_match | failed; NULL = never tried
+	countryLookupStatus: text('countryLookupStatus'),
+	countryLookupAt: text('countryLookupAt'),
 	createdAt: text('createdAt').default('CURRENT_TIMESTAMP'),
 	updatedAt: text('updatedAt').default('CURRENT_TIMESTAMP')
 });

@@ -25,12 +25,16 @@
 		Sparkles,
 		BookX,
 		FileText,
-		Mic2
+		Mic2,
+		Globe,
+		History
 	} from '@lucide/svelte';
 	import BookCard from '#lib/components/book/BookCard.svelte';
 	import LucideIcon from '#lib/components/ui/LucideIcon.svelte';
 	import DashboardSettingsModal from '#lib/components/dashboard/DashboardSettingsModal.svelte';
 	import SmartCollectionSection from '#lib/components/dashboard/SmartCollectionSection.svelte';
+	import AuthorCountryMap from '#lib/components/dashboard/AuthorCountryMap.svelte';
+	import PublicationTimeline from '#lib/components/dashboard/PublicationTimeline.svelte';
 	import type { BookCardData } from '#lib/types/index.ts';
 	import type { DashboardConfig, DashboardSection, DashboardSectionId } from '#lib/server/services/userPreferencesService.ts';
 	import type { UpNextInSeries } from '#lib/server/services/dashboardService.ts';
@@ -572,6 +576,30 @@
 							/>
 						{/each}
 					</div>
+				</section>
+			{/if}
+
+			<!-- Where the authors come from -->
+			{#if data.authorCountries && isSectionEnabled('authors-map') && (data.authorCountries.countries.length > 0 || data.authorCountries.pendingAuthors > 0)}
+				<section class="card p-4">
+					<h2 class="text-lg font-semibold flex items-center gap-2" style="color: var(--text-primary);">
+						<Globe class="w-5 h-5" style="color: var(--accent);" />
+						{t('dashboard.authorsMap')}
+					</h2>
+					<p class="text-xs mb-3" style="color: var(--text-muted);">{t('dashboard.authorsMapHint')}</p>
+					<AuthorCountryMap data={data.authorCountries} />
+				</section>
+			{/if}
+
+			<!-- When the books were published -->
+			{#if data.publicationYears && isSectionEnabled('publication-timeline') && data.publicationYears.years.length > 0}
+				<section class="card p-4">
+					<h2 class="text-lg font-semibold flex items-center gap-2" style="color: var(--text-primary);">
+						<History class="w-5 h-5" style="color: var(--accent);" />
+						{t('dashboard.publicationTimeline')}
+					</h2>
+					<p class="text-xs mb-3" style="color: var(--text-muted);">{t('dashboard.publicationTimelineHint')}</p>
+					<PublicationTimeline data={data.publicationYears} />
 				</section>
 			{/if}
 		</div>

@@ -28,7 +28,9 @@
 		'smart-collection': t('dashboard.smartCollection'),
 		'up-next-series': t('dashboard.upNextInSeries'),
 		'recently-added': t('dashboard.recentlyAdded'),
-		'recently-completed': t('dashboard.recentlyCompleted')
+		'recently-completed': t('dashboard.recentlyCompleted'),
+		'authors-map': t('dashboard.authorsMap'),
+		'publication-timeline': t('dashboard.publicationTimeline')
 	});
 
 	// Section icons
@@ -38,7 +40,9 @@
 		'smart-collection': '✨',
 		'up-next-series': '📚',
 		'recently-added': '🆕',
-		'recently-completed': '✅'
+		'recently-completed': '✅',
+		'authors-map': '🌍',
+		'publication-timeline': '🕰️'
 	};
 
 	// Initialize sections from config when modal opens

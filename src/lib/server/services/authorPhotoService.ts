@@ -23,7 +23,7 @@ interface WikiQueryResponse {
 				extract?: string;
 				fullurl?: string;
 				thumbnail?: { source?: string };
-				pageprops?: { disambiguation?: string };
+				pageprops?: { disambiguation?: string; wikibase_item?: string };
 			}
 		>;
 	};
@@ -48,34 +48,57 @@ export function isWritingOccupation(intro: string): boolean {
 	return WRITING_OCCUPATION_RE.test(intro);
 }
 
-export async function findAuthorPhoto(name: string): Promise<LookupResult<AuthorPhoto>> {
-	const trimmed = name.trim().replace(/\s+/g, ' ');
-	if (!trimmed) return { status: 'no_match' };
+export interface AuthorArticle {
+	title: string;
+	url: string;
+	thumbnail: string | null;
+	wikibaseItem: string | null;
+}
 
+/**
+ * The author's English Wikipedia article, only when the match is confident (see the file
+ * comment); null when there is none. Throws when Wikipedia cannot be reached. Shared by the
+ * photo lookup and the country lookup.
+ */
+export async function findAuthorArticle(name: string): Promise<AuthorArticle | null> {
+	const trimmed = name.trim().replace(/\s+/g, ' ');
+	if (!trimmed) return null;
+
+	for (const title of [trimmed, ...QUALIFIERS.map((q) => `${trimmed} (${q})`)]) {
+		const params = new URLSearchParams({
+			action: 'query',
+			titles: title,
+			redirects: '1',
+			prop: 'extracts|pageimages|info|pageprops',
+			exintro: '1',
+			explaintext: '1',
+			exsentences: '3',
+			pithumbsize: '400',
+			inprop: 'url',
+			format: 'json'
+		});
+		const response = await fetchLookupJson<WikiQueryResponse>(`${WIKI_API}?${params}`);
+		const page = Object.values(response.query?.pages ?? {})[0];
+		if (!page || page.missing !== undefined || page.pageprops?.disambiguation !== undefined) continue;
+		if (!titleNamesAuthor(page.title ?? '', trimmed)) continue;
+		if (!isWritingOccupation(page.extract ?? '')) continue;
+		if (!page.fullurl) continue;
+		return {
+			title: page.title ?? trimmed,
+			url: page.fullurl,
+			thumbnail: page.thumbnail?.source ?? null,
+			wikibaseItem: page.pageprops?.wikibase_item ?? null
+		};
+	}
+	return null;
+}
+
+export async function findAuthorPhoto(name: string): Promise<LookupResult<AuthorPhoto>> {
 	try {
-		for (const title of [trimmed, ...QUALIFIERS.map((q) => `${trimmed} (${q})`)]) {
-			const params = new URLSearchParams({
-				action: 'query',
-				titles: title,
-				redirects: '1',
-				prop: 'extracts|pageimages|info|pageprops',
-				exintro: '1',
-				explaintext: '1',
-				exsentences: '3',
-				pithumbsize: '400',
-				inprop: 'url',
-				format: 'json'
-			});
-			const response = await fetchLookupJson<WikiQueryResponse>(`${WIKI_API}?${params}`);
-			const page = Object.values(response.query?.pages ?? {})[0];
-			if (!page || page.missing !== undefined || page.pageprops?.disambiguation !== undefined) continue;
-			if (!titleNamesAuthor(page.title ?? '', trimmed)) continue;
-			if (!isWritingOccupation(page.extract ?? '')) continue;
-			// The writer's article is found: no picture there means no photo, not a namesake's
-			if (!page.thumbnail?.source || !page.fullurl) return { status: 'no_match' };
-			return { status: 'found', value: { imageUrl: page.thumbnail.source, wikipediaUrl: page.fullurl } };
-		}
-		return { status: 'no_match' };
+		const article = await findAuthorArticle(name);
+		// The writer's article is found: no picture there means no photo, not a namesake's
+		if (!article?.thumbnail) return { status: 'no_match' };
+		return { status: 'found', value: { imageUrl: article.thumbnail, wikipediaUrl: article.url } };
 	} catch (err) {
 		return { status: 'failed', error: describeLookupError(err) };
 	}

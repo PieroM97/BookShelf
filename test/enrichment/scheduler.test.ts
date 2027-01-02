@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 
 vi.mock('#lib/server/services/authorPhotoService.ts', () => ({ findAuthorPhoto: vi.fn() }));
 vi.mock('#lib/server/services/firstPublishedService.ts', () => ({ findFirstPublished: vi.fn() }));
+vi.mock('#lib/server/services/authorCountryService.ts', () => ({ findAuthorCountry: vi.fn() }));
 vi.mock('#lib/server/services/photoStore.ts', () => ({
 	downloadPhoto: vi.fn(),
 	PhotoDownloadError: class PhotoDownloadError extends Error {}
@@ -11,18 +12,21 @@ vi.mock('#lib/server/services/photoStore.ts', () => ({
 import { db, authors, books } from '#lib/server/db/index.ts';
 import { findAuthorPhoto } from '#lib/server/services/authorPhotoService.ts';
 import { findFirstPublished } from '#lib/server/services/firstPublishedService.ts';
+import { findAuthorCountry } from '#lib/server/services/authorCountryService.ts';
 import { downloadPhoto } from '#lib/server/services/photoStore.ts';
 import {
 	runEnrichmentBatch,
 	fetchAuthorPhotoNow,
 	firstPublishedForBook,
 	AUTHORS_PER_RUN,
-	BOOKS_PER_RUN
+	BOOKS_PER_RUN,
+	COUNTRIES_PER_RUN
 } from '#lib/server/services/enrichmentService.ts';
 import { seedDefaults, createAuthor, addBook } from '../helpers/fixtures';
 
 const photo = vi.mocked(findAuthorPhoto);
 const firstPublished = vi.mocked(findFirstPublished);
+const country = vi.mocked(findAuthorCountry);
 const download = vi.mocked(downloadPhoto);
 
 const NOW = new Date('2027-01-01T12:00:00Z');
@@ -51,6 +55,7 @@ beforeEach(async () => {
 	vi.resetAllMocks();
 	photo.mockResolvedValue({ status: 'no_match' });
 	firstPublished.mockResolvedValue({ status: 'no_match' });
+	country.mockResolvedValue({ status: 'no_match' });
 	download.mockResolvedValue('/photos/author_x.jpg');
 });
 
@@ -221,6 +226,90 @@ describe('first publication', () => {
 
 		expect(firstPublished).toHaveBeenCalledTimes(BOOKS_PER_RUN);
 		expect(result.books).toBe(BOOKS_PER_RUN);
+	});
+});
+
+describe('author countries', () => {
+	it('fills an empty author country', async () => {
+		const id = await createAuthor('Victor Hugo');
+		country.mockResolvedValue({ status: 'found', value: 'FR' });
+
+		await run();
+
+		expect(country).toHaveBeenCalledWith('Victor Hugo');
+		const row = await author(id);
+		expect(row.countryCode).toBe('FR');
+		expect(row.countryLookupStatus).toBe('found');
+		expect(row.countryLookupAt).toBe(NOW.toISOString());
+	});
+
+	it('never looks up an author whose country is set', async () => {
+		const id = await createAuthor('Victor Hugo');
+		await db.update(authors).set({ countryCode: 'BE' }).where(eq(authors.id, id));
+
+		await run();
+
+		expect(country).not.toHaveBeenCalled();
+	});
+
+	it('never overwrites a country typed while the lookup ran', async () => {
+		const id = await createAuthor('Victor Hugo');
+		country.mockImplementation(async () => {
+			await db.update(authors).set({ countryCode: 'BE' }).where(eq(authors.id, id));
+			return { status: 'found', value: 'FR' };
+		});
+
+		await run();
+
+		expect((await author(id)).countryCode).toBe('BE');
+	});
+
+	it('does not ask again after no match', async () => {
+		const id = await createAuthor('Nobody Known');
+
+		await run();
+		await run(hoursLater(48));
+
+		expect(country).toHaveBeenCalledTimes(1);
+		expect((await author(id)).countryLookupStatus).toBe('no_match');
+	});
+
+	it('retries a failed lookup only after 24 hours', async () => {
+		await createAuthor('Victor Hugo');
+		country.mockResolvedValue({ status: 'failed', error: 'HTTP 429' });
+
+		await run();
+		await run(hoursLater(1));
+		expect(country).toHaveBeenCalledTimes(1);
+		await run(hoursLater(25));
+		expect(country).toHaveBeenCalledTimes(2);
+	});
+
+	it('stops the run at the first failure', async () => {
+		await createAuthor('First Author');
+		await createAuthor('Second Author');
+		country.mockResolvedValue({ status: 'failed', error: 'HTTP 503' });
+
+		await run();
+
+		expect(country).toHaveBeenCalledTimes(1);
+	});
+
+	it('never throws when the lookup throws, and records a failure', async () => {
+		const id = await createAuthor('Victor Hugo');
+		country.mockRejectedValue(new Error('boom'));
+
+		await expect(run()).resolves.toBeDefined();
+
+		expect((await author(id)).countryLookupStatus).toBe('failed');
+	});
+
+	it('takes at most COUNTRIES_PER_RUN authors a run', async () => {
+		for (let i = 0; i < COUNTRIES_PER_RUN + 2; i++) await createAuthor(`Author ${i}`);
+
+		await run();
+
+		expect(country).toHaveBeenCalledTimes(COUNTRIES_PER_RUN);
 	});
 });
 

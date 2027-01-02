@@ -32,12 +32,19 @@ function viewerJoin(userId: number | undefined) {
 
 /**
  * An author as served: the shared comments column is deprecated (2.31.0) and never read or written;
- * the photo lookup markers belong to the background enrichment (enrichmentService)
+ * the photo and country lookup markers belong to the background enrichment (enrichmentService)
  */
-type InternalAuthorColumn = 'comments' | 'photoLookupStatus' | 'photoLookupAt';
+type InternalAuthorColumn = 'comments' | 'photoLookupStatus' | 'photoLookupAt' | 'countryLookupStatus' | 'countryLookupAt';
 export type AuthorRow = Omit<Author, InternalAuthorColumn>;
 export type AuthorWrite = Omit<NewAuthor, InternalAuthorColumn>;
-const { comments: _comments, photoLookupStatus: _lookupStatus, photoLookupAt: _lookupAt, ...authorColumns } = getTableColumns(authors);
+const {
+	comments: _comments,
+	photoLookupStatus: _lookupStatus,
+	photoLookupAt: _lookupAt,
+	countryLookupStatus: _countryStatus,
+	countryLookupAt: _countryAt,
+	...authorColumns
+} = getTableColumns(authors);
 
 export interface AuthorWithStats extends AuthorRow {
 	bookCount: number;
@@ -153,6 +160,7 @@ export async function getAuthors(options: GetAuthorsOptions = {}): Promise<{
 			birthDate: authors.birthDate,
 			deathDate: authors.deathDate,
 			birthPlace: authors.birthPlace,
+			countryCode: authors.countryCode,
 			photoUrl: authors.photoUrl,
 			website: authors.website,
 			wikipediaUrl: authors.wikipediaUrl,
@@ -337,6 +345,7 @@ export async function getAuthorWithStats(id: number, viewer: Viewer): Promise<Au
 			birthDate: authors.birthDate,
 			deathDate: authors.deathDate,
 			birthPlace: authors.birthPlace,
+			countryCode: authors.countryCode,
 			photoUrl: authors.photoUrl,
 			website: authors.website,
 			wikipediaUrl: authors.wikipediaUrl,

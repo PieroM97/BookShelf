@@ -93,6 +93,8 @@ export const en = {
 	// Author and narrator edit pages
 	'personEdit.lifeDetails': 'Life Details',
 	'personEdit.birthPlacePlaceholder': 'City, Country',
+	'personEdit.country': 'Country',
+	'personEdit.countryNone': 'Unknown',
 	'personEdit.links': 'Links',
 	'personEdit.wikipediaPlaceholder': 'https://en.wikipedia.org/...',
 	'personEdit.photo': 'Photo',
@@ -220,6 +222,8 @@ export const it: Record<keyof typeof en, string> = {
 	// Author and narrator edit pages
 	'personEdit.lifeDetails': 'Dati biografici',
 	'personEdit.birthPlacePlaceholder': 'Città, Paese',
+	'personEdit.country': 'Paese',
+	'personEdit.countryNone': 'Sconosciuto',
 	'personEdit.links': 'Link',
 	'personEdit.wikipediaPlaceholder': 'https://it.wikipedia.org/...',
 	'personEdit.photo': 'Foto',

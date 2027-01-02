@@ -138,6 +138,7 @@ and discover patterns in their reading habits. Think of it as your cozy digital 
 - **Per-user embeddable widgets** for blogs and websites, each showing only its creator's reading
 - **Multi-user** with admin/member roles
 - **Statistics dashboard** with charts, timelines, and reading analytics
+- **Home map and timeline** - where your authors come from, and a zoomable timeline of publication years
 - **Admin console** with log viewer and diagnostics
 
 </td>

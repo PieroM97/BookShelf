@@ -2,6 +2,7 @@ import { json, error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { canManageEntities } from '#lib/server/services/permissionService.ts';
 import { getAuthorWithBooks, updateAuthor, deleteAuthor } from '#lib/server/services/authorService.ts';
+import { normalizeCountryCode } from '#lib/utils/countries.ts';
 
 export const GET: RequestHandler = async ({ params, locals }) => {
 	const id = parseInt(params.id);
@@ -44,7 +45,9 @@ export const PUT: RequestHandler = async ({ params, request, locals }) => {
 		birthPlace: data.birthPlace?.trim() || null,
 		photoUrl: data.photoUrl?.trim() || null,
 		website: data.website?.trim() || null,
-		wikipediaUrl: data.wikipediaUrl?.trim() || null
+		wikipediaUrl: data.wikipediaUrl?.trim() || null,
+		// Only the edit page sends a country: other forms leave the looked-up one alone
+		...('countryCode' in data ? { countryCode: normalizeCountryCode(data.countryCode) } : {})
 	});
 
 	if (!author) {

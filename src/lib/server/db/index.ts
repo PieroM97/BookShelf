@@ -2668,6 +2668,14 @@ function runMigrations() {
 		safeAddColumn('books', 'firstPublishedAt', 'TEXT');
 	}
 
+	// ========== Author countries for the home map ==========
+	// Same columns as drizzle/0017_author_country.sql
+	if (tableExists('authors')) {
+		safeAddColumn('authors', 'countryCode', 'TEXT');
+		safeAddColumn('authors', 'countryLookupStatus', 'TEXT');
+		safeAddColumn('authors', 'countryLookupAt', 'TEXT');
+	}
+
 	// ========== KOReader passwords are no longer kept readable (2.46.5) ==========
 	// Same change as drizzle/0014_koreader_forget_plaintext_password.sql: sign-in only needs passwordMd5
 	if (columnExists('koreader_users', 'password')) {

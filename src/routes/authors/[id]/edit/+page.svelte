@@ -24,6 +24,7 @@
 	import { formatDate, toInputDate } from '#lib/utils/date.ts';
 	import { t, tp, currentLocale } from '#lib/i18n/index.ts';
 	import { formatRating } from '#lib/i18n/numbers.ts';
+	import { countryOptions } from '#lib/utils/countries.ts';
 
 	interface WikiSearchResult {
 		title: string;
@@ -56,6 +57,8 @@
 	let birthDate = $state(toInputDate(author.birthDate));
 	let deathDate = $state(toInputDate(author.deathDate));
 	let birthPlace = $state(author.birthPlace || '');
+	let countryCode = $state(author.countryCode || '');
+	const countries = $derived(countryOptions(currentLocale()));
 	let photoUrl = $state(author.photoUrl || '');
 	let website = $state(author.website || '');
 	let wikipediaUrl = $state(author.wikipediaUrl || '');
@@ -190,6 +193,7 @@
 					birthDate: birthDate || null,
 					deathDate: deathDate || null,
 					birthPlace: birthPlace.trim() || null,
+					countryCode: countryCode || null,
 					photoUrl: photoUrl.trim() || null,
 					website: website.trim() || null,
 					wikipediaUrl: wikipediaUrl.trim() || null
@@ -673,6 +677,22 @@
 										style="background-color: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-primary);"
 										placeholder={t('personEdit.birthPlacePlaceholder')}
 									/>
+								</div>
+								<div>
+									<label for="countryCode" class="block text-xs mb-1" style="color: var(--text-muted);"
+										>{t('personEdit.country')}</label
+									>
+									<select
+										id="countryCode"
+										bind:value={countryCode}
+										class="w-full px-2 py-1.5 rounded-md text-sm"
+										style="background-color: var(--bg-tertiary); border: 1px solid var(--border-color); color: var(--text-primary);"
+									>
+										<option value="">{t('personEdit.countryNone')}</option>
+										{#each countries as country (country.code)}
+											<option value={country.code}>{country.name}</option>
+										{/each}
+									</select>
 								</div>
 							</div>
 						</div>

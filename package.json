@@ -1,6 +1,6 @@
 {
   "name": "bookshelf",
-  "version": "2.75.1",
+  "version": "2.76.0",
   "description": "Personal book library management application",
   "private": true,
   "type": "module",

@@ -15,6 +15,7 @@ import { getShelfBooks } from './magicShelfService';
 import { getExcludedSeriesStatusIds } from './seriesService';
 import type { BookCardData } from '#lib/types/index.ts';
 import { reachableEntityCond, type Viewer } from './libraryShareService';
+import { getAuthorCountries, getPublicationYears, type AuthorCountries, type PublicationYears } from './libraryOverviewService';
 
 // Status keys
 const STATUS_KEYS = {
@@ -833,6 +834,9 @@ export interface DashboardData {
 	smartCollectionData: SmartCollectionData | null;
 	companionSmartCollectionData: SmartCollectionData | null;
 	magicShelves: { id: number; name: string; icon: string | null; iconColor: string | null }[];
+	// Library overviews, only when their section is on
+	authorCountries: AuthorCountries | null;
+	publicationYears: PublicationYears | null;
 }
 
 export async function getFullDashboardData(viewer: Viewer): Promise<DashboardData> {
@@ -853,6 +857,7 @@ export async function getFullDashboardData(viewer: Viewer): Promise<DashboardDat
 	);
 	const companionIsSmartCollection = continueReadingSection?.companionSection === 'smart-collection';
 	const companionShelfId = continueReadingSection?.shelfId;
+	const sectionOn = (id: DashboardSection['id']) => dashboardConfig.sections.some((s) => s.id === id && s.enabled);
 
 	const [
 		stats,
@@ -872,7 +877,9 @@ export async function getFullDashboardData(viewer: Viewer): Promise<DashboardDat
 		allStatuses,
 		allMagicShelves,
 		smartCollectionData,
-		companionSmartCollectionData
+		companionSmartCollectionData,
+		authorCountries,
+		publicationYears
 	] = await Promise.all([
 		getStatsOverview(viewer),
 		// Goals belong to a user: no user, no goal
@@ -909,7 +916,9 @@ export async function getFullDashboardData(viewer: Viewer): Promise<DashboardDat
 		// Get companion smart collection books if configured
 		companionIsSmartCollection && companionShelfId && userId
 			? getSmartCollectionBooks(userId, { id: 'smart-collection', enabled: true, order: 0, shelfId: companionShelfId }, 6)
-			: Promise.resolve(null)
+			: Promise.resolve(null),
+		userId && sectionOn('authors-map') ? getAuthorCountries(userId) : Promise.resolve(null),
+		userId && sectionOn('publication-timeline') ? getPublicationYears(userId) : Promise.resolve(null)
 	]);
 
 	return {
@@ -931,6 +940,8 @@ export async function getFullDashboardData(viewer: Viewer): Promise<DashboardDat
 		dashboardConfig,
 		smartCollectionData,
 		companionSmartCollectionData,
-		magicShelves: allMagicShelves
+		magicShelves: allMagicShelves,
+		authorCountries,
+		publicationYears
 	};
 }

@@ -1,6 +1,7 @@
 /**
  * Background enrichment: authors without a photo get their Wikipedia photo, books with an empty
- * Released get the work's first publication (Wikidata / Open Library).
+ * Released get the work's first publication (Wikidata / Open Library), authors without a country
+ * get their citizenship (Wikipedia → Wikidata) for the home map.
  *
  * Each tick takes a small batch of rows never tried, or whose last try failed more than a day
  * ago; a status per row keeps found / no_match rows from being asked again. Values are only ever
@@ -13,6 +14,7 @@ import { alias } from 'drizzle-orm/sqlite-core';
 import { db, authors, books, bookAuthors } from '#lib/server/db/index.ts';
 import { findAuthorPhoto } from '#lib/server/services/authorPhotoService.ts';
 import { findFirstPublished } from '#lib/server/services/firstPublishedService.ts';
+import { findAuthorCountry } from '#lib/server/services/authorCountryService.ts';
 import { downloadPhoto } from '#lib/server/services/photoStore.ts';
 import type { LookupResult } from '#lib/server/services/lookupResult.ts';
 import { createLogger } from './loggerService';
@@ -21,6 +23,7 @@ const log = createLogger('enrichment');
 
 export const AUTHORS_PER_RUN = 10;
 export const BOOKS_PER_RUN = 5;
+export const COUNTRIES_PER_RUN = 10;
 export const TICK_MS = 60_000;
 export const FAILED_RETRY_MS = 24 * 60 * 60 * 1000;
 /** Between two rows of a run: Wikidata throttles bursts */
@@ -28,6 +31,12 @@ const ROW_PAUSE_MS = 2_000;
 const NUDGE_DELAY_MS = 5_000;
 
 type LookupStatus = LookupResult<unknown>['status'];
+
+export interface EnrichmentRunCounts {
+	authors: number;
+	books: number;
+	countries: number;
+}
 
 export interface EnrichmentRunOptions {
 	now?: Date;
@@ -40,7 +49,7 @@ export interface EnrichmentRunOptions {
 
 interface EnrichmentState {
 	started: boolean;
-	active: Promise<{ authors: number; books: number }> | null;
+	active: Promise<EnrichmentRunCounts> | null;
 	nudge: ReturnType<typeof setTimeout> | null;
 }
 
@@ -63,7 +72,8 @@ function describe(err: unknown): string {
 	return err instanceof Error ? err.message : String(err);
 }
 
-const emptyText = (column: typeof authors.photoUrl | typeof books.releaseDate) => or(isNull(column), eq(column, ''));
+const emptyText = (column: typeof authors.photoUrl | typeof authors.countryCode | typeof books.releaseDate) =>
+	or(isNull(column), eq(column, ''));
 
 // ============================================
 // Authors
@@ -203,19 +213,63 @@ async function bookCandidates(now: Date): Promise<BookLookupInput[]> {
 }
 
 // ============================================
+// Author countries
+// ============================================
+
+async function setCountryStatus(id: number, status: LookupStatus, at: string): Promise<void> {
+	await db.update(authors).set({ countryLookupStatus: status, countryLookupAt: at }).where(eq(authors.id, id));
+}
+
+async function enrichAuthorCountry(author: { id: number; name: string }, at: string): Promise<LookupStatus> {
+	let result: LookupResult<string>;
+	try {
+		result = await findAuthorCountry(author.name);
+	} catch (err) {
+		result = { status: 'failed', error: describe(err) };
+	}
+	if (result.status === 'failed') log.warn('Author country lookup failed', { authorId: author.id, error: result.error });
+	await setCountryStatus(author.id, result.status, at);
+	if (result.status === 'found') {
+		// A country typed while the lookup ran wins
+		await db
+			.update(authors)
+			.set({ countryCode: result.value })
+			.where(and(eq(authors.id, author.id), emptyText(authors.countryCode)));
+	}
+	return result.status;
+}
+
+async function countryCandidates(now: Date) {
+	const retryBefore = new Date(now.getTime() - FAILED_RETRY_MS).toISOString();
+	return db
+		.select({ id: authors.id, name: authors.name })
+		.from(authors)
+		.where(
+			and(
+				emptyText(authors.countryCode),
+				or(isNull(authors.countryLookupStatus), and(eq(authors.countryLookupStatus, 'failed'), lt(authors.countryLookupAt, retryBefore)))
+			)
+		)
+		.orderBy(asc(authors.id))
+		.limit(COUNTRIES_PER_RUN);
+}
+
+// ============================================
 // Runs
 // ============================================
 
 /**
- * One batch: up to AUTHORS_PER_RUN authors and BOOKS_PER_RUN books, one request at a time.
- * A failing source (down, throttled) is not asked again until the next run. Never throws.
+ * One batch: up to AUTHORS_PER_RUN author photos, BOOKS_PER_RUN books and COUNTRIES_PER_RUN
+ * author countries, one request at a time. A failing source (down, throttled) is not asked again
+ * until the next run. Never throws.
  */
-export async function runEnrichmentBatch(options: EnrichmentRunOptions = {}): Promise<{ authors: number; books: number }> {
+export async function runEnrichmentBatch(options: EnrichmentRunOptions = {}): Promise<EnrichmentRunCounts> {
 	const now = options.now ?? new Date();
 	const pauseMs = options.pauseMs ?? ROW_PAUSE_MS;
 	const at = now.toISOString();
 	let authorCount = 0;
 	let bookCount = 0;
+	let countryCount = 0;
 
 	try {
 		for (const author of await authorCandidates(now)) {
@@ -237,8 +291,20 @@ export async function runEnrichmentBatch(options: EnrichmentRunOptions = {}): Pr
 		log.error('First publication enrichment stopped', { error: describe(err) });
 	}
 
-	if (authorCount || bookCount) log.info('Enrichment run finished', { authors: authorCount, books: bookCount });
-	return { authors: authorCount, books: bookCount };
+	try {
+		for (const author of await countryCandidates(now)) {
+			if (countryCount > 0 || authorCount > 0 || bookCount > 0) await sleep(pauseMs);
+			countryCount++;
+			if ((await enrichAuthorCountry(author, at)) === 'failed') break;
+		}
+	} catch (err) {
+		log.error('Author country enrichment stopped', { error: describe(err) });
+	}
+
+	if (authorCount || bookCount || countryCount) {
+		log.info('Enrichment run finished', { authors: authorCount, books: bookCount, countries: countryCount });
+	}
+	return { authors: authorCount, books: bookCount, countries: countryCount };
 }
 
 // ============================================

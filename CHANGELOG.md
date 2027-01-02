@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.76.0] - 2027-01-02
+
+### Added
+- **Where your authors come from** - a world map on the home page shades each country by how many of your books have an author from there, with the top five countries beside it. Hover or tap a country to see its count. Translators, illustrators, editors and foreword or afterword writers do not count, and a book with two authors from the same country counts once.
+- **Author countries** - an author's country is looked up in the background, from the author's Wikipedia article and its Wikidata citizenship; a historical state (Soviet Union, Austria-Hungary) counts as the country of its capital today. It can be set or corrected on the author's edit page (*Country*); a country set by hand is never replaced.
+- **When your books were published** - a timeline of your books by publication year on the home page. It opens on centuries; click a bar, use **+** and **−**, pinch, or Ctrl/⌘ + scroll to zoom into decades and then years, and drag to move along. Hover or tap a bar to see up to three of its titles.
+- Both sections can be hidden or moved in *Customize dashboard*; saved layouts get them too.
+
 ## [2.75.1] - 2027-01-01
 
 ### Changed

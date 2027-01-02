@@ -35,8 +35,10 @@ A contribution-style graph of your activity through the year. Each square is a d
 
 ### Dashboard
 
-- **Sections** you can turn on, off and reorder with the gear icon: Reading Goal, Currently Reading, Up Next in Series, a Smart Shelf, Recently Added, Recently Completed
+- **Sections** you can turn on, off and reorder with the gear icon: Reading Goal, Currently Reading, Up Next in Series, a Smart Shelf, Recently Added, Recently Completed, Where Your Authors Come From, When Your Books Were Published
 - **Up Next in Series** shows one card per series with your progress and the next book
+- **Where Your Authors Come From:** a world map shaded by how many of your books have an author from each country, with the top five; translators, illustrators, editors and foreword or afterword writers don't count
+- **When Your Books Were Published:** your books by publication year, opening on centuries; click a bar, use **+**/**−**, pinch or Ctrl/⌘ + scroll to zoom into decades and years, drag to move, hover or tap a bar for its titles
 - **Quick Stats:** books this year, pages, average rating, top authors and narrators, DNF rate
 
 ### Analytics

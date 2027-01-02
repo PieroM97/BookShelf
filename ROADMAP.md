@@ -71,6 +71,7 @@ This document outlines planned features, improvements, and future direction for 
   - Drag-and-drop section reordering
   - Show/hide individual sections (Reading Goal, Continue Reading, Up Next, Recently Added, Recently Completed)
   - Smart Collection section to display any Magic Shelf on the dashboard
+  - World map of your authors' countries and a zoomable publication-year timeline (2.76.0)
   - Settings persist per user
 - [x] **Mobile reader improvements** - Fixed ebook and audiobook playback on mobile devices
   - Touch navigation zones for ebook reader
