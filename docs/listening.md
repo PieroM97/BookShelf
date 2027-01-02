@@ -27,7 +27,7 @@ BookShelf doesn't store or play audio files itself. It links books to an [Audiob
 Every role except guest can connect their own Audiobookshelf account:
 
 1. In Audiobookshelf, create an API key for your account (Settings → API Keys).
-2. In BookShelf, paste it on the **Audiobookshelf** card under **Account → Settings**. BookShelf checks it against the admin's server and shows which account it belongs to.
+2. In BookShelf, paste it on the **Audiobookshelf** card under **Account & settings → Connected services**. BookShelf checks it against the admin's server and shows which account it belongs to.
 3. Turn on **Sync my listening** (it starts off).
 
 From then on, each sync follows your listening, on your record only:

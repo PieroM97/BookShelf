@@ -1,16 +1,12 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
 	import {
-		User,
 		Mail,
 		Calendar,
 		Shield,
-		Key,
 		Save,
 		Loader2,
 		Check,
-		Settings,
-		ChevronRight,
 		Camera,
 		Trash2
 	} from '@lucide/svelte';
@@ -31,15 +27,6 @@
 	});
 	let profileLoading = $state(false);
 	let profileSuccess = $state(false);
-
-	// Password form
-	let passwordData = $state({
-		currentPassword: '',
-		newPassword: '',
-		confirmPassword: ''
-	});
-	let passwordLoading = $state(false);
-	let passwordError = $state('');
 
 	// Profile photo
 	let avatarInput = $state<HTMLInputElement | null>(null);
@@ -116,46 +103,6 @@
 		}
 	}
 
-	async function changePassword() {
-		passwordError = '';
-
-		if (passwordData.newPassword !== passwordData.confirmPassword) {
-			passwordError = t('account.passwordsMismatch');
-			return;
-		}
-
-		if (passwordData.newPassword.length < 8) {
-			passwordError = t('account.passwordTooShort');
-			return;
-		}
-
-		passwordLoading = true;
-
-		try {
-			const res = await fetch('/api/account/password', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({
-					currentPassword: passwordData.currentPassword,
-					newPassword: passwordData.newPassword
-				})
-			});
-
-			if (res.ok) {
-				const result = await res.json();
-				toasts.success(result.message || t('account.passwordChanged'));
-				passwordData = { currentPassword: '', newPassword: '', confirmPassword: '' };
-			} else {
-				const result = await res.json();
-				passwordError = result.message || t('account.passwordChangeFailed');
-			}
-		} catch {
-			passwordError = t('account.errorOccurred');
-		} finally {
-			passwordLoading = false;
-		}
-	}
-
 	function formatDate(dateStr: string | null): string {
 		if (!dateStr) return '-';
 		return new Date(dateStr).toLocaleDateString(currentLocale(), {
@@ -175,35 +122,15 @@
 </script>
 
 <svelte:head>
-	<title>{t('account.pageTitle')}</title>
+	<title>{t('account.navProfile')} | {t('account.title')}</title>
 </svelte:head>
 
-<div class="container mx-auto px-4 py-6 max-w-4xl">
-	<!-- Header -->
-	<div class="flex items-center gap-3 mb-6">
-		<User class="w-6 h-6" style="color: var(--accent);" />
-		<h1 class="text-2xl font-bold" style="color: var(--text-primary);">{t('account.title')}</h1>
-	</div>
+<div>
+	<h1 class="text-2xl font-bold mb-6" style="color: var(--text-primary);">{t('account.navProfile')}</h1>
 
-	<!-- Quick Nav -->
-	<div class="flex gap-2 mb-6">
-		<a href="/account" class="px-4 py-2 rounded-lg font-medium" style="background-color: var(--accent); color: white;">
-			{t('account.navProfile')}
-		</a>
-		<a href="/account/settings" class="px-4 py-2 rounded-lg font-medium" style="background-color: var(--bg-tertiary); color: var(--text-secondary);">
-			{t('account.navSettings')}
-		</a>
-		<a href="/account/tokens" class="px-4 py-2 rounded-lg font-medium" style="background-color: var(--bg-tertiary); color: var(--text-secondary);">
-			{t('account.navTokens')}
-		</a>
-		<a href="/account/widgets" class="px-4 py-2 rounded-lg font-medium" style="background-color: var(--bg-tertiary); color: var(--text-secondary);">
-			{t('account.navWidgets')}
-		</a>
-	</div>
-
-	<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+	<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
 		<!-- Left: User Info Card -->
-		<div class="lg:col-span-1">
+		<div class="md:col-span-1">
 			<div class="card p-6">
 				<!-- Profile photo -->
 				<div class="flex justify-center mb-3">
@@ -268,24 +195,11 @@
 						<span class="text-sm" style="color: var(--text-secondary);">{t('account.joined', { date: formatDate(data.user.createdAt) })}</span>
 					</div>
 				</div>
-
-				<!-- Settings Link -->
-				<a
-					href="/account/settings"
-					class="mt-6 flex items-center justify-between p-3 rounded-lg transition-colors"
-					style="background-color: var(--bg-tertiary);"
-				>
-					<div class="flex items-center gap-2">
-						<Settings class="w-4 h-4" style="color: var(--accent);" />
-						<span class="text-sm font-medium" style="color: var(--text-primary);">{t('account.preferences')}</span>
-					</div>
-					<ChevronRight class="w-4 h-4" style="color: var(--text-muted);" />
-				</a>
 			</div>
 		</div>
 
 		<!-- Right: Forms -->
-		<div class="lg:col-span-2 space-y-6">
+		<div class="md:col-span-2 space-y-6">
 			<!-- Profile Form -->
 			<div class="card p-6">
 				<h3 class="text-lg font-semibold mb-4" style="color: var(--text-primary);">{t('account.editProfile')}</h3>
@@ -321,47 +235,6 @@
 							<Save class="w-4 h-4" />
 						{/if}
 						{profileSuccess ? t('account.saved') : t('account.saveChanges')}
-					</button>
-				</form>
-			</div>
-
-			<!-- Password Form -->
-			<div class="card p-6">
-				<h3 class="text-lg font-semibold mb-4 flex items-center gap-2" style="color: var(--text-primary);">
-					<Key class="w-5 h-5" />
-					{t('account.changePassword')}
-				</h3>
-
-				{#if passwordError}
-					<div class="mb-4 p-3 rounded" style="background-color: rgba(239, 68, 68, 0.1); color: #ef4444;">
-						{passwordError}
-					</div>
-				{/if}
-
-				<form onsubmit={(e) => { e.preventDefault(); changePassword(); }}>
-					<div class="mb-4">
-						<label for="acct-current-password" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{t('account.currentPassword')}</label>
-						<input id="acct-current-password" type="password" class="form-input w-full" bind:value={passwordData.currentPassword} required />
-					</div>
-
-					<div class="grid grid-cols-2 gap-4 mb-6">
-						<div>
-							<label for="acct-new-password" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{t('account.newPassword')}</label>
-							<input id="acct-new-password" type="password" class="form-input w-full" bind:value={passwordData.newPassword} required minlength="8" />
-						</div>
-						<div>
-							<label for="acct-confirm-new-password" class="block text-sm font-medium mb-1" style="color: var(--text-secondary);">{t('account.confirmNewPassword')}</label>
-							<input id="acct-confirm-new-password" type="password" class="form-input w-full" bind:value={passwordData.confirmPassword} required />
-						</div>
-					</div>
-
-					<button type="submit" class="btn-primary flex items-center gap-2" disabled={passwordLoading}>
-						{#if passwordLoading}
-							<Loader2 class="w-4 h-4 animate-spin" />
-						{:else}
-							<Key class="w-4 h-4" />
-						{/if}
-						{t('account.changePassword')}
 					</button>
 				</form>
 			</div>

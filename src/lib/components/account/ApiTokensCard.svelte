@@ -16,8 +16,9 @@
 	} from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import { t, currentLocale } from '#lib/i18n/index.ts';
+	import type { ApiTokenInfo } from '#lib/server/services/apiTokenService.ts';
 
-	let { data } = $props();
+	let { tokens }: { tokens: ApiTokenInfo[] } = $props();
 
 	let showCreateModal = $state(false);
 	let newTokenName = $state('');
@@ -147,16 +148,11 @@
 	}
 </script>
 
-<svelte:head>
-	<title>{t('tokens.pageTitle')}</title>
-</svelte:head>
-
-<div class="container mx-auto px-4 py-6 max-w-4xl">
-	<!-- Header -->
-	<div class="flex items-center justify-between mb-6">
-		<div class="flex items-center gap-3">
-			<Key class="w-6 h-6" style="color: var(--accent);" />
-			<h1 class="text-2xl font-bold" style="color: var(--text-primary);">{t('account.navTokens')}</h1>
+<section class="card p-6" id="tokens">
+	<div class="flex items-center justify-between gap-3 mb-4">
+		<div class="flex items-center gap-2">
+			<Key class="w-5 h-5" style="color: var(--accent);" />
+			<h2 class="text-lg font-semibold" style="color: var(--text-primary);">{t('account.navTokens')}</h2>
 		</div>
 		<button
 			type="button"
@@ -166,38 +162,6 @@
 			<Plus class="w-4 h-4" />
 			{t('tokens.createToken')}
 		</button>
-	</div>
-
-	<!-- Quick Nav -->
-	<div class="flex gap-2 mb-6">
-		<a
-			href="/account"
-			class="px-4 py-2 rounded-lg font-medium"
-			style="background-color: var(--bg-tertiary); color: var(--text-secondary);"
-		>
-			{t('account.navProfile')}
-		</a>
-		<a
-			href="/account/settings"
-			class="px-4 py-2 rounded-lg font-medium"
-			style="background-color: var(--bg-tertiary); color: var(--text-secondary);"
-		>
-			{t('account.navSettings')}
-		</a>
-		<a
-			href="/account/tokens"
-			class="px-4 py-2 rounded-lg font-medium"
-			style="background-color: var(--accent); color: white;"
-		>
-			{t('account.navTokens')}
-		</a>
-		<a
-			href="/account/widgets"
-			class="px-4 py-2 rounded-lg font-medium"
-			style="background-color: var(--bg-tertiary); color: var(--text-secondary);"
-		>
-			{t('account.navWidgets')}
-		</a>
 	</div>
 
 	<!-- Info Box -->
@@ -224,8 +188,8 @@
 	</div>
 
 	<!-- Tokens List -->
-	<div class="card">
-		{#if data.tokens.length === 0}
+	<div class="rounded-lg" style="border: 1px solid var(--border-color);">
+		{#if tokens.length === 0}
 			<div class="text-center py-12">
 				<Key class="w-12 h-12 mx-auto mb-3 opacity-30" style="color: var(--text-muted);" />
 				<p class="font-medium" style="color: var(--text-primary);">{t('tokens.empty')}</p>
@@ -243,7 +207,7 @@
 			</div>
 		{:else}
 			<div class="divide-y" style="border-color: var(--border-color);">
-				{#each data.tokens as token}
+				{#each tokens as token}
 					{@const expired = isExpired(token.expiresAt)}
 					<div
 						class="p-4 flex items-center justify-between gap-4"
@@ -308,7 +272,7 @@
 			</div>
 		{/if}
 	</div>
-</div>
+</section>
 
 <!-- Create Token Modal -->
 {#if showCreateModal}

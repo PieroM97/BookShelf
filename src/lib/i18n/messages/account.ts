@@ -2,9 +2,17 @@
 export const en = {
 	// Shared by the account pages
 	'account.navProfile': 'Profile',
-	'account.navSettings': 'Settings',
 	'account.navTokens': 'API Tokens',
 	'account.navWidgets': 'Widgets',
+	'account.navSecurity': 'Security',
+	'account.navAppearance': 'Appearance & reading',
+	'account.navNotifications': 'Notifications',
+	'account.navDevices': 'Devices',
+	'account.navServices': 'Connected services',
+	'account.navSharing': 'Sharing',
+	'account.sectionPicker': 'Account section',
+	'account.unsavedConfirm': 'You have unsaved changes. Leave without saving?',
+	'account.servicesEmpty': 'No connected service is available for your account.',
 	'account.errorOccurred': 'An error occurred',
 	'account.copyFailed': 'Failed to copy',
 	'account.copyUrl': 'Copy URL',
@@ -22,7 +30,6 @@ export const en = {
 	'account.password': 'Password',
 
 	// Profile
-	'account.pageTitle': 'My Account | BookShelf',
 	'account.title': 'My Account',
 	'account.photoUpdated': 'Profile photo updated',
 	'account.photoRemoved': 'Profile photo removed',
@@ -42,7 +49,6 @@ export const en = {
 	'account.changePhoto': 'Change photo',
 	'account.removePhoto': 'Remove photo',
 	'account.joined': 'Joined {date}',
-	'account.preferences': 'Preferences',
 	'account.editProfile': 'Edit Profile',
 	'account.firstName': 'First Name',
 	'account.lastName': 'Last Name',
@@ -54,7 +60,6 @@ export const en = {
 	'account.confirmNewPassword': 'Confirm New Password',
 
 	// Settings: script texts
-	'accountSettings.pageTitle': 'Settings | My Account',
 	'accountSettings.permRead': 'View Only',
 	'accountSettings.permReadDesc': 'Can browse and read books',
 	'accountSettings.permReadWrite': 'Can Edit',
@@ -100,6 +105,8 @@ export const en = {
 	'accountSettings.preferencesSaved': 'Preferences saved',
 	'accountSettings.preferencesSaveFailed': 'Failed to save preferences',
 	'accountSettings.preferencesReset': 'Preferences reset to defaults',
+	'accountSettings.resetConfirm': 'Reset all your preferences (appearance, reading, notifications and home layout) to their defaults?',
+	'accountSettings.languageHint': 'Saved in this browser',
 	'accountSettings.preferencesResetFailed': 'Failed to reset preferences',
 	'accountSettings.confirmUnlink': 'Are you sure you want to unlink this account? You will need to link it again to use it for sign-in.',
 	'accountSettings.unlinkFailed': 'Failed to unlink account',
@@ -292,7 +299,6 @@ export const en = {
 	'accountSettings.noBooksFound': 'No books found. Try a different search term.',
 
 	// API tokens
-	'tokens.pageTitle': 'API Tokens | My Account',
 	'tokens.nameRequired': 'Token name is required',
 	'tokens.createFailed': 'Failed to create token',
 	'tokens.confirmRevoke': 'Are you sure you want to revoke this token? Any applications using it will stop working.',
@@ -330,7 +336,6 @@ export const en = {
 	'tokens.done': 'Done',
 
 	// Widgets
-	'widgets.pageTitle': 'Widgets | My Account',
 	'widgets.typeCurrentlyReading': 'Currently Reading',
 	'widgets.typeCurrentlyReadingDesc': 'Books you are reading right now',
 	'widgets.typeRecentReads': 'Recent Reads',
@@ -523,9 +528,9 @@ export const en = {
 	'hardcoverAccount.settingFailed': 'Could not change the setting',
 	'hardcoverMatch.title': 'Hardcover: To match',
 	'hardcoverMatch.intro': 'Books the sync could not pair with confidence. Say what each one is: the next sync takes care of the rest.',
-	'hardcoverMatch.back': 'Back to settings',
+	'hardcoverMatch.back': 'Back to Connected services',
 	'hardcoverMatch.notConnected': 'Hardcover is not connected.',
-	'hardcoverMatch.connectInSettings': 'Connect it in Settings',
+	'hardcoverMatch.connectInSettings': 'Connect it in Connected services',
 	'hardcoverMatch.loading': 'Loading…',
 	'hardcoverMatch.loadFailed': 'Could not load the list',
 	'hardcoverMatch.empty': 'Nothing to match: every book is sorted.',
@@ -563,9 +568,17 @@ export const en = {
 
 export const it: Record<keyof typeof en, string> = {
 	'account.navProfile': 'Profilo',
-	'account.navSettings': 'Impostazioni',
 	'account.navTokens': 'Token API',
 	'account.navWidgets': 'Widget',
+	'account.navSecurity': 'Sicurezza',
+	'account.navAppearance': 'Aspetto e lettura',
+	'account.navNotifications': 'Notifiche',
+	'account.navDevices': 'Dispositivi',
+	'account.navServices': 'Servizi collegati',
+	'account.navSharing': 'Condivisione',
+	'account.sectionPicker': "Sezione dell'account",
+	'account.unsavedConfirm': 'Hai modifiche non salvate. Uscire senza salvare?',
+	'account.servicesEmpty': 'Nessun servizio collegabile è disponibile per il tuo account.',
 	'account.errorOccurred': 'Si è verificato un errore',
 	'account.copyFailed': 'Copia non riuscita',
 	'account.copyUrl': "Copia l'URL",
@@ -582,7 +595,6 @@ export const it: Record<keyof typeof en, string> = {
 	'account.username': 'Nome utente',
 	'account.password': 'Password',
 
-	'account.pageTitle': 'Il mio account | BookShelf',
 	'account.title': 'Il mio account',
 	'account.photoUpdated': 'Foto del profilo aggiornata',
 	'account.photoRemoved': 'Foto del profilo rimossa',
@@ -602,7 +614,6 @@ export const it: Record<keyof typeof en, string> = {
 	'account.changePhoto': 'Cambia foto',
 	'account.removePhoto': 'Rimuovi foto',
 	'account.joined': 'Account creato: {date}',
-	'account.preferences': 'Preferenze',
 	'account.editProfile': 'Modifica il profilo',
 	'account.firstName': 'Nome',
 	'account.lastName': 'Cognome',
@@ -613,7 +624,6 @@ export const it: Record<keyof typeof en, string> = {
 	'account.newPassword': 'Nuova password',
 	'account.confirmNewPassword': 'Conferma la nuova password',
 
-	'accountSettings.pageTitle': 'Impostazioni | Il mio account',
 	'accountSettings.permRead': 'Solo visualizzazione',
 	'accountSettings.permReadDesc': 'Può sfogliare e leggere i libri',
 	'accountSettings.permReadWrite': 'Può modificare',
@@ -660,6 +670,8 @@ export const it: Record<keyof typeof en, string> = {
 	'accountSettings.preferencesSaved': 'Preferenze salvate',
 	'accountSettings.preferencesSaveFailed': 'Impossibile salvare le preferenze',
 	'accountSettings.preferencesReset': 'Preferenze ripristinate ai valori predefiniti',
+	'accountSettings.resetConfirm': 'Ripristinare tutte le preferenze (aspetto, lettura, notifiche e disposizione della home) ai valori predefiniti?',
+	'accountSettings.languageHint': 'Salvata in questo browser',
 	'accountSettings.preferencesResetFailed': 'Impossibile ripristinare le preferenze',
 	'accountSettings.confirmUnlink':
 		"Vuoi davvero scollegare questo account? Per usarlo di nuovo per l'accesso dovrai ricollegarlo.",
@@ -853,7 +865,6 @@ export const it: Record<keyof typeof en, string> = {
 	'accountSettings.linkSearchPlaceholder': 'Cerca per titolo o autore...',
 	'accountSettings.noBooksFound': 'Nessun libro trovato. Prova con altri termini.',
 
-	'tokens.pageTitle': 'Token API | Il mio account',
 	'tokens.nameRequired': 'Il nome del token è obbligatorio',
 	'tokens.createFailed': 'Impossibile creare il token',
 	'tokens.confirmRevoke':
@@ -892,7 +903,6 @@ export const it: Record<keyof typeof en, string> = {
 		'Può sfogliare e scaricare, ma non modificare nulla. Basta per i lettori OPDS e le dashboard.',
 	'tokens.done': 'Fatto',
 
-	'widgets.pageTitle': 'Widget | Il mio account',
 	'widgets.typeCurrentlyReading': 'In lettura',
 	'widgets.typeCurrentlyReadingDesc': 'I libri che stai leggendo ora',
 	'widgets.typeRecentReads': 'Letture recenti',
@@ -1095,9 +1105,9 @@ export const it: Record<keyof typeof en, string> = {
 	'hardcoverAccount.settingFailed': 'Impossibile cambiare l’impostazione',
 	'hardcoverMatch.title': 'Hardcover: Da abbinare',
 	'hardcoverMatch.intro': 'Libri che la sincronizzazione non ha saputo abbinare con certezza. Indica cos’è ciascuno: al resto pensa la prossima sincronizzazione.',
-	'hardcoverMatch.back': 'Torna alle impostazioni',
+	'hardcoverMatch.back': 'Torna a Servizi collegati',
 	'hardcoverMatch.notConnected': 'Hardcover non è collegato.',
-	'hardcoverMatch.connectInSettings': 'Collegalo dalle Impostazioni',
+	'hardcoverMatch.connectInSettings': 'Collegalo da Servizi collegati',
 	'hardcoverMatch.loading': 'Caricamento…',
 	'hardcoverMatch.loadFailed': 'Impossibile caricare l’elenco',
 	'hardcoverMatch.empty': 'Niente da abbinare: ogni libro è a posto.',

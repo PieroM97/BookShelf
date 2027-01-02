@@ -6,7 +6,7 @@ Each member can connect their own Hardcover account. BookShelf and Hardcover the
 
 Every role except guest can connect:
 
-1. On the **Hardcover** card under **Account → Settings**, click **Create a token on Hardcover**. It opens Hardcover's new API key form with the permissions the sync needs already ticked: `read:me`, `read:library`, `write:library`, `read:lists`, `read:catalog`, and the optional `read:social` and `write:social`.
+1. On the **Hardcover** card under **Account & settings → Connected services**, click **Create a token on Hardcover**. It opens Hardcover's new API key form with the permissions the sync needs already ticked: `read:me`, `read:library`, `write:library`, `read:lists`, `read:catalog`, and the optional `read:social` and `write:social`.
 2. Create the token on Hardcover, copy it, paste it on the card and click **Test & connect**. BookShelf checks the token and shows which Hardcover account it belongs to.
 3. Admins also see **Use the metadata key**: it copies the Hardcover key saved in **Admin → Settings → Metadata** into their own connection. It is a copy, so changing one later leaves the other alone.
 
@@ -53,7 +53,7 @@ The first sync adds books quietly: books it adds to your Hardcover reading list 
 
 ## To Match
 
-The card shows how many books are waiting, with a link to **Account → Hardcover: To match**:
+The card shows how many books are waiting, with a link to **Account & settings → Connected services → Hardcover: To match**:
 
 - **Not found on Hardcover**: pick one of the Hardcover books offered, paste a Hardcover book link (`hardcover.app/books/…`), or choose **Not on Hardcover**. That book is never searched for again, unless its ISBN, ASIN, title or authors change.
 - **On Hardcover, not sure which book**: pick the BookShelf book it is (from the ones offered or by searching your library), **Add as a new book** (created at the next sync), or **Skip**. A skipped book is never asked about again.
@@ -73,7 +73,7 @@ A run also stops, and the card says why, when:
 
 ## When the Token Stops Working
 
-If Hardcover rejects the token, or it lacks a permission, syncing stops. The card asks for a new token and you get one notification (**Hardcover Sync Stopped** under **Account → Settings → Notifications**), not one per run. Paste a new token on the card to carry on: the links already made are kept.
+If Hardcover rejects the token, or it lacks a permission, syncing stops. The card asks for a new token and you get one notification (**Hardcover Sync Stopped** under **Account & settings → Notifications**), not one per run. Paste a new token on the card to carry on: the links already made are kept.
 
 ## Disconnecting
 

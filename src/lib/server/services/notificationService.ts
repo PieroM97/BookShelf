@@ -3,6 +3,7 @@ import { userPreferences } from '#lib/server/db/schema.ts';
 import { eq, and, inArray } from 'drizzle-orm';
 import { getSetting, getSettingAs } from './settingsService';
 import { goalsReachedBy, type ReachedGoal } from './goalsService';
+import { accountHref } from '#lib/utils/accountSections.ts';
 
 // Notification event types
 export type NotificationEvent =
@@ -264,7 +265,7 @@ export async function notifyAbsConnectionProblem(userId: number, code: string, b
 		message: ABS_PROBLEM_TEXT[code] ?? 'Your Audiobookshelf listening has stopped syncing. Check the connection on your Account page.',
 		priority: 3,
 		tags: ['headphones', 'warning'],
-		click: baseUrl ? `${baseUrl}/account/settings#audiobookshelf` : undefined
+		click: baseUrl ? `${baseUrl}${accountHref('services', 'audiobookshelf')}` : undefined
 	});
 }
 
@@ -284,7 +285,7 @@ export async function notifyHardcoverConnectionProblem(userId: number, code: 'to
 		message: HARDCOVER_PROBLEM_TEXT[code],
 		priority: 3,
 		tags: ['books', 'warning'],
-		click: baseUrl ? `${baseUrl}/account/settings#hardcover` : undefined
+		click: baseUrl ? `${baseUrl}${accountHref('services', 'hardcover')}` : undefined
 	});
 }
 

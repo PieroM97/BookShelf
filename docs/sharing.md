@@ -17,7 +17,7 @@ The public library is an optional shared shelf every user can browse. An admin c
 
 ### Sharing Your Library with Someone
 
-**Account → Settings → Library Sharing** lets you open your personal library to another user (View Only, Can Edit, or Full Access). Your personal books are not readable by others unless you share them this way or promote them. If a share is removed, the other person keeps their ratings and notes, but opening the file is refused until it is shared again.
+**Account & settings → Sharing → Library Sharing** lets you open your personal library to another user (View Only, Can Edit, or Full Access). Your personal books are not readable by others unless you share them this way or promote them. If a share is removed, the other person keeps their ratings and notes, but opening the file is refused until it is shared again.
 
 ## Members and Roles
 

@@ -116,7 +116,7 @@ Yes, through OpenID Connect. Add a provider in **Admin → Settings → SSO → 
 
 ### What happens to my existing account when I add single sign-on?
 
-Nothing changes until you use it. The first time you sign in through a provider whose email matches your account, BookShelf asks for your BookShelf password once to link them. You can also link it yourself from **Account → Settings → Connected Accounts**. Accounts are never merged automatically, and your password keeps working unless an admin turns password sign-in off.
+Nothing changes until you use it. The first time you sign in through a provider whose email matches your account, BookShelf asks for your BookShelf password once to link them. You can also link it yourself from **Account & settings → Security → Connected Accounts**. Accounts are never merged automatically, and your password keeps working unless an admin turns password sign-in off.
 
 ### Can new people get an account just by signing in with the provider?
 
@@ -153,7 +153,7 @@ They were removed because both sites block requests from servers. Goodreads CSV 
 
 ### Can I read books on my e-reader?
 
-Yes, three ways, all set up under **Account → Settings**:
+Yes, three ways. KOReader and Kobo sync are set up under **Account & settings → Devices**:
 
 - **KOReader sync** - progress syncs between KOReader and BookShelf
 - **OPDS** - browse and download at `/opds` from KOReader, Moon+ Reader, Calibre and similar apps
@@ -231,7 +231,7 @@ No. Your status, rating, notes, dates and position are yours alone, and so are t
 Your personal books are private unless you:
 
 1. Promote a book to the public library
-2. Share your library with someone under **Account → Settings → Library Sharing**
+2. Share your library with someone under **Account & settings → Sharing → Library Sharing**
 3. Create a widget (it shows only what that widget is for, and only while an admin has widgets turned on)
 
 Admins can manage every book on the server. Member email addresses are visible only to admins.
@@ -279,7 +279,7 @@ Reading needs the book in your own library. Click **Add and read**. If the book 
 ### KOReader doesn't sync a book
 
 1. The book must be in your library (or be public, in which case the first push adds it)
-2. Sync must be on in Account → Settings → KOReader Sync, and the device must use **Login**, not Register
+2. Sync must be on in **Account & settings → Devices → KOReader Sync**, and the device must use **Login**, not Register
 3. An admin should run **Verify & Add Hashes** (Admin → Settings → Storage) after upgrading
 4. If the file on the device differs from the one in BookShelf, link the entry by hand from the KOReader Sync card
 

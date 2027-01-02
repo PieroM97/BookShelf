@@ -18,8 +18,12 @@ import {
 } from './oidcService';
 import type { users } from '#lib/server/db/index.ts';
 import type { UserOidcLink } from '#lib/server/db/schema.ts';
+import { accountHref } from '#lib/utils/accountSections.ts';
 import { getSessionCookieOptions, shouldUseSecureCookies } from '#lib/server/utils/cookies.ts';
 import { OIDC_PENDING_COOKIE, signPendingCookie } from './oidcPendingCookie';
+
+/** Where linking an identity from the account area comes back to */
+const SECURITY_PAGE = accountHref('security');
 
 /**
  * The OIDC callback (/auth/oidc/callback). Branch order after the token exchange:
@@ -130,7 +134,7 @@ export async function runOidcCallback(
 		if (!gate.allowed) {
 			const errorCode = gate.reason === 'userinfo_failed' ? 'oidc_group_unverified' : 'oidc_group_denied';
 			if (isLinking && locals.user) {
-				throw redirect(302, `/account/settings?error=${errorCode}&${providerParam}`);
+				throw redirect(302, `${SECURITY_PAGE}?error=${errorCode}&${providerParam}#sign-ins`);
 			}
 			throw redirect(302, `/login?error=${errorCode}&${providerParam}`);
 		}
@@ -144,16 +148,16 @@ export async function runOidcCallback(
 				console.warn(`[oidc] linking refused: state user does not match the session provider=${provider.id}`);
 				throw redirect(
 					302,
-					locals.user ? '/account/settings?error=link_session_mismatch' : '/login?error=link_session_mismatch'
+					locals.user ? `${SECURITY_PAGE}?error=link_session_mismatch#sign-ins` : '/login?error=link_session_mismatch'
 				);
 			}
 			if (existingLink) {
 				if (existingLink.user.id === stateData.linkingUserId) {
 					// Already linked to this user - just redirect back
-					throw redirect(302, '/account/settings?linked=already');
+					throw redirect(302, `${SECURITY_PAGE}?linked=already#sign-ins`);
 				} else {
 					// Linked to a different user - can't link to two accounts
-					throw redirect(302, '/account/settings?error=already_linked');
+					throw redirect(302, `${SECURITY_PAGE}?error=already_linked#sign-ins`);
 				}
 			}
 
@@ -166,7 +170,7 @@ export async function runOidcCallback(
 				claims.name || claims.given_name
 			);
 
-			throw redirect(302, '/account/settings?linked=true');
+			throw redirect(302, `${SECURITY_PAGE}?linked=true#sign-ins`);
 		}
 
 		// E. Not a linking request - this is a login attempt

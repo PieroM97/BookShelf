@@ -256,7 +256,7 @@ Open **http://localhost:3000** and the setup wizard will guide you through creat
 <details open>
 <summary><b>🔑 Use the REST API with a token</b></summary>
 
-Create a token in **Account → API Tokens**, then:
+Create a token in **Account & settings → Security → API Tokens**, then:
 
 ```bash
 # Your 10 most recently finished books
@@ -289,7 +289,7 @@ Every endpoint is listed in [API.md](API.md).
 <details>
 <summary><b>📘 Send books to a Kobo</b></summary>
 
-1. Open **Account → Settings → Kobo Sync** and follow the device instructions
+1. Open **Account & settings → Devices → Kobo Sync** and follow the device instructions
 2. Tag any book **kobo** ![kobo](https://img.shields.io/badge/kobo-0ea5e9?style=flat-square)
 3. Sync the Kobo: the book arrives, and reading progress flows both ways
 </details>
@@ -297,7 +297,7 @@ Every endpoint is listed in [API.md](API.md).
 <details>
 <summary><b>🔁 Keep KOReader progress in sync</b></summary>
 
-1. In **Account → Settings → KOReader Sync**, create your KOReader login and turn sync on
+1. In **Account & settings → Devices → KOReader Sync**, create your KOReader login and turn sync on
 2. Copy the **Sync Server URL** (it looks like `https://bookshelf.example.com/api/koreader`)
 3. In KOReader, open **Progress sync**, set a custom sync server to that URL and use **Login**
 </details>
@@ -379,7 +379,7 @@ Each sync reads the whole audiobook library:
 - **New audiobooks:** items with no book are added, linked, owned by the sync owner, with each author as a separate author (the first is primary), the narrator, an audio format and the **Audiobook Shelf** and **Auto-Added** tags. The owner gets a "Book Added" notification for each (or one summary when a run adds more than 10)
 - **Filling blanks in Audiobookshelf:** when a linked item has no series, BookShelf sends the book's series and number. With **Fill blank authors and narrators** (on by default) it does the same for an empty author or narrator. Values already in Audiobookshelf are never changed
 - **Stale links:** when a linked item is gone (Audiobookshelf answers "not found"), the book shows a **Stale** badge with a **Re-check** button. Nothing is unlinked automatically
-- **Listening status, per person:** each person connects their own Audiobookshelf account on **Account → Settings → Audiobookshelf** (paste an Audiobookshelf API key; an admin can also assign one from the **Members** tab) and turns **Sync my listening** on themselves. With each sync, books they listen to for 5 minutes or more move to Currently Reading and finished ones to Done, on their own record only. A listened book from the public library is added to their library; a book only in someone else's personal library is left alone. Only listening after connecting counts (**Add what I've already listened to** imports the rest on request), a status never moves backwards from Done, and a DNF or On Hold you set stays until you listen again. It only reads from Audiobookshelf; nothing is ever written back. Keys are stored encrypted with `SESSION_SECRET` (at least 32 characters; changing it means everyone reconnects)
+- **Listening status, per person:** each person connects their own Audiobookshelf account on **Account & settings → Connected services → Audiobookshelf** (paste an Audiobookshelf API key; an admin can also assign one from the **Members** tab) and turns **Sync my listening** on themselves. With each sync, books they listen to for 5 minutes or more move to Currently Reading and finished ones to Done, on their own record only. A listened book from the public library is added to their library; a book only in someone else's personal library is left alone. Only listening after connecting counts (**Add what I've already listened to** imports the rest on request), a status never moves backwards from Done, and a DNF or On Hold you set stays until you listen again. It only reads from Audiobookshelf; nothing is ever written back. Keys are stored encrypted with `SESSION_SECRET` (at least 32 characters; changing it means everyone reconnects)
 - **Preview:** a Preview run changes no books and sends nothing to Audiobookshelf, but fills the Needs attention list and shows what a real run would do
 - **Admin → Audiobookshelf Sync** lists every run (manual or scheduled, with what it linked, created, pushed, queued and any errors) and the attention list. After three scheduled runs fail in a row, the admin ntfy topic gets one alert and the schedule backs off (up to once a day) until a run succeeds
 

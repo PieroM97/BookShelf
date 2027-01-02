@@ -3,6 +3,7 @@
 	import { BookMarked, Loader2, ArrowLeft, ExternalLink, AlertCircle, Search } from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import { t } from '#lib/i18n/index.ts';
+	import { accountHref } from '#lib/utils/accountSections.ts';
 
 	let { data } = $props();
 
@@ -231,9 +232,9 @@
 	{/if}
 {/snippet}
 
-<div class="container mx-auto px-4 py-6 max-w-4xl space-y-6">
+<div class="space-y-6">
 	<div>
-		<a href="/account/settings#hardcover" class="inline-flex items-center gap-1 text-sm mb-3 hover:underline" style="color: var(--text-muted);">
+		<a href={accountHref('services', 'hardcover')} class="inline-flex items-center gap-1 text-sm mb-3 hover:underline" style="color: var(--text-muted);">
 			<ArrowLeft class="w-4 h-4" /> {t('hardcoverMatch.back')}
 		</a>
 		<div class="flex items-center gap-3">
@@ -246,7 +247,7 @@
 	{#if !data.connected}
 		<div class="card p-6 text-sm" style="color: var(--text-secondary);">
 			{t('hardcoverMatch.notConnected')}
-			<a href="/account/settings#hardcover" class="underline" style="color: var(--accent);">{t('hardcoverMatch.connectInSettings')}</a>
+			<a href={accountHref('services', 'hardcover')} class="underline" style="color: var(--accent);">{t('hardcoverMatch.connectInSettings')}</a>
 		</div>
 	{:else if loading}
 		<div class="flex items-center gap-2 text-sm" style="color: var(--text-muted);"><Loader2 class="w-4 h-4 animate-spin" /> {t('hardcoverMatch.loading')}</div>

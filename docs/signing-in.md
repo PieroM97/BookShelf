@@ -60,7 +60,7 @@ Providers are added in the app at **Admin → Settings → SSO → Manage SSO Pr
 ### What Happens to Existing Local Accounts
 
 - Nothing is merged automatically. If the provider's email matches an existing account (letter case ignored), the person is asked for that account's password once to link the two. After that, the provider button signs them straight in.
-- Signed-in users can also link or unlink providers under **Account → Settings → Connected Accounts**.
+- Signed-in users can also link or unlink providers under **Account & settings → Security → Connected Accounts**.
 - Accounts still waiting for approval, or not approved, cannot sign in through a provider.
 - Removing someone from the required group stops new single sign-on sign-ins only. Their existing sessions and any local password keep working.
 

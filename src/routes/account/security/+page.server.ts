@@ -1,20 +1,12 @@
 import type { PageServerLoad } from './$types';
 import { redirect } from '@sveltejs/kit';
-import { getUserPreferences } from '#lib/server/services/userPreferencesService.ts';
 import { getUserOidcLinks, getEnabledProviders, getProviderBySlug } from '#lib/server/services/oidcService.ts';
-import { getLibraryShares, getSharedLibraries, getShareableUsers } from '#lib/server/services/libraryShareService.ts';
-import { isNtfyEnabled } from '#lib/server/services/notificationService.ts';
-import { getAbsLinkBaseUrl } from '#lib/server/services/absService.ts';
-import { getConnection, getSyncCadence, getUnplacedCount, toConnectionView } from '#lib/server/services/absConnectionService.ts';
-import { secretBoxRefusal } from '#lib/server/services/secretBox.ts';
-import { getHardcoverConnectionView } from '#lib/server/services/hardcoverConnectionService.ts';
+import { listTokens } from '#lib/server/services/apiTokenService.ts';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	if (!locals.user) {
 		throw redirect(302, '/login');
 	}
-
-	const preferences = await getUserPreferences(locals.user.id);
 
 	// Get user's OIDC linked accounts
 	const oidcLinks = await getUserOidcLinks(locals.user.id);
@@ -45,45 +37,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		linkingError = "That sign-in didn't match your current session. Try linking again.";
 	}
 
-	const linkingStatus = {
-		justLinked: linkedParam === 'true',
-		alreadyLinked: linkedParam === 'already',
-		error: linkingError
-	};
-
-	// Get library sharing data and ntfy status
-	const [myShares, sharedWithMe, shareableUsers, ntfyEnabled, absBaseUrl] = await Promise.all([
-		getLibraryShares(locals.user.id),
-		getSharedLibraries(locals.user.id),
-		getShareableUsers(locals.user.id),
-		isNtfyEnabled(),
-		getAbsLinkBaseUrl()
-	]);
-
-	// Audiobookshelf card (2.36.0): every role but guest, only when the admin has set ABS up
-	let absCard = null;
-	if (absBaseUrl && locals.user.role !== 'guest') {
-		const [conn, cadence, unplaced] = await Promise.all([
-			getConnection(locals.user.id),
-			getSyncCadence(),
-			getUnplacedCount(locals.user.id)
-		]);
-		absCard = {
-			available: true,
-			baseUrl: absBaseUrl,
-			secretAvailable: secretBoxRefusal() === null,
-			connection: toConnectionView(conn),
-			cadence,
-			unplaced
-		};
-	}
-
-	// Hardcover card: every role but guest (each member syncs their own Hardcover library)
-	const hardcoverCard =
-		locals.user.role !== 'guest' ? { connection: await getHardcoverConnectionView(locals.user.id, locals.user.role), secretAvailable: secretBoxRefusal() === null } : null;
+	const tokens = await listTokens(locals.user.id);
 
 	return {
-		preferences,
 		oidcLinks: oidcLinks.map((link) => ({
 			id: link.id,
 			providerId: link.providerId,
@@ -102,16 +58,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			buttonColor: p.buttonColor,
 			iconUrl: p.iconUrl
 		})),
-		justLinked: linkingStatus.justLinked,
-		alreadyLinked: linkingStatus.alreadyLinked,
-		linkingError: linkingStatus.error,
-		librarySharing: {
-			myShares,
-			sharedWithMe,
-			shareableUsers
-		},
-		ntfyEnabled,
-		absCard,
-		hardcoverCard
+		justLinked: linkedParam === 'true',
+		alreadyLinked: linkedParam === 'already',
+		linkingError,
+		tokens
 	};
 };

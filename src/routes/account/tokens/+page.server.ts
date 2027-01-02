@@ -1,15 +1,8 @@
 import type { PageServerLoad } from './$types';
 import { redirect } from '@sveltejs/kit';
-import { listTokens } from '#lib/server/services/apiTokenService.ts';
+import { accountHref } from '#lib/utils/accountSections.ts';
 
-export const load: PageServerLoad = async ({ locals }) => {
-	if (!locals.user) {
-		throw redirect(302, '/login');
-	}
-
-	const tokens = await listTokens(locals.user.id);
-
-	return {
-		tokens
-	};
+/** API tokens moved to the Security section of the account area */
+export const load: PageServerLoad = async () => {
+	throw redirect(301, accountHref('security', 'tokens'));
 };

@@ -22,7 +22,6 @@
 		Code,
 		Activity,
 		Users,
-		Sliders,
 		UserCog,
 		Ticket,
 		FileText,
@@ -36,6 +35,7 @@
 	import UserAvatar from '#lib/components/ui/UserAvatar.svelte';
 	import { onAccountChange } from '#lib/utils/accountSync.ts';
 	import { t, currentLocale, setLocale, LOCALES, LOCALE_NAMES } from '#lib/i18n/index.ts';
+	import { accountHref } from '#lib/utils/accountSections.ts';
 
 	interface NavUser {
 		id: number;
@@ -191,20 +191,10 @@
 								<p class="text-xs truncate" style="color: var(--text-muted);">{user.email}</p>
 							</div>
 						</div>
-						<!-- Account Section -->
-						<div class="px-3 py-1 mt-1">
-							<span class="text-xs font-medium flex items-center gap-1" style="color: var(--text-muted);">
-								<User class="w-3 h-3" />
-								{t('top.account')}
-							</span>
-						</div>
-						<a href="/account" class="dropdown-item" onclick={closeMenus}>
+						<!-- Account area: profile, security, preferences, devices, services, sharing -->
+						<a href={accountHref('profile')} class="dropdown-item mt-1" onclick={closeMenus}>
 							<UserCog class="w-4 h-4" />
-							<span>{t('top.myProfile')}</span>
-						</a>
-						<a href="/account/settings" class="dropdown-item" onclick={closeMenus}>
-							<Sliders class="w-4 h-4" />
-							<span>{t('top.myPreferences')}</span>
+							<span>{t('top.accountSettings')}</span>
 						</a>
 						{#if user.role === 'admin'}
 							<div class="border-t my-1" style="border-color: var(--border-color);"></div>

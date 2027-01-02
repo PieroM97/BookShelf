@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.82.0] - 2027-01-02
+
+### Changed
+- **Account & settings**: "My Profile" and "My Preferences" are now one area, opened from a single entry in the user menu, with a list of sections on wide screens and a section picker on narrower ones: **Profile**, **Security** (password, connected sign-ins, API tokens), **Appearance & reading** (theme, accent colour, language, book display, reader), **Notifications**, **Devices** (Kobo and KOReader sync), **Connected services** (Audiobookshelf, Hardcover) and **Sharing** (library sharing, widgets).
+- Each preference section saves only its own settings, so saving one no longer puts back older values of another or of the home layout. Leaving a section with unsaved changes asks first, and **Reset** asks before putting every preference, the home layout included, back to its default.
+- Old links still work: bookmarks to the old settings, API tokens and widgets pages, the links in ntfy notifications and the single sign-on linking flow land on the matching section. The guides name the new sections.
+
 ## [2.81.1] - 2027-01-02
 
 ### Fixed

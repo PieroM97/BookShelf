@@ -44,7 +44,17 @@
 		urls: { json: string; embed: string };
 	}
 
-	let { data } = $props();
+	let {
+		widgets,
+		widgetsEnabled,
+		canCreate,
+		maxWidgets
+	}: {
+		widgets: Widget[];
+		widgetsEnabled: boolean;
+		canCreate: boolean;
+		maxWidgets: number;
+	} = $props();
 
 	const widgetTypes = $derived([
 		{ id: 'currently-reading' as const, name: t('widgets.typeCurrentlyReading'), description: t('widgets.typeCurrentlyReadingDesc'), icon: Book, hasLimit: true },
@@ -81,7 +91,7 @@
 
 	let busyId = $state<number | null>(null);
 
-	let atMax = $derived(data.widgets.length >= data.maxWidgets);
+	let atMax = $derived(widgets.length >= maxWidgets);
 
 	let iframeCode = $derived(
 		revealed
@@ -234,50 +244,13 @@
 	}
 </script>
 
-<svelte:head>
-	<title>{t('widgets.pageTitle')}</title>
-</svelte:head>
-
-<div class="container mx-auto px-4 py-6 max-w-4xl">
-	<!-- Header -->
-	<div class="flex items-center gap-3 mb-6">
-		<LayoutGrid class="w-6 h-6" style="color: var(--accent);" />
-		<h1 class="text-2xl font-bold" style="color: var(--text-primary);">{t('account.navWidgets')}</h1>
+<div id="widgets">
+	<div class="flex items-center gap-2 mb-4">
+		<LayoutGrid class="w-5 h-5" style="color: var(--accent);" />
+		<h2 class="text-lg font-semibold" style="color: var(--text-primary);">{t('account.navWidgets')}</h2>
 	</div>
 
-	<!-- Quick Nav -->
-	<div class="flex gap-2 mb-6">
-		<a
-			href="/account"
-			class="px-4 py-2 rounded-lg font-medium"
-			style="background-color: var(--bg-tertiary); color: var(--text-secondary);"
-		>
-			{t('account.navProfile')}
-		</a>
-		<a
-			href="/account/settings"
-			class="px-4 py-2 rounded-lg font-medium"
-			style="background-color: var(--bg-tertiary); color: var(--text-secondary);"
-		>
-			{t('account.navSettings')}
-		</a>
-		<a
-			href="/account/tokens"
-			class="px-4 py-2 rounded-lg font-medium"
-			style="background-color: var(--bg-tertiary); color: var(--text-secondary);"
-		>
-			{t('account.navTokens')}
-		</a>
-		<a
-			href="/account/widgets"
-			class="px-4 py-2 rounded-lg font-medium"
-			style="background-color: var(--accent); color: white;"
-		>
-			{t('account.navWidgets')}
-		</a>
-	</div>
-
-	{#if !data.widgetsEnabled}
+	{#if !widgetsEnabled}
 		<div
 			class="p-4 rounded-lg mb-6 flex gap-3"
 			style="background: rgba(245, 158, 11, 0.1); border-left: 3px solid #f59e0b;"
@@ -387,7 +360,7 @@
 	{/if}
 
 	<!-- New widget -->
-	{#if data.canCreate}
+	{#if canCreate}
 		<div class="card p-4 mb-6">
 			<h2 class="font-semibold mb-4" style="color: var(--text-primary);">{t('widgets.newWidget')}</h2>
 
@@ -457,7 +430,7 @@
 			<div class="flex items-center justify-end gap-3">
 				{#if atMax}
 					<span class="text-xs" style="color: var(--text-muted);">
-						{t('widgets.limitReached', { max: data.maxWidgets })}
+						{t('widgets.limitReached', { max: maxWidgets })}
 					</span>
 				{/if}
 				<button
@@ -480,7 +453,7 @@
 	<!-- Your widgets -->
 	<div class="card">
 		<h2 class="font-semibold px-4 pt-4" style="color: var(--text-primary);">{t('widgets.yourWidgets')}</h2>
-		{#if data.widgets.length === 0}
+		{#if widgets.length === 0}
 			<div class="text-center py-12">
 				<LayoutGrid class="w-12 h-12 mx-auto mb-3 opacity-30" style="color: var(--text-muted);" />
 				<p class="font-medium" style="color: var(--text-primary);">{t('widgets.empty')}</p>
@@ -490,7 +463,7 @@
 			</div>
 		{:else}
 			<div class="divide-y" style="border-color: var(--border-color);">
-				{#each data.widgets as widget (widget.id)}
+				{#each widgets as widget (widget.id)}
 					{@const info = typeInfo(widget.type)}
 					<div class="p-4">
 						<div class="flex items-center justify-between gap-4">
