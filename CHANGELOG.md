@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.84.1] - 2027-01-02
+
+### Fixed
+- **You might also like** shows Hardcover books for many more books of an Italian library. A book is now looked up by the Hardcover editions that carry its title, since Hardcover files most Italian editions under the original work (*Guerra e pace* under *War and Peace*, *I miserabili* under *Les Misérables*, *Don Chisciotte della Mancia* under *Don Quixote*); authors match however their name is transliterated (*Lev Tolstoj* and *Leo Tolstoy*); and a lone edition filed under another book by the same author is not taken for the book. Books that had no Hardcover suggestions are looked up again once.
+
 ## [2.84.0] - 2027-01-02
 
 ### Changed

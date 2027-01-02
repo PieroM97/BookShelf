@@ -45,20 +45,99 @@ const ref = (id: number, title: string, extra: Record<string, unknown> = {}) => 
 const source = (tags: HcSource['tags']): HcSource => ({ id: 1, title: 'Src', altTitles: [], authors: ['A'], seriesIds: [], tags });
 const tag = (tagId: number, category: 'genre' | 'mood', count: number) => ({ tagId, tag: `t${tagId}`, category, count });
 
+/** An edition the editions lookup answers with, and the readers and authors of its book */
+const edition = (bookId: number, over: { title?: string; isbn13?: string | null; isbn10?: string | null; users?: number; authors?: string[] } = {}) => ({
+	book_id: bookId,
+	title: over.title ?? 'X',
+	isbn_13: over.isbn13 ?? null,
+	isbn_10: over.isbn10 ?? null,
+	book: { users_count: over.users ?? 0, contributions: (over.authors ?? []).map((name) => ({ contribution: 'Author', author: { name } })) }
+});
+const editions = (...list: ReturnType<typeof edition>[]): Reply => ({ body: { data: { editions: list } } });
+const searchHits = (...docs: Record<string, unknown>[]): Reply => ({ body: { data: { search: { results: { hits: docs.map((document) => ({ document })) } } } } });
+type EditionsWhere = { _or: Record<string, { _eq?: string; _in?: string[] }>[] };
+const orOf = (s: Sent) => (s.variables.where as EditionsWhere)._or;
+
 describe('hardcover client: finding the book', () => {
 	it('finds a book by ISBN-13 with one field', async () => {
-		const { hc, sent } = client([{ body: { data: { editions: [{ book_id: 42 }] } } }]);
+		const { hc, sent } = client([editions(edition(42, { isbn13: '9788845278655', title: 'Il nome della rosa', users: 900, authors: ['Umberto Eco'] }))]);
 		const id = await hc.findBook({ isbn13: '978-88-452-7865-5', isbn10: null, title: 'Il nome della rosa', authors: ['Umberto Eco'] });
 		expect(id).toBe(42);
 		expect(hc.spent).toBe(1);
-		expect(sent[0].variables).toEqual({ isbn: '9788845278655' });
+		expect(orOf(sent[0])).toContainEqual({ isbn_13: { _eq: '9788845278655' } });
+	});
+
+	it('asks for the ISBN-13, the ISBN-10 and the title in one request, then searches', async () => {
+		const { hc, sent } = client([editions(), searchHits()]);
+		expect(await hc.findBook({ isbn13: '9780000000001', isbn10: '0000000001', title: 'X', authors: ['Y'] })).toBeNull();
+		expect(orOf(sent[0])).toEqual([{ isbn_13: { _eq: '9780000000001' } }, { isbn_10: { _eq: '0000000001' } }, { title: { _in: ['X'] } }]);
+		expect(Object.keys(sent[1].variables)).toEqual(['q']);
+		expect(hc.spent).toBe(2);
+	});
+
+	it('asks for the title as written, in sentence case and in title case, with either apostrophe', async () => {
+		const { hc, sent } = client([editions(), searchHits()]);
+		await hc.findBook({ isbn13: null, isbn10: null, title: "l'amica geniale", authors: ['Elena Ferrante'] });
+		expect(new Set(orOf(sent[0])[0].title._in)).toEqual(
+			new Set(["l'amica geniale", "L'amica geniale", "L'Amica Geniale", 'l’amica geniale', 'L’amica geniale', 'L’Amica Geniale'])
+		);
+	});
+
+	it('finds the work an edition with our title belongs to, the one with the most readers', async () => {
+		// Hardcover keeps Italian editions of Les Misérables under the French work, and a few loose copies as works of their own
+		const { hc, sent } = client([
+			editions(
+				edition(3142946, { title: 'I miserabili', users: 5, authors: ['Victor Hugo'] }),
+				edition(370972, { title: 'I miserabili', users: 3505, authors: ['Victor Hugo'] })
+			)
+		]);
+		expect(await hc.findBook({ isbn13: null, isbn10: null, title: 'I miserabili', authors: ['Victor Hugo'] })).toBe(370972);
+		expect(sent).toHaveLength(1);
+	});
+
+	it('prefers the most-read work with our title and author over a lone work the ISBN points to', async () => {
+		const { hc } = client([
+			editions(
+				edition(3008597, { isbn13: '9788858618110', title: 'Don Chisciotte della Mancia', users: 1, authors: ['Miguel de Cervantes'] }),
+				edition(748391, { title: 'Don Chisciotte della Mancia', users: 3343, authors: ['Miguel de Cervantes Saavedra'] })
+			)
+		]);
+		expect(await hc.findBook({ isbn13: '9788858618110', isbn10: null, title: 'Don Chisciotte della Mancia', authors: ['Miguel de Cervantes'] })).toBe(748391);
+	});
+
+	it('skips a popular work that holds only a stray edition with our title', async () => {
+		// One "L'Assommoir" edition is filed under Germinal; the others are under the work itself
+		const assommoir = (users: number) => edition(660657, { title: "L'Assommoir", users, authors: ['Émile Zola'] });
+		const { hc } = client([
+			editions(edition(341667, { title: "L'Assommoir", users: 439, authors: ['Émile Zola'] }), ...[1, 2, 3, 4, 5].map(() => assommoir(61)))
+		]);
+		expect(await hc.findBook({ isbn13: null, isbn10: null, title: "L'Assommoir", authors: ['Émile Zola'] })).toBe(660657);
+	});
+
+	it('keeps the ISBN match when the editions with our title are by someone else', async () => {
+		const { hc } = client([
+			editions(
+				edition(9001, { isbn13: '9788800000001', title: 'Fame', users: 3, authors: ['Knut Hamsun'] }),
+				edition(9002, { title: 'Fame', users: 800, authors: ['Someone Else'] })
+			)
+		]);
+		expect(await hc.findBook({ isbn13: '9788800000001', isbn10: null, title: 'Fame', authors: ['Knut Hamsun'] })).toBe(9001);
+	});
+
+	it('matches an author whose name is transliterated another way', async () => {
+		const { hc } = client([editions(edition(1973931, { title: 'Guerra e pace', users: 3680, authors: ['Leo Tolstoy'] }))]);
+		expect(await hc.findBook({ isbn13: null, isbn10: null, title: 'Guerra e pace', authors: ['Tolstoj, Lev'] })).toBe(1973931);
+	});
+
+	it('never takes an edition with our title whose author only shares a first name', async () => {
+		const { hc } = client([editions(edition(5, { title: 'I miserabili', users: 50, authors: ['Victor Serge'] })), searchHits()]);
+		expect(await hc.findBook({ isbn13: null, isbn10: null, title: 'I miserabili', authors: ['Victor Hugo'] })).toBeNull();
 	});
 
 	it('falls back to search and accepts an alternative-title match', async () => {
 		const { hc } = client([
-			{ body: { data: { search: { results: { hits: [
-				{ document: { id: '9', title: 'The Name of the Rose', alternative_titles: ['Il nome della rosa'], author_names: ['Umberto Eco'], users_count: 900 } }
-			] } } } } }
+			editions(),
+			searchHits({ id: '9', title: 'The Name of the Rose', alternative_titles: ['Il nome della rosa'], author_names: ['Umberto Eco'], users_count: 900 })
 		]);
 		const id = await hc.findBook({ isbn13: null, isbn10: null, title: 'Il nome della rosa', authors: ['Eco, Umberto'] });
 		expect(id).toBe(9);
@@ -66,24 +145,22 @@ describe('hardcover client: finding the book', () => {
 
 	it('picks the matching hit with the most readers, whatever the apostrophe', async () => {
 		const { hc } = client([
-			{ body: { data: { search: { results: { hits: [
-				{ document: { id: '3133600', title: 'L’amica geniale', alternative_titles: ['L’amica geniale'], author_names: ['Chiara Lagani', 'Elena Ferrante'], users_count: 6 } },
-				{ document: { id: '1809', title: 'My Brilliant Friend', alternative_titles: ['My Brilliant Friend', "L'amica geniale"], author_names: ['Elena Ferrante', 'Ann Goldstein'], users_count: 2333 } }
-			] } } } } }
+			editions(),
+			searchHits(
+				{ id: '3133600', title: 'L’amica geniale', alternative_titles: ['L’amica geniale'], author_names: ['Chiara Lagani', 'Elena Ferrante'], users_count: 6 },
+				{ id: '1809', title: 'My Brilliant Friend', alternative_titles: ['My Brilliant Friend', "L'amica geniale"], author_names: ['Elena Ferrante', 'Ann Goldstein'], users_count: 2333 }
+			)
 		]);
 		const id = await hc.findBook({ isbn13: null, isbn10: null, title: "L'amica geniale", authors: ['Ferrante, Elena'] });
 		expect(id).toBe(1809);
 	});
 
-	it('tries ISBN-10 after a missing ISBN-13, then search', async () => {
-		const { hc, sent } = client([
-			{ body: { data: { editions: [] } } },
-			{ body: { data: { editions: [] } } },
-			{ body: { data: { search: { results: { hits: [] } } } } }
+	it('accepts a search hit whose author is transliterated another way', async () => {
+		const { hc } = client([
+			editions(),
+			searchHits({ id: '77', title: 'Crime and Punishment', alternative_titles: ['Delitto e castigo'], author_names: ['Fyodor Dostoevsky'], users_count: 4000 })
 		]);
-		expect(await hc.findBook({ isbn13: '9780000000001', isbn10: '0000000001', title: 'X', authors: ['Y'] })).toBeNull();
-		expect(sent.map((s) => Object.keys(s.variables))).toEqual([['isbn'], ['isbn'], ['q']]);
-		expect(hc.spent).toBe(3);
+		expect(await hc.findBook({ isbn13: null, isbn10: null, title: 'Delitto e castigo', authors: ['Fëdor Dostoevskij'] })).toBe(77);
 	});
 
 	it('never matches a book without authors on its title alone', async () => {
@@ -92,11 +169,17 @@ describe('hardcover client: finding the book', () => {
 		expect(sent).toHaveLength(0);
 	});
 
+	it('looks a book without authors up by ISBN only', async () => {
+		const { hc, sent } = client([editions()]);
+		expect(await hc.findBook({ isbn13: '9780000000001', isbn10: null, title: 'Poems', authors: [] })).toBeNull();
+		expect(orOf(sent[0])).toEqual([{ isbn_13: { _eq: '9780000000001' } }]);
+		expect(sent).toHaveLength(1);
+	});
+
 	it('rejects a search hit whose author does not match', async () => {
 		const { hc } = client([
-			{ body: { data: { search: { results: { hits: [
-				{ document: { id: '5', title: 'Il nome della rosa', alternative_titles: [], author_names: ['Someone Else'], users_count: 50 } }
-			] } } } } }
+			editions(),
+			searchHits({ id: '5', title: 'Il nome della rosa', alternative_titles: [], author_names: ['Someone Else'], users_count: 50 })
 		]);
 		expect(await hc.findBook({ isbn13: null, isbn10: null, title: 'Il nome della rosa', authors: ['Umberto Eco'] })).toBeNull();
 	});
@@ -236,7 +319,7 @@ describe('hardcover client: candidates', () => {
 
 describe('hardcover client: requests', () => {
 	it('sends the bearer token and the BookShelf User-Agent, never in the URL', async () => {
-		const { hc, sent } = client([{ body: { data: { editions: [{ book_id: 1 }] } } }]);
+		const { hc, sent } = client([editions(edition(1, { isbn13: '9780000000001' }))]);
 		await hc.findBook({ isbn13: '9780000000001', isbn10: null, title: 'X', authors: [] });
 		expect(sent[0].url).toBe('https://api.hardcover.app/v1/graphql');
 		expect(sent[0].headers.authorization).toBe('Bearer tok-123');
@@ -244,7 +327,7 @@ describe('hardcover client: requests', () => {
 	});
 
 	it('accepts a token saved with its "Bearer " prefix', async () => {
-		const f = fakeFetch([{ body: { data: { editions: [{ book_id: 1 }] } } }]);
+		const f = fakeFetch([editions(edition(1, { isbn13: '9780000000001' }))]);
 		await createHardcoverClient('Bearer tok-9', f.impl, noWait).findBook({ isbn13: '9780000000001', isbn10: null, title: 'X', authors: [] });
 		expect(f.sent[0].headers.authorization).toBe('Bearer tok-9');
 	});
@@ -263,7 +346,7 @@ describe('hardcover client: requests', () => {
 		const waits: number[] = [];
 		const f = fakeFetch([
 			{ status: 429, body: { error: 'Too Many Requests', message: 'API rate limit exceeded. Try again in 2 seconds.' } },
-			{ body: { data: { editions: [{ book_id: 7 }] } } }
+			editions(edition(7, { isbn13: '9780000000001' }))
 		]);
 		const hc = createHardcoverClient('t', f.impl, { sleep: async (ms) => { waits.push(ms); } });
 		expect(await hc.findBook({ isbn13: '9780000000001', isbn10: null, title: 'X', authors: [] })).toBe(7);
@@ -287,16 +370,15 @@ describe('hardcover client: requests', () => {
 
 	it('spaces requests at least 1.1 s apart', async () => {
 		const waits: number[] = [];
-		const f = fakeFetch([{ body: { data: { editions: [] } } }, { body: { data: { editions: [{ book_id: 3 }] } } }]);
+		const f = fakeFetch([editions(), searchHits()]);
 		const hc = createHardcoverClient('t', f.impl, { sleep: async (ms) => { waits.push(ms); } });
-		await hc.findBook({ isbn13: '9780000000001', isbn10: '0000000001', title: 'X', authors: [] });
+		await hc.findBook({ isbn13: '9780000000001', isbn10: '0000000001', title: 'X', authors: ['Y'] });
 		expect(waits.some((ms) => ms > 1000 && ms <= 1100)).toBe(true);
 	});
 
 	it('never spends more than 8 fields for findBook, source and candidates', async () => {
 		const { hc } = client([
-			{ body: { data: { editions: [] } } },
-			{ body: { data: { editions: [] } } },
+			editions(),
 			{ body: { data: { search: { results: { hits: [
 				{ document: { id: '2', title: 'X', alternative_titles: [], author_names: ['Y'], users_count: 1 } }
 			] } } } } },

@@ -7,10 +7,12 @@
  * at read time with member reach (the rule "You might also like" uses), so a suggestion never shows a
  * book they can already open. Two viewers opening the same book share one fetch; the client spaces
  * Hardcover requests across the server. The Hardcover provider off or without a token: no list.
+ * When the way books are found on Hardcover improves, the saved rows without suggestions are dropped
+ * once (HARDCOVER_MATCHER_SETTING), so those books are looked up again instead of waiting 30 days.
  */
 
-import { db, books, hardcoverSimilar } from '#lib/server/db/index.ts';
-import { eq, sql } from 'drizzle-orm';
+import { db, books, hardcoverSimilar, settings } from '#lib/server/db/index.ts';
+import { eq, isNull, or, sql } from 'drizzle-orm';
 import type { HardcoverSuggestion } from '#lib/types/index.ts';
 import { personNameKey } from '#lib/utils/nameNormalization.ts';
 import { getMetadataProviderSettings } from './settingsService';
@@ -34,6 +36,13 @@ const FRESH_MS = 30 * DAY_MS;
 const RETRY_FAILED_MS = DAY_MS;
 const SAVED_MAX = 30;
 const SHOWN_MAX = 8;
+
+/**
+ * Marker row in settings: the rows without suggestions saved before it were found with an earlier
+ * matching (v2: editions by title, authors across transliterations). Change the key's version to
+ * look those books up again after the next improvement.
+ */
+export const HARDCOVER_MATCHER_SETTING = 'migration.hardcover_similar_matcher_v2_at';
 
 type Outcome = 'ok' | 'not_found' | 'failed';
 type Row = typeof hardcoverSimilar.$inferSelect;
@@ -183,14 +192,26 @@ function reachedBy(s: SavedSuggestion, reach: Awaited<ReturnType<typeof viewerRe
 	return false;
 }
 
+/** Once per matching version: drop the saved rows without suggestions, so those books are looked up again */
+async function forgetEmptyListsOnce(): Promise<void> {
+	const [mark] = await db.select({ key: settings.key }).from(settings).where(eq(settings.key, HARDCOVER_MATCHER_SETTING)).limit(1);
+	if (mark) return;
+	await db.delete(hardcoverSimilar).where(or(isNull(hardcoverSimilar.suggestions), eq(hardcoverSimilar.suggestions, '[]')));
+	await db
+		.insert(settings)
+		.values({ key: HARDCOVER_MATCHER_SETTING, value: new Date().toISOString(), category: 'migration', isSystem: true })
+		.onConflictDoNothing();
+}
+
 /** The saved Hardcover list for the book, fetched when missing or stale, minus what the viewer can reach (at most 8) */
 export async function getHardcoverSuggestions(bookId: number, viewerId: number, opts: { client?: HcClient } = {}): Promise<HardcoverSuggestion[]> {
-	const settings = await getMetadataProviderSettings();
-	if (!settings.hardcover.enabled || !settings.hardcover.apiKey.trim()) return [];
+	const provider = await getMetadataProviderSettings();
+	if (!provider.hardcover.enabled || !provider.hardcover.apiKey.trim()) return [];
 
+	await forgetEmptyListsOnce();
 	let row = await readRow(bookId);
 	if (!row || !isFresh(row, Date.now())) {
-		await refresh(bookId, opts.client ?? createHardcoverClient(settings.hardcover.apiKey));
+		await refresh(bookId, opts.client ?? createHardcoverClient(provider.hardcover.apiKey));
 		row = await readRow(bookId);
 	}
 	const saved = parseSaved(row?.suggestions ?? null);

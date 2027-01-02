@@ -9,7 +9,9 @@
  */
 
 import { APP_CONFIG } from '#lib/config/app.ts';
-import { personNameKey } from '#lib/utils/nameNormalization.ts';
+import { authorsOf, EDITIONS_QUERY, editionsWhere, hcTitleKey, lookupByTitle, pickWork, sharesAuthor, type RawContribution, type RawEditionHit } from './hardcoverLookup';
+
+export { hcTitleKey };
 
 const API_URL = 'https://api.hardcover.app/v1/graphql';
 const MIN_GAP_MS = 1100;
@@ -45,7 +47,12 @@ export interface HcCandidate extends HcBookRef {
 export interface HcSource { id: number; title: string; altTitles: string[]; authors: string[]; seriesIds: number[]; tags: HcTag[] }
 export class HardcoverUnavailable extends Error {}
 export interface HcClient {
-	/** null = no confident match */
+	/**
+	 * Hardcover's id for the work: an edition with the book's ISBN, or an edition with its title and
+	 * one of its authors (the most-read such work wins, so an Italian title finds the work its Italian
+	 * editions are filed under rather than a lone copy; a work holding under a fifth of those editions
+	 * is skipped as a stray filing), else a search. null = no confident match.
+	 */
 	findBook(q: { isbn13: string | null; isbn10: string | null; title: string; authors: string[] }): Promise<number | null>;
 	source(bookId: number): Promise<HcSource>;
 	candidates(source: HcSource, language: string | null): Promise<HcCandidate[]>;
@@ -56,14 +63,7 @@ export interface HcClientOptions {
 	sleep?: (ms: number) => Promise<void>;
 }
 
-/** Title matching key: case, accents, apostrophes, punctuation and spaces ignored; '' never matches */
-export function hcTitleKey(title: string | null | undefined): string {
-	if (!title) return '';
-	return title.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
-}
-
 // ----- raw response shapes (only the fields asked for) -----
-interface RawContribution { contribution?: string | null; author?: { name?: string | null } | null }
 interface RawRef {
 	id: number;
 	slug?: string | null;
@@ -114,16 +114,6 @@ function pace(sleep: (ms: number) => Promise<void>): Promise<void> {
 
 const realSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-function authorsOf(contributions: RawContribution[] | null | undefined): string[] {
-	const names: string[] = [];
-	for (const c of contributions ?? []) {
-		if (c.contribution != null && c.contribution !== 'Author') continue;
-		const name = c.author?.name?.trim();
-		if (name && !names.includes(name)) names.push(name);
-	}
-	return names;
-}
-
 function toRef(raw: RawRef): HcBookRef {
 	return {
 		id: raw.id,
@@ -165,8 +155,6 @@ function toCandidate(raw: RawCandidate): HcCandidate {
 		localEdition: local?.title ? { title: local.title, isbn13: local.isbn_13 ?? null, isbn10: local.isbn_10 ?? null } : null
 	};
 }
-
-const cleanIsbn = (isbn: string | null) => (isbn ? isbn.replace(/[^0-9Xx]/g, '').toUpperCase() : '');
 
 /** Tag pairs for the candidate queries: genre pairs among the top genres, topped up with genre + mood */
 function tagSets(tags: HcTag[]): number[][] {
@@ -227,44 +215,29 @@ export function createHardcoverClient(token: string, fetchImpl: typeof fetch = f
 		}
 	}
 
-	async function byIsbn(column: 'isbn_13' | 'isbn_10', isbn: string): Promise<number | null> {
-		const d = await gql<{ editions: { book_id: number | null }[] }>(
-			`query($isbn: String!) { editions(where: {${column}: {_eq: $isbn}, book_id: {_is_null: false}}, limit: 1) { book_id } }`,
-			{ isbn },
-			1
-		);
-		return d.editions[0]?.book_id ?? null;
-	}
-
 	return {
 		get spent() {
 			return spent;
 		},
 
-		async findBook({ isbn13, isbn10, title, authors }) {
-			const i13 = cleanIsbn(isbn13);
-			if (i13.length === 13) {
-				const id = await byIsbn('isbn_13', i13);
-				if (id !== null) return id;
-			}
-			const i10 = cleanIsbn(isbn10);
-			if (i10.length === 10) {
-				const id = await byIsbn('isbn_10', i10);
-				if (id !== null) return id;
-			}
-			const titleKey = hcTitleKey(title);
-			// A title alone ("Poems", "Home") would take whichever book is most read: no author, no search
-			if (!titleKey || authors.length === 0) return null;
-			const d = await gql<{ search: { results?: { hits?: { document: RawSearchDoc }[] } | null } }>(
+		async findBook(q) {
+			const where = editionsWhere(q);
+			if (!where) return null;
+			const d = await gql<{ editions: RawEditionHit[] }>(EDITIONS_QUERY, { where }, 1);
+			const work = pickWork(d.editions, q);
+			if (work) return work.id;
+			if (!lookupByTitle(q)) return null;
+
+			const titleKey = hcTitleKey(q.title);
+			const found = await gql<{ search: { results?: { hits?: { document: RawSearchDoc }[] } | null } }>(
 				`query($q: String!) { search(query: $q, query_type: "Book", per_page: 5) { results } }`,
-				{ q: [title, authors[0]].filter(Boolean).join(' ') },
+				{ q: [q.title, q.authors[0]].filter(Boolean).join(' ') },
 				1
 			);
-			const ours = new Set(authors.map(personNameKey));
-			const matches = (d.search.results?.hits ?? [])
+			const matches = (found.search.results?.hits ?? [])
 				.map((h) => h.document)
 				.filter((doc) => [doc.title, ...(doc.alternative_titles ?? [])].some((t) => hcTitleKey(t) === titleKey))
-				.filter((doc) => (doc.author_names ?? []).some((a) => ours.has(personNameKey(a))))
+				.filter((doc) => sharesAuthor(q.authors, doc.author_names))
 				.sort((a, b) => (b.users_count ?? 0) - (a.users_count ?? 0));
 			return matches[0] ? Number(matches[0].id) : null;
 		},

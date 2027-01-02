@@ -1,12 +1,13 @@
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { eq, sql } from 'drizzle-orm';
-import { db, books, hardcoverSimilar, userBooks, bookSeries, series as seriesTable } from '#lib/server/db/index.ts';
+import { db, books, hardcoverSimilar, userBooks, bookSeries, series as seriesTable, settings } from '#lib/server/db/index.ts';
 import { setSettings } from '#lib/server/services/settingsService.ts';
 import { updateBook } from '#lib/server/services/bookService.ts';
 import {
 	getHardcoverSuggestions,
 	addHardcoverSuggestion,
-	forgetHardcoverSuggestions
+	forgetHardcoverSuggestions,
+	HARDCOVER_MATCHER_SETTING
 } from '#lib/server/services/hardcoverSimilarService.ts';
 import { HardcoverUnavailable, type HcClient, type HcCandidate, type HcSource } from '#lib/server/services/hardcoverSimilarClient.ts';
 import { seedDefaults, createUser, createAuthor, createSeries, addBook, statusIdByKey } from '../helpers/fixtures';
@@ -150,6 +151,38 @@ describe('getHardcoverSuggestions: fetching and saving', () => {
 		await ageRow(b, 1.1);
 		const later = fakeClient({ candidates: [cand(11, 'Eleven')] });
 		expect(titles(await getHardcoverSuggestions(b, u, { client: later.client }))).toEqual(['Eleven']);
+	});
+
+	it('asks again, once, for the books the earlier matching found nothing for', async () => {
+		const u = await newUser();
+		const missed = await sourceBook(u);
+		const bare = await sourceBook(u);
+		await getHardcoverSuggestions(missed, u, { client: fakeClient({ id: null }).client });
+		await getHardcoverSuggestions(bare, u, { client: fakeClient({ candidates: [] }).client });
+		// As saved by a version before the current matching
+		await db.delete(settings).where(eq(settings.key, HARDCOVER_MATCHER_SETTING));
+
+		const again = fakeClient({ candidates: [cand(10, 'Ten')] });
+		expect(titles(await getHardcoverSuggestions(missed, u, { client: again.client }))).toEqual(['Ten']);
+		expect(titles(await getHardcoverSuggestions(bare, u, { client: again.client }))).toEqual(['Ten']);
+		expect(again.calls.findBook).toBe(2);
+
+		const once = fakeClient({ id: null });
+		await forgetHardcoverSuggestions(missed);
+		await getHardcoverSuggestions(missed, u, { client: once.client });
+		const later = fakeClient({ candidates: [cand(11, 'Eleven')] });
+		expect(await getHardcoverSuggestions(missed, u, { client: later.client })).toEqual([]);
+		expect(later.calls.findBook).toBe(0);
+	});
+
+	it('keeps the saved lists that have suggestions when the matching changes', async () => {
+		const u = await newUser();
+		const b = await sourceBook(u);
+		await getHardcoverSuggestions(b, u, { client: fakeClient({ candidates: [cand(10, 'Ten')] }).client });
+		await db.delete(settings).where(eq(settings.key, HARDCOVER_MATCHER_SETTING));
+		const again = fakeClient({ candidates: [cand(11, 'Eleven')] });
+		expect(titles(await getHardcoverSuggestions(b, u, { client: again.client }))).toEqual(['Ten']);
+		expect(again.calls.findBook).toBe(0);
 	});
 
 	it('answers [] on a first fetch that fails', async () => {
