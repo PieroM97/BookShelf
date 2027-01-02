@@ -126,19 +126,12 @@
 									<div>
 										<div class="flex items-start gap-2">
 											<ChevronRight class="w-4 h-4 mt-0.5 flex-shrink-0" style="color: var(--accent);" />
-											<div>
-												<span class="font-medium" style="color: var(--text-primary);">
-													<InlineMarkdown text={item.title} />
-												</span>
-												{#if item.description}
-													<span style="color: var(--text-secondary);">
-														{' '}- <InlineMarkdown text={item.description} />
-													</span>
-												{/if}
+											<div style="color: var(--text-secondary);">
+												<InlineMarkdown text={item.text} />
 											</div>
 										</div>
 
-										{#if item.subItems && item.subItems.length > 0}
+										{#if item.subItems.length > 0}
 											<ul class="mt-1.5 ml-6 space-y-1">
 												{#each item.subItems as subItem}
 													<li class="text-sm flex items-start gap-2" style="color: var(--text-muted);">

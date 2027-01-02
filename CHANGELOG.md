@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.83.1] - 2027-01-02
+
+### Fixed
+- **What's New and the Changelog page** show every entry: entries written as `**Title**: text` or `**Title** text` were left out (the whole *Added* part of 2.83.0, among others), entries without a bold title showed entirely in semi-bold, and *italics* and links showed their raw asterisks and brackets. Entries now read as written, with bold, italics, code and links.
+
 ## [2.83.0] - 2027-01-02
 
 ### Added

@@ -8,9 +8,9 @@ import { join } from 'path';
 import { formatDate as formatDisplayDate } from '#lib/utils/date.ts';
 
 export interface ChangelogItem {
-	title: string;
-	description?: string;
-	subItems?: string[];
+	/** The entry as written, in inline markdown (**bold**, *italic*, `code`, [links](url)) */
+	text: string;
+	subItems: string[];
 }
 
 export interface ChangelogSection {
@@ -60,7 +60,14 @@ function parseChangelog(): ChangelogVersion[] {
 		return [];
 	}
 
-	const content = readFileSync(changelogPath, 'utf-8');
+	return parseChangelogText(readFileSync(changelogPath, 'utf-8'));
+}
+
+/**
+ * Parse changelog text: released versions, their "###" sections and the entries of each,
+ * every entry kept as its markdown text whatever its wording
+ */
+export function parseChangelogText(content: string): ChangelogVersion[] {
 	const lines = content.split('\n');
 
 	const versions: ChangelogVersion[] = [];
@@ -125,43 +132,19 @@ function parseChangelog(): ChangelogVersion[] {
 			continue;
 		}
 
-		// Match list items like "- **Feature Title** - Optional description"
-		const itemMatch = line.match(/^-\s+\*\*([^*]+)\*\*(?:\s+-\s+(.+))?$/);
+		// Top-level entries: "- text", bold lead or not
+		const itemMatch = line.match(/^-\s+(\S.*)$/);
 		if (itemMatch && currentSection) {
-			// Save previous item
 			if (currentItem) {
 				currentSection.items.push(currentItem);
 			}
-
-			currentItem = {
-				title: itemMatch[1].trim(),
-				description: itemMatch[2]?.trim(),
-				subItems: []
-			};
-			continue;
-		}
-
-		// Match simpler list items without bold (just "- text")
-		const simpleItemMatch = line.match(/^-\s+(?!\*\*)(.+)$/);
-		if (simpleItemMatch && currentSection && !line.startsWith('  -')) {
-			// Save previous item
-			if (currentItem) {
-				currentSection.items.push(currentItem);
-			}
-
-			currentItem = {
-				title: simpleItemMatch[1].trim(),
-				subItems: []
-			};
+			currentItem = { text: itemMatch[1].trim(), subItems: [] };
 			continue;
 		}
 
 		// Match sub-items like "  - Sub-item text"
 		const subItemMatch = line.match(/^\s{2,}-\s+(.+)/);
 		if (subItemMatch && currentItem) {
-			if (!currentItem.subItems) {
-				currentItem.subItems = [];
-			}
 			currentItem.subItems.push(subItemMatch[1].trim());
 			continue;
 		}
