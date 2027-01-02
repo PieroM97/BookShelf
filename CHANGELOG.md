@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.81.0] - 2027-01-02
+
+### Added
+- **Page counts from your ebook files** - a book with an ebook file and no page count now gets one by itself, in the background: for an EPUB, the printed pages when the publisher kept them in the file, otherwise an estimate from its text (about 1,800 characters a page); for a PDF or a CBZ, its real pages. Imported EPUBs carry no page count, so *Pages read* and *Average pages* on the home page stayed at 0 for them. A page count you typed is never changed.
+
 ## [2.80.1] - 2027-01-02
 
 ### Changed

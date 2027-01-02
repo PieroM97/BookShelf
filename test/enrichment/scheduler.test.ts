@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm';
 vi.mock('#lib/server/services/authorPhotoService.ts', () => ({ findAuthorPhoto: vi.fn() }));
 vi.mock('#lib/server/services/firstPublishedService.ts', () => ({ findFirstPublished: vi.fn() }));
 vi.mock('#lib/server/services/authorCountryService.ts', () => ({ findAuthorCountry: vi.fn() }));
+vi.mock('#lib/server/services/ebookPageCountService.ts', () => ({ estimateEbookPages: vi.fn() }));
 vi.mock('#lib/server/services/photoStore.ts', () => ({
 	downloadPhoto: vi.fn(),
 	PhotoDownloadError: class PhotoDownloadError extends Error {}
@@ -14,13 +15,15 @@ import { findAuthorPhoto } from '#lib/server/services/authorPhotoService.ts';
 import { findFirstPublished } from '#lib/server/services/firstPublishedService.ts';
 import { findAuthorCountry } from '#lib/server/services/authorCountryService.ts';
 import { downloadPhoto } from '#lib/server/services/photoStore.ts';
+import { estimateEbookPages } from '#lib/server/services/ebookPageCountService.ts';
 import {
 	runEnrichmentBatch,
 	fetchAuthorPhotoNow,
 	firstPublishedForBook,
 	AUTHORS_PER_RUN,
 	BOOKS_PER_RUN,
-	COUNTRIES_PER_RUN
+	COUNTRIES_PER_RUN,
+	PAGES_PER_RUN
 } from '#lib/server/services/enrichmentService.ts';
 import { seedDefaults, createAuthor, addBook } from '../helpers/fixtures';
 
@@ -28,6 +31,7 @@ const photo = vi.mocked(findAuthorPhoto);
 const firstPublished = vi.mocked(findFirstPublished);
 const country = vi.mocked(findAuthorCountry);
 const download = vi.mocked(downloadPhoto);
+const pageEstimate = vi.mocked(estimateEbookPages);
 
 const NOW = new Date('2027-01-01T12:00:00Z');
 const hoursLater = (h: number) => new Date(NOW.getTime() + h * 3600_000);
@@ -57,6 +61,7 @@ beforeEach(async () => {
 	firstPublished.mockResolvedValue({ status: 'no_match' });
 	country.mockResolvedValue({ status: 'no_match' });
 	download.mockResolvedValue('/photos/author_x.jpg');
+	pageEstimate.mockResolvedValue({ status: 'no_match' });
 });
 
 describe('author photos', () => {
@@ -310,6 +315,81 @@ describe('author countries', () => {
 		await run();
 
 		expect(country).toHaveBeenCalledTimes(COUNTRIES_PER_RUN);
+	});
+});
+
+describe('page counts from ebook files', () => {
+	async function ebook(title: string, o: { path?: string | null; format?: string | null; pageCount?: number | null } = {}) {
+		const id = await addBook({ title, ownerId: null });
+		await db
+			.update(books)
+			.set({ ebookPath: o.path === undefined ? `${title}.epub` : o.path, ebookFormat: o.format === undefined ? 'epub' : o.format, pageCount: o.pageCount ?? null })
+			.where(eq(books.id, id));
+		return id;
+	}
+
+	it('fills an empty page count from the book\'s ebook file', async () => {
+		const id = await ebook('Germinal');
+		pageEstimate.mockResolvedValue({ status: 'found', value: 592 });
+
+		const counts = await run();
+
+		expect(pageEstimate).toHaveBeenCalledWith('Germinal.epub', 'epub');
+		expect((await book(id)).pageCount).toBe(592);
+		expect(counts.pages).toBe(1);
+	});
+
+	it('leaves a page count already there, and books with no file', async () => {
+		await ebook('Nana', { pageCount: 420 });
+		await ebook('No file', { path: null, format: null });
+		await ebook('Empty path', { path: '', format: null });
+
+		await run();
+
+		expect(pageEstimate).not.toHaveBeenCalled();
+	});
+
+	it('takes the format from the file name when the book has none', async () => {
+		await ebook('Scan', { path: 'scans/Scan.PDF', format: null });
+		await run();
+		expect(pageEstimate).toHaveBeenCalledWith('scans/Scan.PDF', 'pdf');
+	});
+
+	it('does not read again a file that gave no page count', async () => {
+		await ebook('Pictures only');
+		await run();
+		await run(hoursLater(48));
+		expect(pageEstimate).toHaveBeenCalledTimes(1);
+	});
+
+	it('reads a file that could not be read again a day later, not before', async () => {
+		const id = await ebook('Missing file');
+		pageEstimate.mockResolvedValue({ status: 'failed', error: 'file not found' });
+		await run();
+		await run(hoursLater(1));
+		expect(pageEstimate).toHaveBeenCalledTimes(1);
+
+		pageEstimate.mockResolvedValue({ status: 'found', value: 300 });
+		await run(hoursLater(25));
+		expect(pageEstimate).toHaveBeenCalledTimes(2);
+		expect((await book(id)).pageCount).toBe(300);
+	});
+
+	it('keeps a page count typed while the file was read', async () => {
+		const id = await ebook('Typed meanwhile');
+		pageEstimate.mockImplementation(async () => {
+			await db.update(books).set({ pageCount: 100 }).where(eq(books.id, id));
+			return { status: 'found', value: 300 };
+		});
+		await run();
+		expect((await book(id)).pageCount).toBe(100);
+	});
+
+	it(`reads at most ${PAGES_PER_RUN} files a run`, async () => {
+		for (let i = 0; i < PAGES_PER_RUN + 2; i++) await ebook(`Book ${i}`);
+		pageEstimate.mockResolvedValue({ status: 'found', value: 200 });
+		expect((await run()).pages).toBe(PAGES_PER_RUN);
+		expect((await run()).pages).toBe(2);
 	});
 });
 

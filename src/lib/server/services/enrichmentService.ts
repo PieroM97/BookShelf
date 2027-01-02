@@ -1,7 +1,8 @@
 /**
  * Background enrichment: authors without a photo get their Wikipedia photo, books with an empty
  * Released get the work's first publication (Wikidata / Open Library), authors without a country
- * get their citizenship (Wikipedia → Wikidata) for the home map.
+ * get their citizenship (Wikipedia → Wikidata) for the home map, books with an ebook file and no
+ * page count get one read from the file.
  *
  * Each tick takes a small batch of rows never tried, or whose last try failed more than a day
  * ago; a status per row keeps found / no_match rows from being asked again. Values are only ever
@@ -9,13 +10,15 @@
  * overwritten. Covers every way rows arrive (manual add, imports, Audiobookshelf, bookdrop) and
  * the library that was there before. Adding a book never waits on it.
  */
-import { and, asc, desc, eq, inArray, isNull, lt, or } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, ne, notInArray, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
+import { posix } from 'path';
 import { db, authors, books, bookAuthors } from '#lib/server/db/index.ts';
 import { findAuthorPhoto } from '#lib/server/services/authorPhotoService.ts';
 import { findFirstPublished } from '#lib/server/services/firstPublishedService.ts';
 import { findAuthorCountry } from '#lib/server/services/authorCountryService.ts';
 import { downloadPhoto } from '#lib/server/services/photoStore.ts';
+import { estimateEbookPages } from '#lib/server/services/ebookPageCountService.ts';
 import type { LookupResult } from '#lib/server/services/lookupResult.ts';
 import { createLogger } from './loggerService';
 
@@ -24,6 +27,8 @@ const log = createLogger('enrichment');
 export const AUTHORS_PER_RUN = 10;
 export const BOOKS_PER_RUN = 5;
 export const COUNTRIES_PER_RUN = 10;
+/** Local files, no network: more of them a run */
+export const PAGES_PER_RUN = 20;
 export const TICK_MS = 60_000;
 export const FAILED_RETRY_MS = 24 * 60 * 60 * 1000;
 /** Between two rows of a run: Wikidata throttles bursts */
@@ -36,6 +41,7 @@ export interface EnrichmentRunCounts {
 	authors: number;
 	books: number;
 	countries: number;
+	pages: number;
 }
 
 export interface EnrichmentRunOptions {
@@ -51,6 +57,8 @@ interface EnrichmentState {
 	started: boolean;
 	active: Promise<EnrichmentRunCounts> | null;
 	nudge: ReturnType<typeof setTimeout> | null;
+	/** Book id → when its ebook file may be read again (Infinity: it has no pages to count) */
+	pageTries: Map<number, number>;
 }
 
 const STATE_KEY = Symbol.for('bookshelf.enrichment');
@@ -62,7 +70,7 @@ type EnrichmentGlobal = typeof globalThis & {
 
 function state(): EnrichmentState {
 	const g = globalThis as EnrichmentGlobal;
-	g[STATE_KEY] ??= { started: false, active: null, nudge: null };
+	g[STATE_KEY] ??= { started: false, active: null, nudge: null, pageTries: new Map() };
 	return g[STATE_KEY];
 }
 
@@ -255,13 +263,58 @@ async function countryCandidates(now: Date) {
 }
 
 // ============================================
+// Page counts from ebook files
+// ============================================
+
+// Tries are kept in memory, not in the database: reading a local file costs little, so a
+// restart reading again the few files that gave nothing is fine.
+
+function ebookFormatOf(book: { ebookPath: string; ebookFormat: string | null }): string {
+	return (book.ebookFormat || posix.extname(book.ebookPath).slice(1)).toLowerCase();
+}
+
+async function pageCandidates(now: Date) {
+	const waiting = [...state().pageTries].filter(([, retryAt]) => retryAt > now.getTime()).map(([id]) => id);
+	return db
+		.select({ id: books.id, ebookPath: books.ebookPath, ebookFormat: books.ebookFormat })
+		.from(books)
+		.where(
+			and(
+				or(isNull(books.pageCount), eq(books.pageCount, 0)),
+				isNotNull(books.ebookPath),
+				ne(books.ebookPath, ''),
+				waiting.length > 0 ? notInArray(books.id, waiting) : undefined
+			)
+		)
+		.orderBy(asc(books.id))
+		.limit(PAGES_PER_RUN);
+}
+
+async function fillPageCount(book: { id: number; ebookPath: string; ebookFormat: string | null }, now: Date): Promise<void> {
+	const result = await estimateEbookPages(book.ebookPath, ebookFormatOf(book));
+	if (result.status === 'failed') {
+		log.warn('Page count from the ebook file failed', { bookId: book.id, error: result.error });
+		state().pageTries.set(book.id, now.getTime() + FAILED_RETRY_MS);
+		return;
+	}
+	state().pageTries.set(book.id, Number.POSITIVE_INFINITY);
+	if (result.status === 'found') {
+		// A page count typed while the file was read wins
+		await db
+			.update(books)
+			.set({ pageCount: result.value, updatedAt: now.toISOString() })
+			.where(and(eq(books.id, book.id), or(isNull(books.pageCount), eq(books.pageCount, 0))));
+	}
+}
+
+// ============================================
 // Runs
 // ============================================
 
 /**
- * One batch: up to AUTHORS_PER_RUN author photos, BOOKS_PER_RUN books and COUNTRIES_PER_RUN
- * author countries, one request at a time. A failing source (down, throttled) is not asked again
- * until the next run. Never throws.
+ * One batch: up to AUTHORS_PER_RUN author photos, BOOKS_PER_RUN books, COUNTRIES_PER_RUN author
+ * countries and PAGES_PER_RUN ebook page counts, one request at a time. A failing source (down,
+ * throttled) is not asked again until the next run. Never throws.
  */
 export async function runEnrichmentBatch(options: EnrichmentRunOptions = {}): Promise<EnrichmentRunCounts> {
 	const now = options.now ?? new Date();
@@ -270,6 +323,7 @@ export async function runEnrichmentBatch(options: EnrichmentRunOptions = {}): Pr
 	let authorCount = 0;
 	let bookCount = 0;
 	let countryCount = 0;
+	let pageCount = 0;
 
 	try {
 		for (const author of await authorCandidates(now)) {
@@ -301,10 +355,19 @@ export async function runEnrichmentBatch(options: EnrichmentRunOptions = {}): Pr
 		log.error('Author country enrichment stopped', { error: describe(err) });
 	}
 
-	if (authorCount || bookCount || countryCount) {
-		log.info('Enrichment run finished', { authors: authorCount, books: bookCount, countries: countryCount });
+	try {
+		for (const book of await pageCandidates(now)) {
+			pageCount++;
+			await fillPageCount({ ...book, ebookPath: book.ebookPath ?? '' }, now);
+		}
+	} catch (err) {
+		log.error('Page count enrichment stopped', { error: describe(err) });
 	}
-	return { authors: authorCount, books: bookCount, countries: countryCount };
+
+	if (authorCount || bookCount || countryCount || pageCount) {
+		log.info('Enrichment run finished', { authors: authorCount, books: bookCount, countries: countryCount, pages: pageCount });
+	}
+	return { authors: authorCount, books: bookCount, countries: countryCount, pages: pageCount };
 }
 
 // ============================================
