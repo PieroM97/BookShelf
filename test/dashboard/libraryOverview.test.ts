@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import { and, eq, inArray } from 'drizzle-orm';
 import { db, authors, books, bookAuthors, userPreferences } from '#lib/server/db/index.ts';
-import { bookYear, getAuthorCountries, getAuthorCountryRow, getBooksByAuthorCountry, getPublicationYears } from '#lib/server/services/libraryOverviewService.ts';
+import { bookYear, getAuthorCountries, getAuthorCountryRow, getBooksByAuthorCountry, getCountryBookCards, getPublicationYears } from '#lib/server/services/libraryOverviewService.ts';
 import { getDashboardConfig, DEFAULT_DASHBOARD_CONFIG } from '#lib/server/services/userPreferencesService.ts';
 import { seedDefaults, createUser, createAuthor, addBook, setState, statusIdByKey } from '../helpers/fixtures';
 
@@ -226,6 +226,23 @@ describe('getAuthorCountryRow', () => {
 		expect(row.books).toHaveLength(10);
 	});
 
+	it('names the author from the country, not the book main author', async () => {
+		const italian = await authorFrom('Anna Bianchi', 'IT');
+		const american = await authorFrom('Carl Smith', 'US');
+		await addBook({ title: 'Duo', ownerId: reader, authorIds: [italian, american] });
+
+		expect((await getAuthorCountryRow(reader, 'US')).books.map((b) => b.authorName)).toEqual(['Carl Smith']);
+		expect((await getAuthorCountryRow(reader, 'IT')).books.map((b) => b.authorName)).toEqual(['Anna Bianchi']);
+	});
+
+	it('names the legacy single author of a book without author links', async () => {
+		const es = await authorFrom('Legacy Garcia', 'ES');
+		const bookId = await addBook({ title: 'Old book', ownerId: reader });
+		await db.update(books).set({ authorId: es }).where(eq(books.id, bookId));
+
+		expect((await getAuthorCountryRow(reader, 'ES')).books.map((b) => b.authorName)).toEqual(['Legacy Garcia']);
+	});
+
 	it('shows the viewer status without dimming read books', async () => {
 		const a = await authorFrom('Author A', 'IT');
 		const bookId = await addBook({ title: 'Read one', ownerId: reader, authorIds: [a] });
@@ -235,6 +252,24 @@ describe('getAuthorCountryRow', () => {
 
 		expect(row.books[0].status?.id).toBe(await statusIdByKey('READ'));
 		expect(row.books[0].isDone).toBe(false);
+	});
+});
+
+describe('getCountryBookCards', () => {
+	it('gives every book of the country as cards, in the row order, named by the author from it', async () => {
+		const italian = await authorFrom('Anna Bianchi', 'IT');
+		const american = await authorFrom('Carl Smith', 'US');
+		const other = await authorFrom('Zeno Rossi', 'US');
+		await addBook({ title: 'Duo', ownerId: reader, authorIds: [italian, american] });
+		await addBook({ title: 'Alone', ownerId: reader, authorIds: [other] });
+
+		const cards = await getCountryBookCards(reader, 'US');
+
+		// Rossi before Smith
+		expect(cards.map((c) => [c.title, c.authorName])).toEqual([
+			['Alone', 'Zeno Rossi'],
+			['Duo', 'Carl Smith']
+		]);
 	});
 });
 

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.81.1] - 2027-01-02
+
+### Fixed
+- **A country's books** on the home map name, under each cover, the author from that country (a book written with an author from elsewhere used to show its main author, and looked out of order), and books that only have the old single author now show it too; the country's page does the same.
+- The open panel follows the home page when it refreshes (after a quick edit, for example): its books, statuses and count are fetched again instead of staying as they were.
+- Closing the panel with **×** puts the keyboard back on the country's name in the top five (or on the map), and screen readers no longer hear "click a country" for the map itself.
+
 ## [2.81.0] - 2027-01-02
 
 ### Added

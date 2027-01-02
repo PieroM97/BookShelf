@@ -116,25 +116,51 @@ function surname(name: string): string {
 	return name.trim().split(/\s+/).at(-1) ?? '';
 }
 
+interface CountryBook {
+	bookId: number;
+	/** The book's author from the country: the one whose surname sorts first when there are several */
+	authorName: string;
+}
+
 /**
  * The viewer's books the map counts for a country (ISO code, any case), by the surname of their
- * author from it (with several, the surname that sorts first), then title
+ * author from it, then title
  */
-export async function getBooksByAuthorCountry(userId: number, code: string): Promise<number[]> {
+async function countryBooks(userId: number, code: string): Promise<CountryBook[]> {
 	const country = code.trim().toUpperCase();
 	const { libraryBooks, authorsByBook } = await libraryAuthors(userId);
 
-	const found: { bookId: number; surname: string; title: string }[] = [];
+	const found: { bookId: number; authorName: string; surname: string; title: string }[] = [];
 	for (const { bookId, title } of libraryBooks) {
-		const surnames = (authorsByBook.get(bookId) ?? [])
+		const [first] = (authorsByBook.get(bookId) ?? [])
 			.filter((a) => a.countryCode === country)
-			.map((a) => surname(a.name))
-			.sort((x, y) => x.localeCompare(y));
-		if (surnames.length > 0) found.push({ bookId, surname: surnames[0], title });
+			.map((a) => ({ name: a.name, surname: surname(a.name) }))
+			.sort((x, y) => x.surname.localeCompare(y.surname) || x.name.localeCompare(y.name));
+		if (first) found.push({ bookId, authorName: first.name, surname: first.surname, title });
 	}
 	return found
 		.sort((x, y) => x.surname.localeCompare(y.surname) || x.title.localeCompare(y.title) || x.bookId - y.bookId)
-		.map((b) => b.bookId);
+		.map(({ bookId, authorName }) => ({ bookId, authorName }));
+}
+
+/** The ids of the country's books, in the row's order */
+export async function getBooksByAuthorCountry(userId: number, code: string): Promise<number[]> {
+	return (await countryBooks(userId, code)).map((b) => b.bookId);
+}
+
+/** Cards for some of the country's books, named by their author from it (the card's own is the main author) */
+async function cardsNamedByCountry(list: CountryBook[], userId: number) {
+	const cards = await getBooksCardData(
+		list.map((b) => b.bookId),
+		userId
+	);
+	const names = new Map(list.map((b) => [b.bookId, b.authorName]));
+	return cards.map((card) => ({ ...card, authorName: names.get(card.id) ?? card.authorName }));
+}
+
+/** Every book of the country as book cards, for the country's page */
+export async function getCountryBookCards(userId: number, code: string) {
+	return cardsNamedByCountry(await countryBooks(userId, code), userId);
 }
 
 /** The row under the map: the country's first books and how many there are */
@@ -143,10 +169,10 @@ export async function getAuthorCountryRow(
 	code: string,
 	limit: number = COUNTRY_ROW_LIMIT
 ): Promise<{ total: number; books: StripBook[] }> {
-	const ids = await getBooksByAuthorCountry(userId, code);
-	const cards = await getBooksCardData(ids.slice(0, limit), userId);
+	const list = await countryBooks(userId, code);
+	const cards = await cardsNamedByCountry(list.slice(0, limit), userId);
 	return {
-		total: ids.length,
+		total: list.length,
 		// Read books are not dimmed: every book here answers "what do I have from this country"
 		books: cards.map((b) => ({
 			id: b.id,

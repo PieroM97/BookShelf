@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import type { AuthorCountries } from '#lib/server/services/libraryOverviewService.ts';
 	import type { WorldMapCountry } from '#lib/maps/worldMap.ts';
 	import type { StripBook } from '#lib/types/index.ts';
@@ -66,15 +66,50 @@
 		map && selected ? [...map.countries.filter((c) => c.code !== selected), ...map.countries.filter((c) => c.code === selected)] : (map?.countries ?? [])
 	);
 
+	// Bumped when the cache is dropped, so an answer to an older request is thrown away
+	let generation = 0;
+
 	async function load(code: string) {
+		const asked = generation;
 		rows[code] = 'loading';
+		let row: Row | 'failed';
 		try {
 			const response = await fetch(`/api/stats/author-countries/${code}`);
 			if (!response.ok) throw new Error(`HTTP ${response.status}`);
-			rows[code] = (await response.json()) as Row;
+			row = (await response.json()) as Row;
 		} catch {
-			rows[code] = 'failed';
+			row = 'failed';
 		}
+		if (asked === generation) rows[code] = row;
+	}
+
+	// The home page reloads its data after a quick edit or new settings: the open country's
+	// books are fetched again, and the others when next opened
+	let firstData = true;
+	$effect(() => {
+		void data;
+		if (firstData) {
+			firstData = false;
+			return;
+		}
+		untrack(() => {
+			generation++;
+			rows = {};
+			if (selected && !counts.has(selected)) selected = null;
+			if (selected) void load(selected);
+		});
+	});
+
+	// Closing with the × puts the keyboard back on the country's name in the list, or on the map
+	let root = $state<HTMLDivElement | null>(null);
+	const topButtons: Record<string, HTMLButtonElement> = {};
+
+	function close() {
+		const code = selected;
+		selected = null;
+		const button = code ? topButtons[code] : undefined;
+		if (button) button.focus();
+		else root?.focus();
 	}
 
 	function pick(code: string) {
@@ -97,14 +132,14 @@
 	}
 </script>
 
-<div class="author-map">
+<div class="author-map" bind:this={root} tabindex="-1">
 	<div class="map-box" bind:this={box} bind:clientWidth={boxWidth} role="presentation" onpointerleave={() => (hover = null)}>
 		{#if map}
 			<!-- Over the sea: nothing to describe (a country's own handler runs first) -->
 			<svg
 				viewBox="0 0 {map.width} {map.height}"
 				role="img"
-				aria-label={t('dashboard.authorsMapHint')}
+				aria-label={t('dashboard.authorsMapLabel')}
 				class:dim={selected !== null}
 				onpointermove={(e) => {
 					if (!(e.target instanceof SVGPathElement)) hover = null;
@@ -139,7 +174,13 @@
 			<ol class="map-top">
 				{#each top as country (country.code)}
 					<li>
-						<button type="button" class:selected={country.code === selected} aria-pressed={country.code === selected} onclick={() => pick(country.code)}>
+						<button
+							type="button"
+							bind:this={topButtons[country.code]}
+							class:selected={country.code === selected}
+							aria-pressed={country.code === selected}
+							onclick={() => pick(country.code)}
+						>
 							<span class="swatch" style="background: {fill(country.count)};"></span>
 							<span class="name">{countryName(country.code, currentLocale())}</span>
 							<span class="count">{country.count}</span>
@@ -174,7 +215,7 @@
 					{name}
 					<span class="panel-count">· {tp('dashboard.countryBooks', counts.get(selected) ?? 0)}</span>
 				</h3>
-				<button type="button" class="panel-close" onclick={() => (selected = null)} aria-label={t('common.close')} title={t('common.close')}>
+				<button type="button" class="panel-close" onclick={close} aria-label={t('common.close')} title={t('common.close')}>
 					<X class="w-4 h-4" />
 				</button>
 			</div>

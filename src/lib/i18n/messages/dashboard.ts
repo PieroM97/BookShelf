@@ -49,6 +49,7 @@ export const en = {
 	// Library overviews (map and timeline)
 	'dashboard.authorsMap': 'Where Your Authors Come From',
 	'dashboard.authorsMapHint': 'Books by the country of their authors · click a country to see its books',
+	'dashboard.authorsMapLabel': 'Books by the country of their authors',
 	'dashboard.mapBooks.one': '{country}: {count} book',
 	'dashboard.mapBooks.other': '{country}: {count} books',
 	'dashboard.mapWithoutCountry.one': '{count} book without an author country',
@@ -209,6 +210,7 @@ export const it: Record<keyof typeof en, string> = {
 	// Panoramiche della libreria (mappa e linea temporale)
 	'dashboard.authorsMap': 'Da dove vengono i tuoi autori',
 	'dashboard.authorsMapHint': 'Libri per paese dei loro autori · clicca un paese per vederne i libri',
+	'dashboard.authorsMapLabel': 'Libri per paese dei loro autori',
 	'dashboard.mapBooks.one': '{country}: {count} libro',
 	'dashboard.mapBooks.other': '{country}: {count} libri',
 	'dashboard.mapWithoutCountry.one': '{count} libro senza paese dell’autore',
