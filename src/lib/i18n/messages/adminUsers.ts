@@ -78,7 +78,7 @@ export const en = {
 	'invites.createCode': 'Create Code',
 	'invites.notRequired':
 		'Invite codes are not currently required for registration. Enable "Require Invite Code" in {link} to enforce invite-only registration.',
-	'invites.systemSettings': 'System Settings',
+	'invites.systemSettings': 'Settings → Registration',
 	'invites.noCodes': 'No invite codes created yet',
 	'invites.createFirst': 'Create Your First Code',
 	'invites.code': 'Code',
@@ -222,7 +222,7 @@ export const it: Record<keyof typeof en, string> = {
 	'invites.createCode': 'Crea un codice',
 	'invites.notRequired':
 		'Per ora la registrazione non richiede un codice di invito. Attiva "Richiedi un codice di invito" in {link} per permettere la registrazione solo su invito.',
-	'invites.systemSettings': 'Impostazioni di sistema',
+	'invites.systemSettings': 'Impostazioni → Registrazione',
 	'invites.noCodes': 'Ancora nessun codice di invito',
 	'invites.createFirst': 'Crea il primo codice',
 	'invites.code': 'Codice',
@@ -365,7 +365,7 @@ export const fr: Record<keyof typeof en, string> = {
 	'invites.createCode': 'Créer un code',
 	'invites.notRequired':
 		"Les codes d'invitation ne sont pas exigés pour l'inscription actuellement. Activez « Exiger un code d'invitation » dans {link} pour n'autoriser l'inscription que sur invitation.",
-	'invites.systemSettings': 'Paramètres système',
+	'invites.systemSettings': 'Paramètres → Inscription',
 	'invites.noCodes': "Aucun code d'invitation pour le moment",
 	'invites.createFirst': 'Créer votre premier code',
 	'invites.code': 'Code',
@@ -507,7 +507,7 @@ export const de: Record<keyof typeof en, string> = {
 	'invites.createCode': 'Code erstellen',
 	'invites.notRequired':
 		'Für die Registrierung ist derzeit kein Einladungscode erforderlich. Aktivieren Sie „Einladungscode verlangen“ unter {link}, um nur noch Registrierungen mit Einladung zuzulassen.',
-	'invites.systemSettings': 'Systemeinstellungen',
+	'invites.systemSettings': 'Einstellungen → Registrierung',
 	'invites.noCodes': 'Noch keine Einladungscodes erstellt',
 	'invites.createFirst': 'Ersten Code erstellen',
 	'invites.code': 'Code',

@@ -44,23 +44,6 @@ export function sectionForPath(pathname: string): AccountSectionId | null {
 	return null;
 }
 
-/**
- * Go to the section picked in the narrow-screen picker. If the navigation is cancelled
- * (unsaved changes), the picker goes back to the section still on screen.
- */
-export async function goToPickedSection(
-	select: { value: string },
-	go: (path: string) => Promise<unknown>,
-	currentPath: () => string
-): Promise<void> {
-	if (!select.value) return;
-	try {
-		await go(select.value);
-	} finally {
-		select.value = currentPath();
-	}
-}
-
 /** Where a link to the old /account/settings page leads now */
 export function legacySettingsTarget(hash: string, search: string): string {
 	const params = new URLSearchParams(search);

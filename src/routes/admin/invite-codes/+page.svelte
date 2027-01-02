@@ -310,7 +310,7 @@
 			>
 				<AlertCircle class="w-5 h-5 text-yellow-500 flex-shrink-0" />
 				<p class="text-sm text-yellow-600 dark:text-yellow-400">
-					{notRequiredParts[0]}<a href="/admin/settings" class="underline">{t('invites.systemSettings')}</a>{notRequiredParts[1]}
+					{notRequiredParts[0]}<a href="/admin/settings/registration" class="underline">{t('invites.systemSettings')}</a>{notRequiredParts[1]}
 				</p>
 			</div>
 		{/if}

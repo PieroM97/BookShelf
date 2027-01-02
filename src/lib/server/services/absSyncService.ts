@@ -158,11 +158,11 @@ async function checkReadiness(): Promise<Readiness> {
 		getSettingAs<boolean>('integration.abs_sync_enabled', 'boolean')
 	]);
 	if (!config.enabled || !syncEnabled) {
-		return { ok: false, message: 'Audiobookshelf sync is disabled. Turn it on in Admin → Settings → Integrations.' };
+		return { ok: false, message: 'Audiobookshelf sync is disabled. Turn it on in Settings → Integrations.' };
 	}
 	if (!config.baseUrl || !config.apiKey) return { ok: false, message: 'Audiobookshelf URL or API key is not set' };
 	const owner = await resolveSyncOwner();
-	if (!owner) return { ok: false, message: 'Sync owner not set. Choose an admin or librarian in Admin → Settings → Integrations.' };
+	if (!owner) return { ok: false, message: 'Sync owner not set. Choose an admin or librarian in Settings → Integrations.' };
 	return { ok: true, config, owner };
 }
 

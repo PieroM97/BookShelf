@@ -41,7 +41,7 @@ export const PUT: RequestHandler = async ({ request, locals }) => {
 		throw error(400, 'Settings object is required');
 	}
 
-	// Saved like the Metadata tab of Admin → Settings (before, changes here were lost on restart)
+	// Saved like the Settings → Metadata page (before, changes here were lost on restart)
 	const invalid = await saveProviderSettings(settings as ProviderSettingsInput);
 	if (invalid) {
 		throw error(400, invalid);

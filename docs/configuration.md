@@ -17,12 +17,12 @@ These are the variables in the compose file and `.env.example`. Everything else 
 | `BODY_SIZE_LIMIT` | No | 500M (in the compose file) | Largest upload accepted. The framework default (512KB) is too small for ebooks |
 | `LOG_DIR` | No | /logs | Where application logs are written |
 | `COVERS_PATH` / `EBOOKS_PATH` | No | ./data/covers, ./data/ebooks | Cover and ebook folders for a manual install (the Docker image uses the volume paths below) |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | No | - | Email for password resets and verification. You can set these in **Admin → Settings → Email** instead; when they are set here, the environment wins |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | No | - | Email for password resets and verification. You can set these in **Settings → Email** instead; when they are set here, the environment wins |
 | `DISABLE_WHATS_NEW` | No | - | Set to `true` to never show admins the "What's New" popup after an update |
 | `UMAMI_SNIPPET` | No | - | An analytics script tag, e.g. `<script defer src="https://cloud.umami.is/script.js" data-website-id="…"></script>`, added to every page. It gets the page's script nonce, and the addresses in its `src` and `data-host-url` may receive its data. Leave unset for no analytics |
 
 !!! note "Configured in the app, not here"
-    Audiobookshelf is set up in **Admin → Settings → Integrations** (the old `ABS_URL` variable is no longer used). Single sign-on providers are set up in **Admin → Settings → SSO**.
+    Audiobookshelf is set up in **Settings → Integrations** (the old `ABS_URL` variable is no longer used). Single sign-on providers are set up in **Settings → SSO**.
 
 ### Finding Your UID/GID
 
@@ -37,7 +37,7 @@ BookShelf keeps its data in these container paths:
 
 | Container Path | Purpose | Compose Volume |
 |---|---|---|
-| `/data` | SQLite database, plus backups in `/data/backups`: the automatic pre-upgrade copies and the archives from **Admin → Settings → Backups** | bookshelf_data |
+| `/data` | SQLite database, plus backups in `/data/backups`: the automatic pre-upgrade copies and the archives from **Settings → Backups** | bookshelf_data |
 | `/logs` | Application logs | bookshelf_logs |
 | `/app/static/covers` | Book cover images | bookshelf_covers |
 | `/app/static/ebooks` | Uploaded ebook files | bookshelf_ebooks |

@@ -13,8 +13,7 @@
 		TestTube,
 		ExternalLink,
 		Eye,
-		EyeOff,
-		ChevronLeft
+		EyeOff
 	} from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import LocalLoginPanel from '#lib/components/admin/LocalLoginPanel.svelte';
@@ -280,12 +279,6 @@
 </svelte:head>
 
 <div class="max-w-4xl mx-auto px-4 py-8">
-	<!-- Back link -->
-	<a href="/admin/settings" class="flex items-center gap-2 text-sm mb-6 hover:underline" style="color: var(--text-muted);">
-		<ChevronLeft class="w-4 h-4" />
-		{t('adminOidc.backToSettings')}
-	</a>
-
 	<div class="flex items-center justify-between mb-8">
 		<div class="flex items-center gap-3">
 			<div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background: var(--bg-tertiary);">

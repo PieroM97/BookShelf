@@ -1,7 +1,7 @@
 /**
  * Where backups live, and the restore swap that runs at startup.
  *
- * A restore never replaces files under the running server. Admin → Settings → Backups checks the
+ * A restore never replaces files under the running server. Settings → Backups checks the
  * archive, takes a pre-restore backup and unpacks everything next to its destination:
  *   <backups>/restore-pending/database.sqlite      the database to put in place
  *   <section folder>/.bookshelf-restore-staging/    covers, photos and (optionally) ebooks

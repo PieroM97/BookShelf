@@ -4,7 +4,7 @@ E-readers only ever see books in your own library.
 
 ## KOReader Sync
 
-1. In **Account & settings → Devices → KOReader Sync**, create your KOReader login (separate from your BookShelf password) and turn sync on.
+1. In **Settings → Devices → KOReader Sync**, create your KOReader login (separate from your BookShelf password) and turn sync on.
 2. Copy the **Sync Server URL** shown there (it looks like `https://bookshelf.example.com/api/koreader`).
 3. In KOReader, open Progress sync, set a custom sync server to that URL, and use **Login** (not Register) with the credentials from step 1.
 
@@ -18,12 +18,12 @@ E-readers only ever see books in your own library.
 - After 20 wrong passwords in 15 minutes, a device's address is refused for 15 minutes.
 
 !!! note "Admins: after upgrading from an older release"
-    Run **Admin → Settings → Storage → Verify & Add Hashes** once so every ebook has its KOReader hash. It never removes a hash, so existing devices keep working.
+    Run **Settings → Storage → Verify & Add Hashes** once so every ebook has its KOReader hash. It never removes a hash, so existing devices keep working.
 
 ## OPDS Catalog
 
-Apps such as KOReader, Moon+ Reader and Calibre can browse and download from `https://bookshelf.example.com/opds`. Sign in with your BookShelf email and password, or with your email and a personal API token (**Account & settings → Security → API Tokens**) as the password. Accounts that use single sign-on, and everyone while password sign-in is turned off for the website, need the token. The feed is private to you and lists only the ebooks in your library. Admins turn it on with **Enable OPDS** in **Admin → Settings → OPDS**.
+Apps such as KOReader, Moon+ Reader and Calibre can browse and download from `https://bookshelf.example.com/opds`. Sign in with your BookShelf email and password, or with your email and a personal API token (**Settings → Security → API Tokens**) as the password. Accounts that use single sign-on, and everyone while password sign-in is turned off for the website, need the token. The feed is private to you and lists only the ebooks in your library. Admins turn it on with **Enable OPDS** in **Settings → OPDS**.
 
 ## Kobo Sync
 
-BookShelf can act as the sync server for a Kobo e-reader. Set it up from **Account & settings → Devices → Kobo Sync**, which has step-by-step device instructions. Tag a book **kobo** to send it to the device; reading progress syncs both ways, and the Kobo Store still works.
+BookShelf can act as the sync server for a Kobo e-reader. Set it up from **Settings → Devices → Kobo Sync**, which has step-by-step device instructions. Tag a book **kobo** to send it to the device; reading progress syncs both ways, and the Kobo Store still works.

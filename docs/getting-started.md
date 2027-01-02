@@ -144,7 +144,7 @@ The first time you open BookShelf, the setup wizard runs:
 
 3. **Configure the Rest in the App**
 
-    Library name, sign-up rules, email, metadata providers, Audiobookshelf and the rest live in **Admin → Settings**. See the [Administration](admin.md) for every tab.
+    Library name, sign-up rules, email, metadata providers, Audiobookshelf and the rest live in **Settings**, under the admin headings (Users, Library, Services, System). See the [Administration](admin.md) for every page.
 
 New installs start with six reading statuses (**Unread, Done, Current, Next, On Hold, DNF**) and four series statuses (**Ongoing, Finished, Parked, DNF**).
 

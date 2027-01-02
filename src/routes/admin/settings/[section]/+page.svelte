@@ -2,11 +2,19 @@
 	import {
 		Settings, FolderOpen, BookOpen, Monitor, Rss, Upload, Save, Check,
 		AlertCircle, Loader2, Database, Eye, EyeOff, FileText,
-		HelpCircle, UserPlus, KeyRound, Users, Shield, Mail, Send, Bell, Hash, Plug, Headphones, RefreshCw, Search, Archive
+		HelpCircle, UserPlus, Users, Mail, Send, Bell, Hash, Plug, Headphones, RefreshCw, Search
 	} from '@lucide/svelte';
 	import AbsLinkModal from '#lib/components/audiobook/AbsLinkModal.svelte';
 	import BackupPanel from '#lib/components/admin/BackupPanel.svelte';
 	import { t, tp, currentLocale, type MessageKey } from '#lib/i18n/index.ts';
+	import { afterNavigate, beforeNavigate } from '$app/navigation';
+	import {
+		SECTION_CATEGORIES,
+		SECTION_LABEL_KEYS,
+		sectionChanges,
+		discardSectionChanges,
+		type AdminSettingsSection
+	} from '#lib/utils/adminSettingsSections.ts';
 
 	interface Placeholder {
 		placeholder: string;
@@ -31,28 +39,28 @@
 
 	let { data } = $props();
 
-	// Tab state
-	type TabId = 'general' | 'storage' | 'metadata' | 'opds' | 'import' | 'registration' | 'email' | 'oidc' | 'ui' | 'notifications' | 'integrations' | 'backups';
-	let activeTab = $state<TabId>('general');
+	// One page per section: /admin/settings/[section]
+	let section: AdminSettingsSection = $derived(data.section);
 
-	// Tab definitions
-	const tabs: { id: TabId; label: string; icon: typeof Settings; description: string }[] = $derived([
-		{ id: 'general', label: t('adminSettings.general'), icon: Settings, description: 'Library and display settings' },
-		{ id: 'storage', label: t('adminSettings.storage'), icon: FolderOpen, description: 'File storage configuration' },
-		{ id: 'metadata', label: t('adminSettings.metadata'), icon: Database, description: 'Book metadata providers' },
-		{ id: 'opds', label: 'OPDS', icon: Rss, description: 'OPDS catalog settings' },
-		{ id: 'import', label: t('adminSettings.import'), icon: Upload, description: 'Import behavior' },
-		{ id: 'registration', label: t('adminSettings.users'), icon: UserPlus, description: 'User registration' },
-		{ id: 'email', label: 'Email', icon: Mail, description: 'SMTP email settings' },
-		{ id: 'oidc', label: 'SSO', icon: KeyRound, description: 'OIDC/SSO providers' },
-		{ id: 'notifications', label: t('adminSettings.notifications'), icon: Bell, description: 'ntfy push notifications' },
-		{ id: 'integrations', label: t('adminSettings.integrations'), icon: Plug, description: 'Audiobookshelf and other services' },
-		{ id: 'backups', label: t('adminSettings.backups'), icon: Archive, description: 'Backup and restore' },
-		{ id: 'ui', label: t('adminSettings.ui'), icon: Monitor, description: 'User interface settings' }
-	]);
-
-	// Local copy of settings for editing
-	let editedSettings = $state<Record<string, string>>({});
+	// What the server holds, and the local copy being edited. Built once: the load runs again
+	// on every section change, and rebuilding here would drop unsaved edits without asking.
+	function settingValues(): Record<string, string> {
+		const values: Record<string, string> = {};
+		for (const category of Object.values(data.settings)) {
+			for (const setting of category as Setting[]) values[setting.key] = setting.value;
+		}
+		return values;
+	}
+	function settingCategories(): Record<string, string> {
+		const categories: Record<string, string> = {};
+		for (const [category, settings] of Object.entries(data.settings)) {
+			for (const setting of settings as Setting[]) categories[setting.key] = category;
+		}
+		return categories;
+	}
+	let savedSettings = $state<Record<string, string>>(settingValues());
+	let editedSettings = $state<Record<string, string>>(settingValues());
+	const categoryOfKey = settingCategories();
 	let isSaving = $state(false);
 	let saveSuccess = $state(false);
 	let saveError = $state('');
@@ -69,21 +77,6 @@
 	let testingEmail = $state(false);
 	let emailTestResult = $state<{ success: boolean; message: string } | null>(null);
 	let showSmtpPassword = $state(false);
-
-	// Map categories to tabs
-	const categoryToTab: Record<string, TabId> = {
-		library: 'general',
-		display: 'general',
-		storage: 'storage',
-		metadata: 'metadata',
-		opds: 'opds',
-		import: 'import',
-		registration: 'registration',
-		email: 'email',
-		notifications: 'notifications',
-		integrations: 'integrations',
-		ui: 'ui'
-	};
 
 	// Audiobookshelf state (the stored API key is never sent to the page)
 	let absApiKeyInput = $state('');
@@ -177,7 +170,7 @@
 	}
 
 	$effect(() => {
-		if (activeTab === 'integrations' && data.isAdmin && absLinkStats === null && !absLinkStatsError) loadAbsLinkStats();
+		if (section === 'integrations' && data.isAdmin && absLinkStats === null && !absLinkStatsError) loadAbsLinkStats();
 	});
 
 	function formatSyncDuration(ms: number | null): string {
@@ -268,17 +261,6 @@
 		if (ebookPattern) updatePatternPreview(ebookPattern, 'ebook');
 		if (coverPattern) updatePatternPreview(coverPattern, 'cover');
 		if (audiobookPattern) updatePatternPreview(audiobookPattern, 'audiobook');
-	});
-
-	// Initialize edited settings from data
-	$effect(() => {
-		const initial: Record<string, string> = {};
-		for (const category of Object.values(data.settings)) {
-			for (const setting of category as Setting[]) {
-				initial[setting.key] = setting.value;
-			}
-		}
-		editedSettings = initial;
 	});
 
 	// Category display info
@@ -449,11 +431,11 @@
 		return role ?? '';
 	}
 
-	// Get settings for a specific tab
-	function getSettingsForTab(tabId: TabId): [string, Setting[]][] {
+	// Get settings for a specific section
+	function getSettingsForSection(id: AdminSettingsSection): [string, Setting[]][] {
 		const result: [string, Setting[]][] = [];
 		for (const [category, settings] of Object.entries(data.settings)) {
-			if (categoryToTab[category] === tabId) {
+			if (SECTION_CATEGORIES[id].includes(category)) {
 				result.push([category, settings as Setting[]]);
 			}
 		}
@@ -470,9 +452,10 @@
 		saveError = '';
 
 		try {
-			// Only send the Audiobookshelf key when a new one was entered
-			const newAbsApiKey = absApiKeyInput.trim();
-			const payload: Record<string, string> = { ...editedSettings };
+			// Only this section's changes; the Audiobookshelf key only when a new one was entered
+			const changes = sectionChanges(section, editedSettings, savedSettings, categoryOfKey);
+			const newAbsApiKey = section === 'integrations' ? absApiKeyInput.trim() : '';
+			const payload: Record<string, string> = { ...changes };
 			if (newAbsApiKey) payload['integration.abs_api_key'] = newAbsApiKey;
 
 			const response = await fetch('/api/settings', {
@@ -486,6 +469,7 @@
 				throw new Error(err.message || t('adminSettings.saveFailed'));
 			}
 
+			savedSettings = { ...savedSettings, ...changes };
 			if (newAbsApiKey) {
 				absApiKeySet = true;
 				absApiKeyInput = '';
@@ -499,6 +483,29 @@
 			isSaving = false;
 		}
 	}
+
+	function hasUnsavedChanges(): boolean {
+		if (section === 'integrations' && absApiKeyInput.trim()) return true;
+		return Object.keys(sectionChanges(section, editedSettings, savedSettings, categoryOfKey)).length > 0;
+	}
+
+	// Leaving a section with unsaved changes asks first, as in the account sections;
+	// leaving anyway puts that section back to its saved values
+	beforeNavigate((navigation) => {
+		if (navigation.type === 'leave' || !hasUnsavedChanges()) return;
+		if (!confirm(t('account.unsavedConfirm'))) {
+			navigation.cancel();
+			return;
+		}
+		editedSettings = discardSectionChanges(section, editedSettings, savedSettings, categoryOfKey);
+		absApiKeyInput = '';
+	});
+
+	// A save message is about the section it was saved from: the next section starts clean
+	afterNavigate(() => {
+		saveError = '';
+		saveSuccess = false;
+	});
 
 	function renderInput(setting: Setting) {
 		const value = editedSettings[setting.key] ?? setting.value;
@@ -685,27 +692,26 @@
 		}
 	}
 
-	// Fetch hash stats when switching to storage tab
+	// Fetch hash stats on the storage section
 	$effect(() => {
-		if (activeTab === 'storage' && data.isAdmin) {
+		if (section === 'storage' && data.isAdmin) {
 			fetchHashStats();
 		}
 	});
 </script>
 
 <svelte:head>
-	<title>{t('adminSettings.pageTitle')}</title>
+	<title>{t(SECTION_LABEL_KEYS[section])} | {t('settings.title')}</title>
 </svelte:head>
 
 <div class="max-w-5xl mx-auto px-4 py-8">
 	<!-- Header -->
 	<div class="flex items-center justify-between mb-6">
 		<div>
-			<h1 class="text-2xl font-bold" style="color: var(--text-primary);">{t('adminSettings.title')}</h1>
-			<p class="text-sm mt-1" style="color: var(--text-secondary);">{t('adminSettings.subtitle')}</p>
+			<h1 class="text-2xl font-bold" style="color: var(--text-primary);">{t(SECTION_LABEL_KEYS[section])}</h1>
 		</div>
 
-		{#if data.isAdmin && activeTab !== 'oidc' && activeTab !== 'backups'}
+		{#if data.isAdmin && section !== 'backups'}
 			<button
 				class="flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors"
 				style="background: var(--accent); color: white;"
@@ -743,50 +749,11 @@
 		</div>
 	{/if}
 
-	<!-- Tabs -->
-	<div class="flex gap-1 mb-6 p-1 rounded-xl overflow-x-auto" style="background: var(--bg-secondary);">
-		{#each tabs as tab}
-			<button
-				class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors"
-				class:active-tab={activeTab === tab.id}
-				style="color: {activeTab === tab.id ? 'white' : 'var(--text-secondary)'}; background: {activeTab === tab.id ? 'var(--accent)' : 'transparent'};"
-				onclick={() => activeTab = tab.id}
-			>
-				<tab.icon class="w-4 h-4" />
-				{tab.label}
-			</button>
-		{/each}
-	</div>
-
-	<!-- Tab Content -->
+	<!-- Section content -->
 	<div class="space-y-6">
-		{#if activeTab === 'oidc'}
-			<!-- OIDC Tab - Link to dedicated page -->
-			<div class="rounded-xl p-8 text-center" style="background: var(--bg-secondary);">
-				<div class="w-16 h-16 mx-auto rounded-xl flex items-center justify-center mb-4" style="background: var(--bg-tertiary);">
-					<KeyRound class="w-8 h-8" style="color: var(--accent);" />
-				</div>
-				<h2 class="text-xl font-semibold mb-2" style="color: var(--text-primary);">{t('adminSettings.ssoTitle')}</h2>
-				<p class="mb-6" style="color: var(--text-muted);">
-					{t('adminSettings.ssoIntro')}
-				</p>
-				<p class="local-login-status text-sm mb-6" style="color: var(--text-secondary);">
-					{t('adminSettings.passwordSignIn')} <strong>{data.localLoginDisabled ? t('adminSettings.off') : t('adminSettings.on')}</strong>
-					<a href="/admin/settings/oidc" class="hover:underline" style="color: var(--accent);">{t('adminSettings.change')}</a>
-				</p>
-				<a
-					href="/admin/settings/oidc"
-					class="inline-flex items-center gap-2 px-6 py-3 rounded-lg font-medium transition-colors"
-					style="background: var(--accent); color: white;"
-				>
-					<Shield class="w-5 h-5" />
-					{t('adminSettings.manageSso')}
-				</a>
-			</div>
-
-		{:else if activeTab === 'backups'}
+		{#if section === 'backups'}
 			<BackupPanel />
-		{:else if activeTab === 'email'}
+		{:else if section === 'email'}
 			<!-- Email/SMTP Settings Tab -->
 			<div class="rounded-xl overflow-hidden" style="background: var(--bg-secondary);">
 				<div class="p-4 border-b flex items-center justify-between" style="border-color: var(--border-color);">
@@ -1008,7 +975,7 @@
 				</p>
 			</div>
 
-		{:else if activeTab === 'notifications'}
+		{:else if section === 'notifications'}
 			<!-- ntfy Notifications Tab -->
 			<div class="rounded-xl overflow-hidden" style="background: var(--bg-secondary);">
 				<div class="p-4 border-b flex items-center gap-3" style="border-color: var(--border-color);">
@@ -1123,7 +1090,7 @@
 				</p>
 			</div>
 
-		{:else if activeTab === 'integrations'}
+		{:else if section === 'integrations'}
 			<!-- Integrations Tab -->
 			<div class="rounded-xl overflow-hidden" style="background: var(--bg-secondary);">
 				<div class="p-4 border-b flex items-center justify-between" style="border-color: var(--border-color);">
@@ -1628,7 +1595,7 @@
 
 		{:else}
 			<!-- Dynamic Settings Tabs -->
-			{@const tabSettings = getSettingsForTab(activeTab)}
+			{@const tabSettings = getSettingsForSection(section)}
 
 			{#each tabSettings as [category, settings]}
 				{@const info = categoryInfo[category] || { icon: Settings, title: category, description: '' }}
@@ -1789,7 +1756,7 @@
 			{/each}
 
 			<!-- MD5 Hash Generation Section -->
-			{#if activeTab === 'storage' && data.isAdmin}
+			{#if section === 'storage' && data.isAdmin}
 				<div class="rounded-xl overflow-hidden" style="background: var(--bg-secondary);">
 					<div class="p-4 border-b flex items-center gap-3" style="border-color: var(--border-color);">
 						<div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background: var(--bg-tertiary);">
@@ -1881,7 +1848,7 @@
 			{/if}
 
 			<!-- Storage info box -->
-			{#if activeTab === 'storage'}
+			{#if section === 'storage'}
 				<div class="p-4 rounded-lg" style="background: var(--bg-secondary);">
 					<h3 class="font-medium mb-2" style="color: var(--text-primary);">{t('adminSettings.storageAboutTitle')}</h3>
 					<p class="text-sm" style="color: var(--text-muted);">
@@ -1904,7 +1871,7 @@
 				</div>
 			{/if}
 
-			<!-- Empty state for tabs with no settings -->
+			<!-- Empty state for sections with no settings -->
 			{#if tabSettings.length === 0}
 				<div class="rounded-xl p-8 text-center" style="background: var(--bg-secondary);">
 					<p style="color: var(--text-muted);">{t('adminSettings.noSettings')}</p>

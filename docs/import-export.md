@@ -29,4 +29,4 @@ See [Adding Books](library.md#adding-books).
 Exports include only the books you can see, with your own status, rating and notes.
 
 !!! warning "Exports are not a full backup"
-    To back up the whole server (all users, settings, sessions, covers and ebooks), use **Admin → Settings → Backups**. See [Backups and Restore](admin.md#backups-and-restore).
+    To back up the whole server (all users, settings, sessions, covers and ebooks), use **Settings → Backups**. See [Backups and Restore](admin.md#backups-and-restore).

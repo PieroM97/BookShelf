@@ -221,7 +221,7 @@
 				· {nextRunLabel}
 				{#if overview.owner} · {t('adminAbs.ownedBy', { name: overview.owner.username })}{/if}
 				· {tp('adminAbs.linkedCount', overview.linkedCount)} · {tp('adminAbs.unlinkedAudio', overview.unlinkedAudioCount)}
-				· <a href="/admin/settings" class="underline">{t('nav.settings')}</a>
+				· <a href="/admin/settings/integrations" class="underline">{t('adminSettings.integrations')}</a>
 			</p>
 		</div>
 		<div class="flex gap-2">
@@ -244,7 +244,7 @@
 			{:else}
 				{t('adminAbs.noOwner')}
 			{/if}
-			<a href="/admin/settings" class="underline" style="color: var(--accent);">{t('adminAbs.settingsPath')}</a>.
+			<a href="/admin/settings/integrations" class="underline" style="color: var(--accent);">{t('adminAbs.settingsPath')}</a>.
 		</div>
 	{/if}
 

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 	import Sidebar from '#lib/components/layout/Sidebar.svelte';
+	import SettingsSidebar from '#lib/components/layout/SettingsSidebar.svelte';
 	import TopNavbar from '#lib/components/layout/TopNavbar.svelte';
 	import UpdateBanner from '#lib/components/layout/UpdateBanner.svelte';
 	import Toast from '#lib/components/ui/Toast.svelte';
@@ -10,6 +11,9 @@
 	import { finishDateRequest } from '#lib/stores/finishDate.ts';
 	import { toasts } from '#lib/stores/toast.ts';
 	import { page } from '$app/state';
+	import { afterNavigate } from '$app/navigation';
+	import { isSettingsPath, libraryReturnPath } from '#lib/utils/settingsNav.ts';
+	import { libraryReturn } from '#lib/stores/libraryReturn.ts';
 
 	let { children, data } = $props();
 
@@ -19,6 +23,16 @@
 	// Check if we're on special pages (no layout)
 	let isReaderPage = $derived(page.url.pathname.startsWith('/reader/'));
 	let isLoginPage = $derived(page.url.pathname === '/login');
+
+	// Account and admin pages show the settings sidebar instead of the library one
+	let inSettings = $derived(isSettingsPath(page.url.pathname));
+
+	// A tap in the mobile drawer closes it; library pages are remembered for "back to books"
+	afterNavigate(({ to }) => {
+		sidebarOpen = false;
+		const back = to ? libraryReturnPath(to.url) : null;
+		if (back) libraryReturn.set(back);
+	});
 </script>
 
 {#if isReaderPage || isLoginPage}
@@ -35,7 +49,11 @@
 			<!-- Sidebar - Desktop -->
 			{#if data.user}
 				<div class="hidden lg:flex lg:flex-shrink-0">
-					<Sidebar data={data.sidebar} />
+					{#if inSettings}
+						<SettingsSidebar role={data.user.role} />
+					{:else}
+						<Sidebar data={data.sidebar} />
+					{/if}
 				</div>
 			{/if}
 
@@ -50,7 +68,11 @@
 					></button>
 					<!-- Sidebar -->
 					<div class="absolute left-0 top-0 h-full w-64 slide-in-left">
-						<Sidebar data={data.sidebar} />
+						{#if inSettings}
+							<SettingsSidebar role={data.user.role} />
+						{:else}
+							<Sidebar data={data.sidebar} />
+						{/if}
 					</div>
 				</div>
 			{/if}

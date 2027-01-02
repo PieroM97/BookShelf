@@ -60,7 +60,7 @@ function createPreMigrationBackup(): string | null {
 	}
 }
 
-// A restore staged on Admin → Settings → Backups is swapped in here, before the database opens
+// A restore staged on Settings → Backups is swapped in here, before the database opens
 applyPendingRestoreAtBoot(databasePath);
 
 const sqlite = new Database(databasePath);

@@ -10,7 +10,7 @@ There are two ways to sign in, and you can use both at once.
 
 ## Profile Photo
 
-- In **My Account**, **Change photo** picks a JPG, PNG, WebP or GIF up to 10 MB; it is cropped to a centred square automatically. **Remove photo** goes back to your initial.
+- In **Settings → Profile**, **Change photo** picks a JPG, PNG, WebP or GIF up to 10 MB; it is cropped to a centred square automatically. **Remove photo** goes back to your initial.
 - The photo appears in the top bar and in the admin's user list. Each person manages only their own photo.
 
 ## Interface Language
@@ -26,17 +26,17 @@ There are two ways to sign in, and you can use both at once.
 
 ## Who Can Create an Account
 
-Under **Admin → Settings → Users**:
+Under **Settings → Registration**:
 
 - **Allow Public Signup** - anyone can use the sign-up page
 - **Require Email Verification** - new accounts confirm their email first
 - **Require Admin Approval** - an admin approves each new account
-- **Require Invite Code** - sign-up needs a code from **Admin → Invite Codes**
+- **Require Invite Code** - sign-up needs a code from **Settings → Invite Codes**
 - **Default Role for New Users** - usually `member` (see [Members and Roles](sharing.md#members-and-roles))
 
 ## Single Sign-On (OpenID Connect)
 
-Providers are added in the app at **Admin → Settings → SSO → Manage SSO Providers**. There are no environment variables for single sign-on, but `ORIGIN` must be your real public address, because the callback URL is built from it.
+Providers are added in the app at **Settings → SSO**. There are no environment variables for single sign-on, but `ORIGIN` must be your real public address, because the callback URL is built from it.
 
 ### What the Identity Provider Needs
 
@@ -60,7 +60,7 @@ Providers are added in the app at **Admin → Settings → SSO → Manage SSO Pr
 ### What Happens to Existing Local Accounts
 
 - Nothing is merged automatically. If the provider's email matches an existing account (letter case ignored), the person is asked for that account's password once to link the two. After that, the provider button signs them straight in.
-- Signed-in users can also link or unlink providers under **Account & settings → Security → Connected Accounts**.
+- Signed-in users can also link or unlink providers under **Settings → Security → Connected Accounts**.
 - Accounts still waiting for approval, or not approved, cannot sign in through a provider.
 - Removing someone from the required group stops new single sign-on sign-ins only. Their existing sessions and any local password keep working.
 

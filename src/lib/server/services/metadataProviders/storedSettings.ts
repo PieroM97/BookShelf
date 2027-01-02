@@ -1,5 +1,5 @@
 /**
- * The metadata provider switches, API keys and Audible store saved on Admin → Settings → Metadata,
+ * The metadata provider switches, API keys and Audible store saved on Settings → Metadata,
  * applied to the provider registry before each use (search, details, the provider list) and
  * written by PUT /api/metadata/providers.
  */

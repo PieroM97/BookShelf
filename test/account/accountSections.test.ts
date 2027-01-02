@@ -4,7 +4,6 @@ import {
 	accountHref,
 	sectionForPath,
 	legacySettingsTarget,
-	goToPickedSection,
 	APPEARANCE_FIELDS,
 	NOTIFICATION_FIELDS,
 	pickFields,
@@ -86,20 +85,5 @@ describe('preference fields', () => {
 		const edited = { ...saved, ntfyTopic: 'changed' };
 		expect(hasUnsavedChanges(edited, saved, APPEARANCE_FIELDS)).toBe(false);
 		expect(hasUnsavedChanges(edited, saved, NOTIFICATION_FIELDS)).toBe(true);
-	});
-});
-
-describe('goToPickedSection', () => {
-	it('puts the picker back on the current section when the navigation is cancelled', async () => {
-		const select = { value: '/account/notifications' };
-		await goToPickedSection(select, async () => {}, () => '/account/appearance');
-		expect(select.value).toBe('/account/appearance');
-	});
-
-	it('leaves the picker on the new section when the navigation completes', async () => {
-		let current = '/account/appearance';
-		const select = { value: '/account/notifications' };
-		await goToPickedSection(select, async (path) => { current = path; }, () => current);
-		expect(select.value).toBe('/account/notifications');
 	});
 });

@@ -112,11 +112,11 @@ The one in `APP_TIMEZONE` (an IANA name such as `Europe/London`; default `Americ
 
 ### Can I sign in with Authentik, Keycloak, Google or GitHub?
 
-Yes, through OpenID Connect. Add a provider in **Admin → Settings → SSO → Manage SSO Providers** with its issuer URL, client ID and client secret, and register `https://bookshelf.example.com/auth/oidc/callback` as the redirect URI in the provider. There are no environment variables for it; `ORIGIN` just has to be your real address. Full steps are in [Signing in](signing-in.md#single-sign-on-openid-connect).
+Yes, through OpenID Connect. Add a provider in **Settings → SSO** with its issuer URL, client ID and client secret, and register `https://bookshelf.example.com/auth/oidc/callback` as the redirect URI in the provider. There are no environment variables for it; `ORIGIN` just has to be your real address. Full steps are in [Signing in](signing-in.md#single-sign-on-openid-connect).
 
 ### What happens to my existing account when I add single sign-on?
 
-Nothing changes until you use it. The first time you sign in through a provider whose email matches your account, BookShelf asks for your BookShelf password once to link them. You can also link it yourself from **Account & settings → Security → Connected Accounts**. Accounts are never merged automatically, and your password keeps working unless an admin turns password sign-in off.
+Nothing changes until you use it. The first time you sign in through a provider whose email matches your account, BookShelf asks for your BookShelf password once to link them. You can also link it yourself from **Settings → Security → Connected Accounts**. Accounts are never merged automatically, and your password keeps working unless an admin turns password sign-in off.
 
 ### Can new people get an account just by signing in with the provider?
 
@@ -153,7 +153,7 @@ They were removed because both sites block requests from servers. Goodreads CSV 
 
 ### Can I read books on my e-reader?
 
-Yes, three ways. KOReader and Kobo sync are set up under **Account & settings → Devices**:
+Yes, three ways. KOReader and Kobo sync are set up under **Settings → Devices**:
 
 - **KOReader sync** - progress syncs between KOReader and BookShelf
 - **OPDS** - browse and download at `/opds` from KOReader, Moon+ Reader, Calibre and similar apps
@@ -189,13 +189,13 @@ Yes. Each person has their own library and their own status, rating, notes and p
 
 The book page lists the rest of the series and more by the same author in strips of their own. **You might also like** covers the rest of your library: books sharing the genre or tags, ranked by the genre first and then the number of shared tags, with the ones you haven't read first.
 
-After them, the same strip adds up to 8 books you don't have yet, marked *Not in your library*, when an admin has switched on Hardcover with an API key (Admin → Settings → Metadata). BookShelf finds the book on Hardcover (by ISBN, else by title and author, translations included) and picks books whose genres and moods, as Hardcover readers tagged them, are closest to it, a little ahead when more people read them. Books you can already open, other books in the same series or by the same authors, and further volumes of another series (you get its first volume) are left out. Tap a cover to open it on Hardcover, or **+** to add it to your library with the status Next (or Wishlist, if your library has it). The list is saved for 30 days per book; changing a book's title, ISBN or authors looks again.
+After them, the same strip adds up to 8 books you don't have yet, marked *Not in your library*, when an admin has switched on Hardcover with an API key (Settings → Metadata). BookShelf finds the book on Hardcover (by ISBN, else by title and author, translations included) and picks books whose genres and moods, as Hardcover readers tagged them, are closest to it, a little ahead when more people read them. Books you can already open, other books in the same series or by the same authors, and further volumes of another series (you get its first volume) are left out. Tap a cover to open it on Hardcover, or **+** to add it to your library with the status Next (or Wishlist, if your library has it). The list is saved for 30 days per book; changing a book's title, ISBN or authors looks again.
 
 ## Listening
 
 ### Can I track audiobooks?
 
-Yes, through [Audiobookshelf](https://www.audiobookshelf.org). BookShelf no longer stores or plays audio files itself. An admin links the Audiobookshelf server in **Admin → Settings → Integrations**; linked books get Listen and Play buttons, audiobook details, and your listening progress. You can still track any audiobook by hand with an audio format and a narrator.
+Yes, through [Audiobookshelf](https://www.audiobookshelf.org). BookShelf no longer stores or plays audio files itself. An admin links the Audiobookshelf server in **Settings → Integrations**; linked books get Listen and Play buttons, audiobook details, and your listening progress. You can still track any audiobook by hand with an audio format and a narrator.
 
 ### Does listening progress count as reading progress?
 
@@ -231,7 +231,7 @@ No. Your status, rating, notes, dates and position are yours alone, and so are t
 Your personal books are private unless you:
 
 1. Promote a book to the public library
-2. Share your library with someone under **Account & settings → Sharing → Library Sharing**
+2. Share your library with someone under **Settings → Sharing → Library Sharing**
 3. Create a widget (it shows only what that widget is for, and only while an admin has widgets turned on)
 
 Admins can manage every book on the server. Member email addresses are visible only to admins.
@@ -259,7 +259,7 @@ If password sign-in is turned off, use your saved emergency sign-in URL to reach
 1. Import completed successfully (check notifications)
 2. No filters applied (clear all filters)
 3. You're on the right tab: your own library or the public library
-4. Check Admin → Data Cleanup for duplicates
+4. Check Settings → Data Cleanup for duplicates
 
 ### I can see a book but can't open it
 
@@ -274,13 +274,13 @@ Reading needs the book in your own library. Click **Add and read**. If the book 
 - Provider is down (try a different provider)
 - Invalid ISBN (verify ISBN is correct)
 
-**Solution:** Admin → Settings → Metadata - enable several providers. Upload a cover by hand as a fallback.
+**Solution:** Settings → Metadata - enable several providers. Upload a cover by hand as a fallback.
 
 ### KOReader doesn't sync a book
 
 1. The book must be in your library (or be public, in which case the first push adds it)
-2. Sync must be on in **Account & settings → Devices → KOReader Sync**, and the device must use **Login**, not Register
-3. An admin should run **Verify & Add Hashes** (Admin → Settings → Storage) after upgrading
+2. Sync must be on in **Settings → Devices → KOReader Sync**, and the device must use **Login**, not Register
+3. An admin should run **Verify & Add Hashes** (Settings → Storage) after upgrading
 4. If the file on the device differs from the one in BookShelf, link the entry by hand from the KOReader Sync card
 
 ### Ebook won't open in reader
@@ -348,7 +348,7 @@ BookShelf contacts other servers only for:
 
 ### How do I back up my data?
 
-**Admin → Settings → Backups** writes one `.tar.gz` with the database, covers, photos and, if you want them, the ebooks, while BookShelf keeps running. It can also back up on a schedule and keep the last few. Download the archives or copy `/data/backups` somewhere else. See [Backups and Restore](admin.md#backups-and-restore).
+**Settings → Backups** writes one `.tar.gz` with the database, covers, photos and, if you want them, the ebooks, while BookShelf keeps running. It can also back up on a schedule and keep the last few. Download the archives or copy `/data/backups` somewhere else. See [Backups and Restore](admin.md#backups-and-restore).
 
 To do it by hand instead, a full backup is the `/data` folder (the SQLite database) plus the covers, photos and ebooks folders. The database runs in WAL mode, so copy it while BookShelf is stopped, or copy `bookshelf.sqlite` together with any `bookshelf.sqlite-wal` and `-shm` files.
 
@@ -368,7 +368,7 @@ Keep your `.env` file with the backup. Without the same `SESSION_SECRET`, stored
 
 ### How do I restore a backup?
 
-For an archive from **Admin → Settings → Backups**: click **Restore** next to it (or upload it first), then restart BookShelf when the banner asks. BookShelf checks the archive and backs up the current library before anything changes. See [Restoring](admin.md#restoring).
+For an archive from **Settings → Backups**: click **Restore** next to it (or upload it first), then restart BookShelf when the banner asks. BookShelf checks the archive and backs up the current library before anything changes. See [Restoring](admin.md#restoring).
 
 For a backup copied by hand:
 

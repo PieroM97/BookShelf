@@ -54,7 +54,7 @@ export const init: ServerInit = () => {
 		log.error('Failed to start the author photo and first publication scheduler', { error: e instanceof Error ? e.message : String(e) });
 	}
 	try {
-		// Automatic backups with retention (Admin → Settings → Backups)
+		// Automatic backups with retention (Settings → Backups)
 		startBackupScheduler();
 	} catch (e) {
 		log.error('Failed to start the backup scheduler', { error: e instanceof Error ? e.message : String(e) });

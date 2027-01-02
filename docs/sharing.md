@@ -2,7 +2,7 @@ This page covers the public library, sharing your library, and member roles.
 
 ## Public Library & Sharing
 
-The public library is an optional shared shelf every user can browse. An admin can turn it off in **Admin → Settings → General** (**Enable Public Library**).
+The public library is an optional shared shelf every user can browse. An admin can turn it off in **Settings → General** (**Enable Public Library**).
 
 ### Promoting Books
 
@@ -17,11 +17,11 @@ The public library is an optional shared shelf every user can browse. An admin c
 
 ### Sharing Your Library with Someone
 
-**Account & settings → Sharing → Library Sharing** lets you open your personal library to another user (View Only, Can Edit, or Full Access). Your personal books are not readable by others unless you share them this way or promote them. If a share is removed, the other person keeps their ratings and notes, but opening the file is refused until it is shared again.
+**Settings → Sharing → Library Sharing** lets you open your personal library to another user (View Only, Can Edit, or Full Access). Your personal books are not readable by others unless you share them this way or promote them. If a share is removed, the other person keeps their ratings and notes, but opening the file is refused until it is shared again.
 
 ## Members and Roles
 
-Admins manage accounts in **Admin → Users** (and invite codes in **Admin → Invite Codes**). Each account has one role:
+Admins manage accounts in **Settings → Users** (and invite codes in **Settings → Invite Codes**). Each account has one role:
 
 | Role | Can do |
 |---|---|

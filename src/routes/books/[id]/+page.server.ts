@@ -54,7 +54,7 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 		ebookMissing = !ebookExists(book.ebookPath);
 	}
 
-	// Audiobookshelf deep link base URL; null unless the integration is enabled in Admin → Settings → Integrations
+	// Audiobookshelf deep link base URL; null unless the integration is enabled in Settings → Integrations
 	const absBaseUrl = await getAbsLinkBaseUrl();
 
 	return {

@@ -1,7 +1,7 @@
 /**
  * Audiobookshelf integration: config, REST client, item helpers and the read-only features
  *
- * Configured entirely from Admin → Settings → Integrations:
+ * Configured entirely from Settings → Integrations:
  *   integration.abs_enabled   - master toggle
  *   integration.abs_base_url  - ABS server URL
  *   integration.abs_api_key   - ABS API key (sent as Authorization: Bearer)

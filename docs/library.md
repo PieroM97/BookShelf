@@ -67,7 +67,7 @@ Pasting works for anyone who can edit the book. JPG, PNG, GIF and WebP images up
 
 Drop ebook files into a folder and have them queued for import:
 
-1. Open **Admin → BookDrop** and set it up
+1. Open **Settings → BookDrop** and set it up
 2. Map a host folder to the watch folder (in Docker, e.g. `/app/bookdrop`)
 3. Drop EPUB, PDF or CBZ files into the folder
 4. Review the queue and import; imported books belong to the person who imported them

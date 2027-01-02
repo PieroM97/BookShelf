@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.84.0] - 2027-01-02
+
+### Changed
+- **Settings**: account and administration now live in one area, opened from a single *Settings* entry in the user menu. On its pages the library sidebar gives way to the settings sidebar: *Account* (Profile, Security, Appearance & reading, Notifications, Devices, Connected services, Sharing) and, for admins only, *Users*, *Library*, *Services* and *System*, with every admin page listed once. *Back to books* at the top returns to the library page you came from; on phones the same list opens from the menu button.
+- **System Settings**: its tabs are now pages of their own, each with its own address (`/admin/settings/storage`, …). *Save Changes* saves that page only, and leaving a page with unsaved changes asks first, as in the account sections. `/admin/settings` opens General, and SSO opens the single sign-on page directly.
+- The Admin section of the library sidebar and the admin list of the user menu are gone. Messages and docs that said "Admin → Settings → …" or "Account & settings → …" now say "Settings → …".
+
 ## [2.83.1] - 2027-01-02
 
 ### Fixed

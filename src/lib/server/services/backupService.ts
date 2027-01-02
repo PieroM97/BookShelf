@@ -1,5 +1,5 @@
 /**
- * Backup and restore (Admin → Settings → Backups).
+ * Backup and restore (Settings → Backups).
  *
  * A backup is one .tar.gz in the backups folder next to the database (see backupArchive.ts for
  * the layout): a snapshot of the database taken with SQLite's online backup API, which is safe

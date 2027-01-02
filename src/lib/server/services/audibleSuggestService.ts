@@ -134,7 +134,7 @@ type Readiness = { ok: true } | { ok: false; message: string };
 
 async function checkReadiness(): Promise<Readiness> {
 	if (!(await getSettingAs<boolean>('metadata.audible_enabled', 'boolean'))) {
-		return { ok: false, message: 'Audible is turned off. Turn it on in Admin → Settings → Metadata.' };
+		return { ok: false, message: 'Audible is turned off. Turn it on in Settings → Metadata.' };
 	}
 	return { ok: true };
 }

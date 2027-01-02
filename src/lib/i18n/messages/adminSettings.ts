@@ -1,9 +1,6 @@
 /** Admin: system settings and backups */
 export const en = {
 	// Page
-	'adminSettings.pageTitle': 'System Settings - Admin - BookShelf',
-	'adminSettings.title': 'System Settings',
-	'adminSettings.subtitle': 'Configure application-wide settings',
 	'adminSettings.saved': 'Saved!',
 	'adminSettings.saveChanges': 'Save Changes',
 	'adminSettings.saveFailed': 'Failed to save settings',
@@ -16,11 +13,8 @@ export const en = {
 	'adminSettings.storage': 'Storage',
 	'adminSettings.metadata': 'Metadata',
 	'adminSettings.import': 'Import',
-	'adminSettings.users': 'Users',
-	'adminSettings.notifications': 'Notifications',
 	'adminSettings.integrations': 'Integrations',
 	'adminSettings.backups': 'Backups',
-	'adminSettings.ui': 'UI',
 	'adminSettings.storageDesc': 'Configure where files are stored on the server',
 	'adminSettings.library': 'Library',
 	'adminSettings.libraryDesc': 'General library settings',
@@ -132,13 +126,6 @@ export const en = {
 	'adminSettings.phFilename': 'Original filename (sanitized)',
 
 	// SSO tab
-	'adminSettings.ssoTitle': 'Single Sign-On (SSO)',
-	'adminSettings.ssoIntro': 'Configure OIDC providers like Google, GitHub, Authentik, or Keycloak for SSO authentication.',
-	'adminSettings.passwordSignIn': 'Password sign-in:',
-	'adminSettings.on': 'on',
-	'adminSettings.off': 'off',
-	'adminSettings.change': '(change)',
-	'adminSettings.manageSso': 'Manage SSO Providers',
 
 	// Email tab
 	'adminSettings.emailIntro': 'Configure email delivery for notifications',
@@ -227,7 +214,7 @@ export const en = {
 	'adminSettings.listeningBefore': 'Each person connects their own Audiobookshelf account in their Account settings and turns',
 	'adminSettings.listeningToggle': 'Sync my listening',
 	'adminSettings.listeningMiddle': 'on themselves; it runs with each sync above. See',
-	'adminSettings.listeningLink': 'Admin → Audiobookshelf Sync → Members',
+	'adminSettings.listeningLink': 'Settings → Audiobookshelf Sync → Members',
 	'adminSettings.absPushback': 'Fill blank authors and narrators',
 	'adminSettings.absPushbackHelp':
 		"When an Audiobookshelf item has no author or narrator, send the linked book's. Existing Audiobookshelf values are never overwritten.",
@@ -447,9 +434,6 @@ export const en = {
 } as const;
 
 export const it: Record<keyof typeof en, string> = {
-	'adminSettings.pageTitle': 'Impostazioni di sistema - Amministrazione - BookShelf',
-	'adminSettings.title': 'Impostazioni di sistema',
-	'adminSettings.subtitle': "Configura le impostazioni di tutta l'applicazione",
 	'adminSettings.saved': 'Salvate!',
 	'adminSettings.saveChanges': 'Salva le modifiche',
 	'adminSettings.saveFailed': 'Impossibile salvare le impostazioni',
@@ -461,11 +445,8 @@ export const it: Record<keyof typeof en, string> = {
 	'adminSettings.storage': 'Archiviazione',
 	'adminSettings.metadata': 'Metadati',
 	'adminSettings.import': 'Importazione',
-	'adminSettings.users': 'Utenti',
-	'adminSettings.notifications': 'Notifiche',
 	'adminSettings.integrations': 'Integrazioni',
 	'adminSettings.backups': 'Backup',
-	'adminSettings.ui': 'Interfaccia',
 	'adminSettings.storageDesc': 'Configura dove vengono salvati i file sul server',
 	'adminSettings.library': 'Libreria',
 	'adminSettings.libraryDesc': 'Impostazioni generali della libreria',
@@ -576,13 +557,6 @@ export const it: Record<keyof typeof en, string> = {
 	'adminSettings.phLanguage': 'Codice della lingua',
 	'adminSettings.phFilename': 'Nome originale del file (ripulito)',
 
-	'adminSettings.ssoTitle': 'Single sign-on (SSO)',
-	'adminSettings.ssoIntro': "Configura provider OIDC come Google, GitHub, Authentik o Keycloak per l'accesso SSO.",
-	'adminSettings.passwordSignIn': 'Accesso con password:',
-	'adminSettings.on': 'attivo',
-	'adminSettings.off': 'disattivato',
-	'adminSettings.change': '(cambia)',
-	'adminSettings.manageSso': 'Gestisci i provider SSO',
 
 	'adminSettings.emailIntro': "Configura l'invio delle email per le notifiche",
 	'adminSettings.configuredViaEnv': "Configurato dall'ambiente",
@@ -671,7 +645,7 @@ export const it: Record<keyof typeof en, string> = {
 		"Ogni persona collega il proprio account Audiobookshelf nelle impostazioni dell'account e attiva",
 	'adminSettings.listeningToggle': 'Sincronizza i miei ascolti',
 	'adminSettings.listeningMiddle': 'in autonomia; si esegue insieme a ogni sincronizzazione qui sopra. Vedi',
-	'adminSettings.listeningLink': 'Amministrazione → Sincronizzazione Audiobookshelf → Membri',
+	'adminSettings.listeningLink': 'Impostazioni → Sincronizzazione Audiobookshelf → Membri',
 	'adminSettings.absPushback': 'Completa autori e narratori mancanti',
 	'adminSettings.absPushbackHelp':
 		'Se un elemento di Audiobookshelf non ha autore o narratore, invia quelli del libro collegato. I valori già presenti in Audiobookshelf non vengono mai sovrascritti.',
@@ -890,9 +864,6 @@ export const it: Record<keyof typeof en, string> = {
 };
 
 export const fr: Record<keyof typeof en, string> = {
-	'adminSettings.pageTitle': 'Paramètres système - Administration - BookShelf',
-	'adminSettings.title': 'Paramètres système',
-	'adminSettings.subtitle': "Configurer les paramètres de toute l'application",
 	'adminSettings.saved': 'Enregistré !',
 	'adminSettings.saveChanges': 'Enregistrer les modifications',
 	'adminSettings.saveFailed': "Échec de l'enregistrement des paramètres",
@@ -903,11 +874,8 @@ export const fr: Record<keyof typeof en, string> = {
 	'adminSettings.storage': 'Stockage',
 	'adminSettings.metadata': 'Métadonnées',
 	'adminSettings.import': 'Importation',
-	'adminSettings.users': 'Utilisateurs',
-	'adminSettings.notifications': 'Notifications',
 	'adminSettings.integrations': 'Intégrations',
 	'adminSettings.backups': 'Sauvegardes',
-	'adminSettings.ui': 'Interface',
 	'adminSettings.storageDesc': 'Configurer où les fichiers sont stockés sur le serveur',
 	'adminSettings.library': 'Bibliothèque',
 	'adminSettings.libraryDesc': 'Paramètres généraux de la bibliothèque',
@@ -1015,14 +983,6 @@ export const fr: Record<keyof typeof en, string> = {
 	'adminSettings.phPublisher': "Nom de l'éditeur",
 	'adminSettings.phLanguage': 'Code de langue',
 	'adminSettings.phFilename': "Nom de fichier d'origine (nettoyé)",
-	'adminSettings.ssoTitle': 'Authentification unique (SSO)',
-	'adminSettings.ssoIntro':
-		"Configurez des fournisseurs OIDC comme Google, GitHub, Authentik ou Keycloak pour l'authentification SSO.",
-	'adminSettings.passwordSignIn': 'Connexion par mot de passe :',
-	'adminSettings.on': 'activée',
-	'adminSettings.off': 'désactivée',
-	'adminSettings.change': '(modifier)',
-	'adminSettings.manageSso': 'Gérer les fournisseurs SSO',
 	'adminSettings.emailIntro': "Configurer l'envoi des e-mails pour les notifications",
 	'adminSettings.configuredViaEnv': "Configuré par l'environnement",
 	'adminSettings.configured': 'Configuré',
@@ -1106,7 +1066,7 @@ export const fr: Record<keyof typeof en, string> = {
 		'Chaque personne connecte son propre compte Audiobookshelf dans les paramètres de son compte et active elle-même',
 	'adminSettings.listeningToggle': 'Synchroniser mes écoutes',
 	'adminSettings.listeningMiddle': "; l'option prend effet à chaque synchronisation ci-dessus. Voir",
-	'adminSettings.listeningLink': 'Administration → Synchronisation Audiobookshelf → Membres',
+	'adminSettings.listeningLink': 'Paramètres → Synchronisation Audiobookshelf → Membres',
 	'adminSettings.absPushback': 'Compléter les auteurs et narrateurs manquants',
 	'adminSettings.absPushbackHelp':
 		"Quand un élément Audiobookshelf n'a ni auteur ni narrateur, envoyer ceux du livre lié. Les valeurs existantes dans Audiobookshelf ne sont jamais écrasées.",
@@ -1319,9 +1279,6 @@ export const fr: Record<keyof typeof en, string> = {
 };
 
 export const de: Record<keyof typeof en, string> = {
-	'adminSettings.pageTitle': 'Systemeinstellungen - Administration - BookShelf',
-	'adminSettings.title': 'Systemeinstellungen',
-	'adminSettings.subtitle': 'Anwendungsweite Einstellungen konfigurieren',
 	'adminSettings.saved': 'Gespeichert!',
 	'adminSettings.saveChanges': 'Änderungen speichern',
 	'adminSettings.saveFailed': 'Einstellungen konnten nicht gespeichert werden',
@@ -1332,11 +1289,8 @@ export const de: Record<keyof typeof en, string> = {
 	'adminSettings.storage': 'Speicher',
 	'adminSettings.metadata': 'Metadaten',
 	'adminSettings.import': 'Import',
-	'adminSettings.users': 'Benutzer',
-	'adminSettings.notifications': 'Benachrichtigungen',
 	'adminSettings.integrations': 'Integrationen',
 	'adminSettings.backups': 'Sicherungen',
-	'adminSettings.ui': 'Oberfläche',
 	'adminSettings.storageDesc': 'Festlegen, wo Dateien auf dem Server gespeichert werden',
 	'adminSettings.library': 'Bibliothek',
 	'adminSettings.libraryDesc': 'Allgemeine Bibliothekseinstellungen',
@@ -1442,13 +1396,6 @@ export const de: Record<keyof typeof en, string> = {
 	'adminSettings.phPublisher': 'Name des Verlags',
 	'adminSettings.phLanguage': 'Sprachcode',
 	'adminSettings.phFilename': 'Ursprünglicher Dateiname (bereinigt)',
-	'adminSettings.ssoTitle': 'Single Sign-On (SSO)',
-	'adminSettings.ssoIntro': 'Konfigurieren Sie OIDC-Anbieter wie Google, GitHub, Authentik oder Keycloak für die Anmeldung per SSO.',
-	'adminSettings.passwordSignIn': 'Anmeldung mit Passwort:',
-	'adminSettings.on': 'aktiviert',
-	'adminSettings.off': 'deaktiviert',
-	'adminSettings.change': '(ändern)',
-	'adminSettings.manageSso': 'SSO-Anbieter verwalten',
 	'adminSettings.emailIntro': 'E-Mail-Versand für Benachrichtigungen konfigurieren',
 	'adminSettings.configuredViaEnv': 'Über Umgebung konfiguriert',
 	'adminSettings.configured': 'Konfiguriert',
@@ -1531,7 +1478,7 @@ export const de: Record<keyof typeof en, string> = {
 	'adminSettings.listeningBefore': 'Jede Person verbindet ihr eigenes Audiobookshelf-Konto in den Kontoeinstellungen und aktiviert',
 	'adminSettings.listeningToggle': 'Meinen Hörstatus synchronisieren',
 	'adminSettings.listeningMiddle': 'selbst; das läuft bei jeder Synchronisierung oben mit. Siehe',
-	'adminSettings.listeningLink': 'Administration → Audiobookshelf-Synchronisierung → Mitglieder',
+	'adminSettings.listeningLink': 'Einstellungen → Audiobookshelf-Synchronisierung → Mitglieder',
 	'adminSettings.absPushback': 'Fehlende Autoren und Sprecher ergänzen',
 	'adminSettings.absPushbackHelp':
 		'Wenn ein Audiobookshelf-Eintrag keinen Autor oder Sprecher hat, die des verknüpften Buchs senden. Vorhandene Werte in Audiobookshelf werden nie überschrieben.',

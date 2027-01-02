@@ -26,7 +26,7 @@ export const GET: RequestHandler = async ({ url }) => {
 		authentication: {
 			method: 'Query parameter',
 			parameter: 'token',
-			description: 'Add ?token=YOUR_TOKEN to all requests. Get your token from Admin → Widgets.'
+			description: 'Add ?token=YOUR_TOKEN to all requests. Get your token from Settings → Widgets.'
 		},
 		endpoints: {
 			// Books

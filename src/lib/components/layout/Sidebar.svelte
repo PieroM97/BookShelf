@@ -9,7 +9,6 @@
 		Bookmark,
 		Tag,
 		BarChart2,
-		Settings,
 		Plus,
 		ChevronDown,
 		ChevronRight,
@@ -33,13 +32,7 @@
 		PanelLeftClose,
 		PanelLeft,
 		Database,
-		Shield,
-		Ticket,
-		Activity,
-		Inbox,
 		LayoutDashboard,
-		ShoppingBag,
-		Merge,
 		Code
 	} from '@lucide/svelte';
 	import DynamicIcon from '#lib/components/ui/DynamicIcon.svelte';
@@ -84,7 +77,6 @@
 	let librariesOpen = $state(true);
 	let statusesOpen = $state(true);
 	let smartCollectionsOpen = $state(true);
-	let adminOpen = $state(true);
 
 	// Active path
 	let currentPath = $derived(page.url.pathname);
@@ -334,67 +326,6 @@
 			</div>
 		</div>
 
-		<!-- Admin Section (only for admins) -->
-		{#if data.isAdmin}
-		{#if !collapsed}
-		<div class="mt-6">
-			<button
-				class="sidebar-section w-full flex items-center justify-between"
-				onclick={() => adminOpen = !adminOpen}
-			>
-				<span class="flex items-center gap-1">
-					<Shield class="w-3 h-3" style="color: var(--accent);" />
-					{t('nav.admin')}
-				</span>
-				{#if adminOpen}
-					<ChevronDown class="w-4 h-4" />
-				{:else}
-					<ChevronRight class="w-4 h-4" />
-				{/if}
-			</button>
-
-			{#if adminOpen}
-				<div class="mt-1 space-y-1">
-					<a href="/admin/users" class="sidebar-item text-sm" class:active={isActive('/admin/users')}>
-						<Users class="w-4 h-4" />
-						<span>{t('nav.users')}</span>
-					</a>
-					<a href="/admin/invite-codes" class="sidebar-item text-sm" class:active={isActive('/admin/invite-codes')}>
-						<Ticket class="w-4 h-4" />
-						<span>{t('nav.inviteCodes')}</span>
-					</a>
-					<a href="/admin/bookdrop" class="sidebar-item text-sm" class:active={isActive('/admin/bookdrop')}>
-						<Inbox class="w-4 h-4" />
-						<span>{t('nav.bookdrop')}</span>
-					</a>
-					<a href="/admin/media-sources" class="sidebar-item text-sm" class:active={isActive('/admin/media-sources')}>
-						<ShoppingBag class="w-4 h-4" />
-						<span>{t('nav.mediaSources')}</span>
-					</a>
-					<a href="/admin/diagnostics" class="sidebar-item text-sm" class:active={isActive('/admin/diagnostics')}>
-						<Activity class="w-4 h-4" />
-						<span>{t('nav.diagnostics')}</span>
-					</a>
-					<a href="/admin/data-cleanup" class="sidebar-item text-sm" class:active={isActive('/admin/data-cleanup')}>
-						<Merge class="w-4 h-4" />
-						<span>{t('nav.dataCleanup')}</span>
-					</a>
-					<a href="/admin/settings" class="sidebar-item text-sm" class:active={isActive('/admin/settings')}>
-						<Settings class="w-4 h-4" />
-						<span>{t('nav.settings')}</span>
-					</a>
-				</div>
-			{/if}
-		</div>
-		{:else}
-			<!-- Collapsed admin view -->
-			<div class="mt-6 space-y-1">
-				<a href="/admin/settings" class="sidebar-item text-sm collapsed" class:active={isActive('/admin')} title={t('nav.admin')}>
-					<Shield class="w-4 h-4 flex-shrink-0" style="color: var(--accent);" />
-				</a>
-			</div>
-		{/if}
-		{/if}
 	</nav>
 
 	<!-- Bottom section -->

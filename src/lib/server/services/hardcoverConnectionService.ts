@@ -141,7 +141,7 @@ export async function connectHardcover(
 	if (input.useMetadataKey) {
 		if (input.actorRole !== 'admin') return fail(403, 'forbidden', 'Only an administrator can use the metadata key');
 		token = cleanToken(await getSetting('metadata.hardcover_api_key'));
-		if (!token) return fail(400, 'no_metadata_key', 'No Hardcover key is saved in Admin → Settings → Metadata');
+		if (!token) return fail(400, 'no_metadata_key', 'No Hardcover key is saved in Settings → Metadata');
 	} else {
 		token = cleanToken(input.token);
 		if (!token) return fail(400, 'invalid_token', 'Paste a Hardcover API token');

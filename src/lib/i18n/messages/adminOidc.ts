@@ -2,7 +2,6 @@
 export const en = {
 	// OIDC page: header and messages
 	'adminOidc.pageTitle': 'OIDC Settings - Admin - BookShelf',
-	'adminOidc.backToSettings': 'Back to Settings',
 	'adminOidc.title': 'OIDC Authentication',
 	'adminOidc.subtitle': 'Configure external identity providers (SSO)',
 	'adminOidc.addProvider': 'Add Provider',
@@ -177,7 +176,6 @@ export const en = {
 
 export const it: Record<keyof typeof en, string> = {
 	'adminOidc.pageTitle': 'Impostazioni OIDC - Amministrazione - BookShelf',
-	'adminOidc.backToSettings': 'Torna alle impostazioni',
 	'adminOidc.title': 'Autenticazione OIDC',
 	'adminOidc.subtitle': 'Configura provider di identità esterni (SSO)',
 	'adminOidc.addProvider': 'Aggiungi un provider',
@@ -350,7 +348,6 @@ export const it: Record<keyof typeof en, string> = {
 
 export const fr: Record<keyof typeof en, string> = {
 	'adminOidc.pageTitle': 'Paramètres OIDC - Administration - BookShelf',
-	'adminOidc.backToSettings': 'Retour aux paramètres',
 	'adminOidc.title': 'Authentification OIDC',
 	'adminOidc.subtitle': "Configurer des fournisseurs d'identité externes (SSO)",
 	'adminOidc.addProvider': 'Ajouter un fournisseur',
@@ -514,7 +511,6 @@ export const fr: Record<keyof typeof en, string> = {
 
 export const de: Record<keyof typeof en, string> = {
 	'adminOidc.pageTitle': 'OIDC-Einstellungen - Administration - BookShelf',
-	'adminOidc.backToSettings': 'Zurück zu den Einstellungen',
 	'adminOidc.title': 'OIDC-Authentifizierung',
 	'adminOidc.subtitle': 'Externe Identitätsanbieter (SSO) konfigurieren',
 	'adminOidc.addProvider': 'Anbieter hinzufügen',

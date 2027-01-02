@@ -15,18 +15,9 @@
 		Moon,
 		Sun,
 		Monitor,
-		Terminal,
-		Shield,
-		FolderDown,
 		Target,
-		Code,
-		Activity,
-		Users,
-		UserCog,
-		Ticket,
 		FileText,
 		ExternalLink,
-		Headphones,
 		Languages
 	} from '@lucide/svelte';
 	import { APP_CONFIG } from '#lib/config/app.ts';
@@ -191,52 +182,11 @@
 								<p class="text-xs truncate" style="color: var(--text-muted);">{user.email}</p>
 							</div>
 						</div>
-						<!-- Account area: profile, security, preferences, devices, services, sharing -->
+						<!-- Settings: the account sections, and the admin pages for admins -->
 						<a href={accountHref('profile')} class="dropdown-item mt-1" onclick={closeMenus}>
-							<UserCog class="w-4 h-4" />
-							<span>{t('top.accountSettings')}</span>
+							<Settings class="w-4 h-4" />
+							<span>{t('settings.title')}</span>
 						</a>
-						{#if user.role === 'admin'}
-							<div class="border-t my-1" style="border-color: var(--border-color);"></div>
-							<div class="px-3 py-1">
-								<span class="text-xs font-medium flex items-center gap-1" style="color: var(--text-muted);">
-									<Shield class="w-3 h-3" />
-									{t('top.admin')}
-								</span>
-							</div>
-							<a href="/admin/users" class="dropdown-item" onclick={closeMenus}>
-								<Users class="w-4 h-4" />
-								<span>{t('top.manageUsers')}</span>
-							</a>
-							<a href="/admin/invite-codes" class="dropdown-item" onclick={closeMenus}>
-								<Ticket class="w-4 h-4" />
-								<span>{t('top.inviteCodes')}</span>
-							</a>
-							<a href="/admin/settings" class="dropdown-item" onclick={closeMenus}>
-								<Settings class="w-4 h-4" />
-								<span>{t('top.systemSettings')}</span>
-							</a>
-							<a href="/admin/console" class="dropdown-item" onclick={closeMenus}>
-								<Terminal class="w-4 h-4" />
-								<span>{t('top.console')}</span>
-							</a>
-							<a href="/admin/bookdrop" class="dropdown-item" onclick={closeMenus}>
-								<FolderDown class="w-4 h-4" />
-								<span>{t('top.bookdrop')}</span>
-							</a>
-							<a href="/admin/widgets" class="dropdown-item" onclick={closeMenus}>
-								<Code class="w-4 h-4" />
-								<span>{t('top.widgets')}</span>
-							</a>
-							<a href="/admin/abs" class="dropdown-item" onclick={closeMenus}>
-								<Headphones class="w-4 h-4" />
-								<span>{t('top.absSync')}</span>
-							</a>
-							<a href="/admin/diagnostics" class="dropdown-item" onclick={closeMenus}>
-								<Activity class="w-4 h-4" />
-								<span>{t('top.diagnostics')}</span>
-							</a>
-						{/if}
 						<div class="border-t my-1" style="border-color: var(--border-color);"></div>
 						<!-- Language: remembered in this browser -->
 						<div class="px-3 py-1.5 flex items-center gap-2" role="group" aria-label={t('top.language')}>
