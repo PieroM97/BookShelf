@@ -39,6 +39,7 @@
 	} from '@lucide/svelte';
 	import { toasts } from '#lib/stores/toast.ts';
 	import AbsAccountCard from '#lib/components/audiobook/AbsAccountCard.svelte';
+	import HardcoverAccountCard from '#lib/components/account/HardcoverAccountCard.svelte';
 	import { t, tp, currentLocale } from '#lib/i18n/index.ts';
 	import { theme as themeStore, type Theme } from '#lib/stores/theme.ts';
 
@@ -1057,6 +1058,20 @@
 										/>
 									</label>
 								{/if}
+
+								{#if data.hardcoverCard}
+									<label class="flex items-center justify-between p-3 rounded-lg cursor-pointer" style="background-color: var(--bg-tertiary);">
+										<div>
+											<p class="font-medium" style="color: var(--text-primary);">{t('accountSettings.hardcoverStopped')}</p>
+											<p class="text-sm" style="color: var(--text-muted);">{t('accountSettings.hardcoverStoppedDesc')}</p>
+										</div>
+										<input
+											type="checkbox"
+											class="toggle"
+											bind:checked={preferences.notifyHardcoverConnection}
+										/>
+									</label>
+								{/if}
 							</div>
 
 							<!-- Test Notification Button -->
@@ -1192,6 +1207,11 @@
 		<!-- Audiobookshelf Section (2.36.0) -->
 		{#if data.absCard}
 			<AbsAccountCard initial={data.absCard} />
+		{/if}
+
+		<!-- Hardcover library sync -->
+		{#if data.hardcoverCard}
+			<HardcoverAccountCard initial={data.hardcoverCard.connection} secretAvailable={data.hardcoverCard.secretAvailable} />
 		{/if}
 
 		<!-- KOReader Sync Section -->

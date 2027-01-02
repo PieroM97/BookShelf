@@ -206,7 +206,7 @@ export async function getViewerSeriesStatuses(seriesIds: number[], userId: numbe
 // Status changes: the one place a book's status moves
 // ============================================
 
-export type StatusChangeSource = 'book_edit' | 'bulk' | 'abs_sync' | 'api_v1' | 'series_suggestion' | 'hardcover_suggestion';
+export type StatusChangeSource = 'book_edit' | 'bulk' | 'abs_sync' | 'api_v1' | 'series_suggestion' | 'hardcover_suggestion' | 'hardcover_sync';
 
 export interface ApplyStatusChangeOptions {
 	source: StatusChangeSource;

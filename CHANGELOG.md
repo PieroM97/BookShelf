@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.77.0] - 2027-01-02
+
+### Added
+- **Sync your library with Hardcover** - connect your own Hardcover account in *Account → Settings → Hardcover* with a personal API token (the card links to a new token with the right permissions; an admin can also use the metadata key). Statuses, ratings and reading dates then go both ways every hour, and a book added on one side shows up on the other: Done is *Read*, Reading is *Currently Reading*, Next and Wishlist are *Want to Read*, On hold is *Paused*, DNF is *Did Not Finish*, and an Unread book goes to your *Owned* list. Nothing is ever deleted on either side.
+- **Preview first** - before the first sync, **Preview** shows how many books would be added, updated or created, with the first titles, and changes nothing. Turning *Sync my library* on asks for confirmation; **Sync now** runs at once. The first sync adds books to Hardcover as imported and removes its own *added to Owned* activities, so your followers' feeds are not flooded.
+- **Conflicts** - a Done / Read book wins over any other status; otherwise the side changed last wins, and BookShelf wins a tie. A rating goes with the book, and dates only fill blanks: a finish date with the year only is never sent.
+- **To match** - books the sync cannot pair with confidence (no ISBN, two possible Hardcover books, two copies of one book) wait on *Account → Hardcover: To match*: pick the right book, paste a Hardcover link, choose which copy syncs, add a Hardcover book as a new book, or leave a book out.
+- **Limits and problems** - the sync keeps a reserve of Hardcover's 5,000 daily requests and carries on at the next run; it stops after five books in a row fail, and changes nothing if Hardcover suddenly sends back an empty library. If the token stops working you get one notification (*Hardcover Sync Stopped*, in *Notifications*) and the card asks for a new token. Guide: *docs/hardcover.md*.
+
 ## [2.76.0] - 2027-01-02
 
 ### Added

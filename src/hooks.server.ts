@@ -8,6 +8,7 @@ import { createLogger, logRequest, logError } from '#lib/server/services/loggerS
 import { checkSetupNeeded } from '#lib/server/services/setupService.ts';
 import { migrationStatus } from '#lib/server/db/index.ts';
 import { startAbsSyncScheduler } from '#lib/server/services/absSyncService.ts';
+import { startHardcoverSyncScheduler } from '#lib/server/services/hardcoverSyncService.ts';
 import { startAudibleSuggestScheduler } from '#lib/server/services/audibleSuggestService.ts';
 import { startEnrichmentScheduler } from '#lib/server/services/enrichmentService.ts';
 import { initializeWatchers } from '#lib/server/services/fileWatcherService.ts';
@@ -34,6 +35,12 @@ export const init: ServerInit = () => {
 		logSecretBoxStatusAtBoot();
 	} catch (e) {
 		log.error('Failed to check secret storage', { error: e instanceof Error ? e.message : String(e) });
+	}
+	try {
+		// Each member's hourly Hardcover library sync (Account → Hardcover, Sync on)
+		startHardcoverSyncScheduler();
+	} catch (e) {
+		log.error('Failed to start Hardcover sync scheduler', { error: e instanceof Error ? e.message : String(e) });
 	}
 	try {
 		startAudibleSuggestScheduler();

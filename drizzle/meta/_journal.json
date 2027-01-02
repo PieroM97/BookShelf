@@ -127,6 +127,13 @@
       "when": 1798841618973,
       "tag": "0017_author_country",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1798876632689,
+      "tag": "0018_hardcover_sync",
+      "breakpoints": true
     }
   ]
 }

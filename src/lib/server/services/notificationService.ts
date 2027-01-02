@@ -12,6 +12,7 @@ export type NotificationEvent =
 	| 'series_completed'
 	| 'backup_completed'
 	| 'abs_connection_problem'
+	| 'hardcover_connection_problem'
 	| 'test';
 
 // ntfy priority levels
@@ -34,6 +35,7 @@ const eventToPreferenceColumn: Record<NotificationEvent, keyof typeof userPrefer
 	series_completed: 'notifySeriesCompleted',
 	backup_completed: null, // System event, no user preference
 	abs_connection_problem: 'notifyAbsConnection',
+	hardcover_connection_problem: 'notifyHardcoverConnection',
 	test: null // Always allowed for testing
 };
 
@@ -68,6 +70,7 @@ export async function getUserNotificationPrefs(userId: number): Promise<{
 	notifyGoalReached: boolean;
 	notifySeriesCompleted: boolean;
 	notifyAbsConnection: boolean;
+	notifyHardcoverConnection: boolean;
 } | null> {
 	const prefs = await db
 		.select({
@@ -77,7 +80,8 @@ export async function getUserNotificationPrefs(userId: number): Promise<{
 			notifyBookCompleted: userPreferences.notifyBookCompleted,
 			notifyGoalReached: userPreferences.notifyGoalReached,
 			notifySeriesCompleted: userPreferences.notifySeriesCompleted,
-			notifyAbsConnection: userPreferences.notifyAbsConnection
+			notifyAbsConnection: userPreferences.notifyAbsConnection,
+			notifyHardcoverConnection: userPreferences.notifyHardcoverConnection
 		})
 		.from(userPreferences)
 		.where(eq(userPreferences.userId, userId))
@@ -92,7 +96,8 @@ export async function getUserNotificationPrefs(userId: number): Promise<{
 		notifyBookCompleted: prefs.notifyBookCompleted ?? true,
 		notifyGoalReached: prefs.notifyGoalReached ?? true,
 		notifySeriesCompleted: prefs.notifySeriesCompleted ?? true,
-		notifyAbsConnection: prefs.notifyAbsConnection ?? true
+		notifyAbsConnection: prefs.notifyAbsConnection ?? true,
+		notifyHardcoverConnection: prefs.notifyHardcoverConnection ?? true
 	};
 }
 
@@ -260,6 +265,26 @@ export async function notifyAbsConnectionProblem(userId: number, code: string, b
 		priority: 3,
 		tags: ['headphones', 'warning'],
 		click: baseUrl ? `${baseUrl}/account/settings#audiobookshelf` : undefined
+	});
+}
+
+const HARDCOVER_PROBLEM_TEXT: Record<'token_rejected' | 'scope_missing' | 'decrypt_failed', string> = {
+	token_rejected: 'Hardcover no longer accepts your token, so your books have stopped syncing. Connect again with a new token on your Account page.',
+	scope_missing: 'Your Hardcover token lacks a permission the sync needs, so your books have stopped syncing. Connect again with a new token on your Account page.',
+	decrypt_failed: "Your saved Hardcover token can't be read any more, so your books have stopped syncing. Connect again on your Account page."
+};
+
+/**
+ * Tell a user once that their Hardcover connection stopped working (the sync calls this only when
+ * the error changes, never every run). Own preference, default on.
+ */
+export async function notifyHardcoverConnectionProblem(userId: number, code: 'token_rejected' | 'scope_missing' | 'decrypt_failed', baseUrl?: string): Promise<void> {
+	await sendNotification(userId, 'hardcover_connection_problem', {
+		title: '📚 Hardcover sync stopped',
+		message: HARDCOVER_PROBLEM_TEXT[code],
+		priority: 3,
+		tags: ['books', 'warning'],
+		click: baseUrl ? `${baseUrl}/account/settings#hardcover` : undefined
 	});
 }
 

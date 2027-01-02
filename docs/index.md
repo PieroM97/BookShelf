@@ -22,6 +22,12 @@ Link your Audiobookshelf server: play audiobooks from the book page, and let eac
 
 [Listening →](listening.md)
 
+### Sync with Hardcover
+
+Connect your own Hardcover account: statuses, ratings and reading dates go both ways every hour, and books added on one side show up on the other.
+
+[Hardcover →](hardcover.md)
+
 ### E-Reader Sync
 
 KOReader progress sync, Kobo device sync, and a private OPDS catalog for apps like KOReader and Moon+ Reader.

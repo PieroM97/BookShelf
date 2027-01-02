@@ -7,6 +7,7 @@ import { isNtfyEnabled } from '#lib/server/services/notificationService.ts';
 import { getAbsLinkBaseUrl } from '#lib/server/services/absService.ts';
 import { getConnection, getSyncCadence, getUnplacedCount, toConnectionView } from '#lib/server/services/absConnectionService.ts';
 import { secretBoxRefusal } from '#lib/server/services/secretBox.ts';
+import { getHardcoverConnectionView } from '#lib/server/services/hardcoverConnectionService.ts';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	if (!locals.user) {
@@ -77,6 +78,10 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		};
 	}
 
+	// Hardcover card: every role but guest (each member syncs their own Hardcover library)
+	const hardcoverCard =
+		locals.user.role !== 'guest' ? { connection: await getHardcoverConnectionView(locals.user.id, locals.user.role), secretAvailable: secretBoxRefusal() === null } : null;
+
 	return {
 		preferences,
 		oidcLinks: oidcLinks.map((link) => ({
@@ -106,6 +111,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			shareableUsers
 		},
 		ntfyEnabled,
-		absCard
+		absCard,
+		hardcoverCard
 	};
 };

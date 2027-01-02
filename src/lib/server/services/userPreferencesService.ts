@@ -105,6 +105,7 @@ export interface UserPreferencesData {
 	notifyGoalReached: boolean;
 	notifySeriesCompleted: boolean;
 	notifyAbsConnection: boolean;
+	notifyHardcoverConnection: boolean;
 	// UI state
 	sidebarCollapsed: boolean;
 }
@@ -137,6 +138,7 @@ const DEFAULT_PREFERENCES: UserPreferencesData = {
 	notifyGoalReached: true,
 	notifySeriesCompleted: true,
 	notifyAbsConnection: true,
+	notifyHardcoverConnection: true,
 	sidebarCollapsed: false
 };
 
@@ -190,6 +192,7 @@ export async function getUserPreferences(userId: number): Promise<UserPreference
 		notifyGoalReached: prefs.notifyGoalReached ?? true,
 		notifySeriesCompleted: prefs.notifySeriesCompleted ?? true,
 		notifyAbsConnection: prefs.notifyAbsConnection ?? true,
+		notifyHardcoverConnection: prefs.notifyHardcoverConnection ?? true,
 		sidebarCollapsed: prefs.sidebarCollapsed || false
 	};
 }
@@ -267,6 +270,7 @@ export async function updateUserPreferences(
 	if (updates.notifyGoalReached !== undefined) updateData.notifyGoalReached = updates.notifyGoalReached;
 	if (updates.notifySeriesCompleted !== undefined) updateData.notifySeriesCompleted = updates.notifySeriesCompleted;
 	if (updates.notifyAbsConnection !== undefined) updateData.notifyAbsConnection = updates.notifyAbsConnection;
+	if (updates.notifyHardcoverConnection !== undefined) updateData.notifyHardcoverConnection = updates.notifyHardcoverConnection;
 
 	if (existing.length === 0) {
 		// Insert

@@ -61,6 +61,7 @@ This document outlines planned features, improvements, and future direction for 
 - [x] **Collapsible admin sidebar** - Better navigation for admin users
 - [ ] **Semantic recommendations** - on-device similarity on title and summary, replacing the OpenAI suggestions
 - [x] **Similar books from Hardcover** - on a book's page, books not yet in your library with the same genres and mood, added to your Wishlist in one click
+- [x] **Hardcover library sync** - statuses, ratings and reading dates both ways with your own Hardcover account, every hour, with a Preview and a To match page (2.77.0)
 - [ ] **Suggestions from your taste** - books not yet in your library, picked from the ones you rated highly, on the Recommendations page
 - [x] **Customizable dashboard** - Toggle, reorder, and configure dashboard sections
 - [x] **Kobo Device Sync** - Sync your BookShelf library directly to Kobo e-readers

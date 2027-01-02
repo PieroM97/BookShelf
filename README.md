@@ -128,6 +128,7 @@ and discover patterns in their reading habits. Think of it as your cozy digital 
 - Reading progress syncs bidirectionally
 - Still access your purchased Kobo Store books
 - **OPDS catalog** for other e-reader apps (Calibre, KOReader, Moon+ Reader)
+- **Hardcover library sync** - statuses, ratings and reading dates go both ways with your Hardcover account, every hour
 
 </td>
 <td valign="top">
@@ -215,6 +216,7 @@ Complete user guides, installation instructions, and API reference available on 
 | [Ebook reader](docs/ebook-reader.md) · [E-readers](docs/e-readers.md) | Reading in the browser, KOReader, OPDS, Kobo |
 | [Goals](docs/goals.md) | Reading goals and challenges |
 | [Import / export](docs/import-export.md) | Goodreads, Audible, CSV |
+| [Hardcover](docs/hardcover.md) | Two-way sync of statuses, ratings and dates with Hardcover |
 | [Admin](docs/admin.md) · [Signing in](docs/signing-in.md) | Users, roles, SSO |
 | [API.md](API.md) | REST API with token authentication |
 

@@ -537,6 +537,7 @@ export const userPreferences = sqliteTable('user_preferences', {
 	notifyGoalReached: integer('notifyGoalReached', { mode: 'boolean' }).default(true),
 	notifySeriesCompleted: integer('notifySeriesCompleted', { mode: 'boolean' }).default(true),
 	notifyAbsConnection: integer('notifyAbsConnection', { mode: 'boolean' }).default(true), // ABS key stopped working (2.36.0)
+	notifyHardcoverConnection: integer('notifyHardcoverConnection', { mode: 'boolean' }).default(true), // Hardcover token stopped working (2.77.0)
 	// Sidebar state
 	sidebarCollapsed: integer('sidebarCollapsed', { mode: 'boolean' }).default(false),
 	// Timestamps
@@ -954,6 +955,77 @@ export const absSyncMemberRuns = sqliteTable(
 	]
 );
 
+// ========== Hardcover library sync (2.77.0) ==========
+
+// One row per BookShelf user connected to Hardcover with their personal token, sealed with secretBox
+export const hardcoverConnections = sqliteTable(
+	'hardcover_connections',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		userId: integer('userId').notNull().unique().references(() => users.id, { onDelete: 'cascade' }),
+		hcUserId: integer('hcUserId').notNull().unique(), // Hardcover me.id: one BookShelf user per Hardcover account
+		hcUsername: text('hcUsername'), // display only
+		tokenCiphertext: text('tokenCiphertext').notNull(), // secretBox v1
+		tokenFingerprint: text('tokenFingerprint').notNull(), // display + rotation audit, never the token
+		syncEnabled: integer('syncEnabled').notNull().default(0), // the user's switch (default off: Preview first)
+		connectedAt: text('connectedAt').notNull(),
+		lastRunAt: text('lastRunAt'),
+		lastRunKind: text('lastRunKind'), // sync | preview
+		lastRunOutcome: text('lastRunOutcome'), // ok | partial | failed
+		lastRunSummary: text('lastRunSummary'), // RunSummary JSON
+		initialSyncDoneAt: text('initialSyncDoneAt'), // first non-preview run that ended ok: writes stop being "imported"
+		lastError: text('lastError'), // token_rejected | scope_missing | decrypt_failed | network text
+		lastErrorAt: text('lastErrorAt'),
+		notifiedError: text('notifiedError'), // the error last notified: one notification per new error
+		createdAt: text('createdAt').notNull(),
+		updatedAt: text('updatedAt').notNull()
+	},
+	(table) => [
+		check('hardcover_connections_sync_enabled', sql`${table.syncEnabled} IN (0,1)`),
+		check('hardcover_connections_run_kind', sql`${table.lastRunKind} IS NULL OR ${table.lastRunKind} IN ('sync','preview')`),
+		check('hardcover_connections_run_outcome', sql`${table.lastRunOutcome} IS NULL OR ${table.lastRunOutcome} IN ('ok','partial','failed')`)
+	]
+);
+
+export const HARDCOVER_LINK_STATES = ['linked', 'removed_bs', 'removed_hc', 'unmatched_bs', 'unmatched_hc', 'other_copy', 'ignored_bs', 'ignored_hc'] as const;
+export type HardcoverLinkState = (typeof HARDCOVER_LINK_STATES)[number];
+/** matchedBy on an unmatched_hc row: the user chose "Add as a new book", the next run creates it */
+export const HARDCOVER_ADD_NEW = 'add_new';
+
+// One row per BookShelf book or Hardcover book the sync has met for a user: a link (both ids), a book
+// waiting in To match (one id), or a link whose side went away. last* = what each side held after the
+// previous run, so a difference tells which side changed.
+export const hardcoverLinks = sqliteTable(
+	'hardcover_links',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		userId: integer('userId').notNull().references(() => users.id, { onDelete: 'cascade' }),
+		bookId: integer('bookId').references(() => books.id, { onDelete: 'set null' }),
+		hcBookId: integer('hcBookId'),
+		hcEditionId: integer('hcEditionId'),
+		hcUserBookId: integer('hcUserBookId'),
+		state: text('state').$type<HardcoverLinkState>().notNull(),
+		matchedBy: text('matchedBy'), // isbn | asin | title | reach | created | user (linked in To match) | add_new (queued)
+		lastBsStatus: text('lastBsStatus'), // status key, null = no status
+		lastBsRating: real('lastBsRating'),
+		lastHcStatusId: integer('lastHcStatusId'),
+		lastHcOwned: integer('lastHcOwned').notNull().default(0),
+		lastHcRating: real('lastHcRating'),
+		lastSyncedAt: text('lastSyncedAt'),
+		note: text('note'), // left_as_is_unread | rating_on_unread | hc_status_removed
+		candidates: text('candidates'), // JSON: ids offered in To match
+		searchKey: text('searchKey'), // identifiers + title + authors at the last failed search
+		createdAt: text('createdAt').notNull(),
+		updatedAt: text('updatedAt').notNull()
+	},
+	(table) => [
+		uniqueIndex('hardcover_links_user_book').on(table.userId, table.bookId).where(sql`${table.bookId} IS NOT NULL`),
+		uniqueIndex('hardcover_links_user_hc_book').on(table.userId, table.hcBookId).where(sql`${table.hcBookId} IS NOT NULL`),
+		check('hardcover_links_state', sql`${table.state} IN ('linked','removed_bs','removed_hc','unmatched_bs','unmatched_hc','other_copy','ignored_bs','ignored_hc')`),
+		check('hardcover_links_hc_owned', sql`${table.lastHcOwned} IN (0,1)`)
+	]
+);
+
 // ============================================
 // Audible series suggestions (2.27.0)
 // ============================================
@@ -1235,6 +1307,8 @@ export type AbsSyncAttention = typeof absSyncAttention.$inferSelect;
 export type AbsUserConnection = typeof absUserConnections.$inferSelect;
 export type AbsMemberItemState = typeof absMemberItemState.$inferSelect;
 export type AbsSyncMemberRun = typeof absSyncMemberRuns.$inferSelect;
+export type HardcoverConnection = typeof hardcoverConnections.$inferSelect;
+export type HardcoverLink = typeof hardcoverLinks.$inferSelect;
 
 // Audible series suggestion types
 export type AudibleSeriesBook = typeof audibleSeriesBooks.$inferSelect;

@@ -900,6 +900,7 @@ function runMigrations() {
 		'Creating Audible series suggestion tables',
 		'Creating Hardcover similar books table',
 		'Creating per-user entity notes tables',
+		'Creating Hardcover sync tables',
 		'Finalizing'
 	];
 
@@ -2770,6 +2771,78 @@ function runMigrations() {
 	} catch (e) {
 		console.error('[db] Failed to blank shared entity comments:', e);
 	}
+
+	// ========== Hardcover library sync (2.77.0) ==========
+	// Same tables, CHECKs, FK actions and index names as drizzle/0018_hardcover_sync.sql
+	safeCreateTable('hardcover_connections', `
+		CREATE TABLE hardcover_connections (
+			id integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+			userId integer NOT NULL,
+			hcUserId integer NOT NULL,
+			hcUsername text,
+			tokenCiphertext text NOT NULL,
+			tokenFingerprint text NOT NULL,
+			syncEnabled integer DEFAULT 0 NOT NULL,
+			connectedAt text NOT NULL,
+			lastRunAt text,
+			lastRunKind text,
+			lastRunOutcome text,
+			lastRunSummary text,
+			initialSyncDoneAt text,
+			lastError text,
+			lastErrorAt text,
+			notifiedError text,
+			createdAt text NOT NULL,
+			updatedAt text NOT NULL,
+			FOREIGN KEY (userId) REFERENCES users(id) ON UPDATE no action ON DELETE cascade,
+			CONSTRAINT hardcover_connections_sync_enabled CHECK(syncEnabled IN (0,1)),
+			CONSTRAINT hardcover_connections_run_kind CHECK(lastRunKind IS NULL OR lastRunKind IN ('sync','preview')),
+			CONSTRAINT hardcover_connections_run_outcome CHECK(lastRunOutcome IS NULL OR lastRunOutcome IN ('ok','partial','failed'))
+		)
+	`);
+
+	safeCreateTable('hardcover_links', `
+		CREATE TABLE hardcover_links (
+			id integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+			userId integer NOT NULL,
+			bookId integer,
+			hcBookId integer,
+			hcEditionId integer,
+			hcUserBookId integer,
+			state text NOT NULL,
+			matchedBy text,
+			lastBsStatus text,
+			lastBsRating real,
+			lastHcStatusId integer,
+			lastHcOwned integer DEFAULT 0 NOT NULL,
+			lastHcRating real,
+			lastSyncedAt text,
+			note text,
+			candidates text,
+			searchKey text,
+			createdAt text NOT NULL,
+			updatedAt text NOT NULL,
+			FOREIGN KEY (userId) REFERENCES users(id) ON UPDATE no action ON DELETE cascade,
+			FOREIGN KEY (bookId) REFERENCES books(id) ON UPDATE no action ON DELETE set null,
+			CONSTRAINT hardcover_links_state CHECK(state IN ('linked','removed_bs','removed_hc','unmatched_bs','unmatched_hc','other_copy','ignored_bs','ignored_hc')),
+			CONSTRAINT hardcover_links_hc_owned CHECK(lastHcOwned IN (0,1))
+		)
+	`);
+
+	// Separate statements: safeCreateTable skips its whole SQL once the table exists
+	try {
+		sqlite.exec('CREATE UNIQUE INDEX IF NOT EXISTS hardcover_connections_userId_unique ON hardcover_connections(userId)');
+		sqlite.exec('CREATE UNIQUE INDEX IF NOT EXISTS hardcover_connections_hcUserId_unique ON hardcover_connections(hcUserId)');
+		sqlite.exec('CREATE UNIQUE INDEX IF NOT EXISTS hardcover_links_user_book ON hardcover_links(userId, bookId) WHERE bookId IS NOT NULL');
+		sqlite.exec('CREATE UNIQUE INDEX IF NOT EXISTS hardcover_links_user_hc_book ON hardcover_links(userId, hcBookId) WHERE hcBookId IS NOT NULL');
+	} catch (e) {
+		console.error('[db] Failed to create Hardcover sync indexes:', e);
+	}
+
+	if (tableExists('user_preferences') && !columnExists('user_preferences', 'notifyHardcoverConnection')) {
+		safeAddColumn('user_preferences', 'notifyHardcoverConnection', 'INTEGER DEFAULT 1');
+	}
+	completeStep('Creating Hardcover sync tables');
 
 	// ========== Data migrations for V1 compatibility ==========
 	updateStatus('Migrating V1 user data...');

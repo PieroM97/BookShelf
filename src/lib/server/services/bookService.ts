@@ -1,4 +1,4 @@
-import { db, books, bookAuthors, bookSeries, bookTags, authors, series, statuses, genres, formats, narrators, tags, userBooks, userBookTags, metadataSuggestions, readingSessions, bookdropQueue, absSyncAttention, hardcoverSimilar } from '#lib/server/db/index.ts';
+import { db, books, bookAuthors, bookSeries, bookTags, authors, series, statuses, genres, formats, narrators, tags, userBooks, userBookTags, metadataSuggestions, readingSessions, bookdropQueue, absSyncAttention, hardcoverSimilar, hardcoverLinks } from '#lib/server/db/index.ts';
 import { eq, like, sql, desc, asc, and, or, inArray, isNull, ne, type SQL } from 'drizzle-orm';
 import type { Book, NewBook } from '#lib/server/db/schema.ts';
 import { applyAbsTagParity } from './absService';
@@ -1009,6 +1009,29 @@ export async function mergeBooks(targetId: number, sourceId: number): Promise<bo
 			.set({ absItemId: source.absItemId, absLinkStaleAt: source.absLinkStaleAt, updatedAt: now })
 			.where(eq(books.id, targetId));
 		await applyAbsTagParity(targetId);
+	}
+
+	// Hardcover links move too, or the next sync would add the book again from Hardcover. Per user:
+	// - the target has no row: the source's row moves to it;
+	// - the target is linked: it keeps its link; a linked source becomes removed_bs (kept, so its
+	//   Hardcover book is not offered again as a new book);
+	// - the target's row is not a link (another copy, To match): a linked source's link replaces it;
+	// - a source row that is not a link goes when the target has a row of its own.
+	const sourceLinks = await db.select().from(hardcoverLinks).where(eq(hardcoverLinks.bookId, sourceId));
+	for (const link of sourceLinks) {
+		const [taken] = await db.select({ id: hardcoverLinks.id, state: hardcoverLinks.state }).from(hardcoverLinks)
+			.where(and(eq(hardcoverLinks.userId, link.userId), eq(hardcoverLinks.bookId, targetId)))
+			.limit(1);
+		if (!taken) {
+			await db.update(hardcoverLinks).set({ bookId: targetId, updatedAt: now }).where(eq(hardcoverLinks.id, link.id));
+		} else if (link.state !== 'linked') {
+			await db.delete(hardcoverLinks).where(eq(hardcoverLinks.id, link.id));
+		} else if (taken.state === 'linked') {
+			await db.update(hardcoverLinks).set({ bookId: null, state: 'removed_bs', updatedAt: now }).where(eq(hardcoverLinks.id, link.id));
+		} else {
+			await db.delete(hardcoverLinks).where(eq(hardcoverLinks.id, taken.id));
+			await db.update(hardcoverLinks).set({ bookId: targetId, updatedAt: now }).where(eq(hardcoverLinks.id, link.id));
+		}
 	}
 
 	// If source has a cover but target doesn't, transfer it
