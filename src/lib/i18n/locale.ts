@@ -3,14 +3,14 @@
  * menu), else the browser's Accept-Language, else English. No server-only imports: the
  * client uses the same names to switch language.
  */
-export const LOCALES = ['en', 'it'] as const;
+export const LOCALES = ['en', 'it', 'fr', 'de'] as const;
 export type Locale = (typeof LOCALES)[number];
 
 export const DEFAULT_LOCALE: Locale = 'en';
 export const LOCALE_COOKIE = 'bookshelf_lang';
 
 /** Each language in its own name, for the picker */
-export const LOCALE_NAMES: Record<Locale, string> = { en: 'English', it: 'Italiano' };
+export const LOCALE_NAMES: Record<Locale, string> = { en: 'English', it: 'Italiano', fr: 'Français', de: 'Deutsch' };
 
 export function isLocale(value: unknown): value is Locale {
 	return typeof value === 'string' && (LOCALES as readonly string[]).includes(value);

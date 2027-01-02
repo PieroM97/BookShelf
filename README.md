@@ -115,7 +115,7 @@ and discover patterns in their reading habits. Think of it as your cozy digital 
 - **Quick edit overlay** - change rating (in half stars) and status without leaving the page
 - **Edit from the list** - rate and change status, format, genre and series right in the list view
 - **Dark mode** with system preference detection
-- **English and Italian** interface, following the browser's language (a few pages, such as shelves, search, import and export and the reader, are still in English)
+- **English, Italian, French and German** interface, following the browser's language (a few pages, such as shelves, search, import and export and the reader, are still in English)
 - Responsive design for desktop and mobile
 
 </td>

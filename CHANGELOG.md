@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Languages page**: a new *Languages* entry under Manage lists every language in your library with its number of books. A language opens the Books list filtered to it, the Books filters have a *Language* section, and the language on a book's page links to the same list. Codes and other spellings left by imports ("it", "ita", "it-IT", "Italiano") count as one language.
 - **Languages to check**: the same page lists the books whose ebook file (EPUB `dc:language`, CBZ `LanguageISO`) or ISBN points to another language than the one stored, with the proposed language and where it comes from; tick the rows and apply. The ISBN only gives the publisher's country (978-88 Italian, 978-2 French, 978-3 German…), so a row where the file and the ISBN disagree starts unticked, and a book whose language matches either of them is left alone.
 - **Adding a book**: until you pick a language, it follows the ISBN you type (978-88 → Italian).
+- **French and German interface**: the whole interface is available in French and German, picked from the browser's language or the language switch (login page, user menu, Account → Appearance); dates and numbers follow the chosen language.
 
 ### Fixed
 - Ebooks imported from **Import** were all saved as English: they now take the language their file states, else their ISBN's. BookDrop and books created with no language also fall back on the ISBN before English.

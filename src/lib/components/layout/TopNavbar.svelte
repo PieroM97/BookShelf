@@ -183,7 +183,7 @@
 				</button>
 
 				{#if userMenuOpen}
-					<div class="dropdown-menu right-0 top-full mt-1 w-52 fade-in">
+					<div class="dropdown-menu right-0 top-full mt-1 w-56 fade-in">
 						<div class="px-3 py-2 border-b flex items-center gap-2.5" style="border-color: var(--border-color);">
 							<UserAvatar username={user.username} firstName={user.firstName} avatarPath={user.avatarPath} size={36} />
 							<div class="min-w-0">
@@ -246,7 +246,7 @@
 								{#each LOCALES as code}
 									<button
 										type="button"
-										class="px-2 py-0.5 rounded text-xs font-medium transition-colors"
+										class="px-1.5 py-0.5 rounded text-xs font-medium transition-colors"
 										style={currentLocale() === code
 											? 'background-color: var(--bg-tertiary); color: var(--text-primary);'
 											: 'color: var(--text-muted);'}

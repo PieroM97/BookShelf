@@ -44,3 +44,49 @@ export const it: Record<keyof typeof en, string> = {
 	'barcodeScan.addAnyway': 'Aggiungi comunque',
 	'barcodeScan.lookupFailed': 'Impossibile controllare la libreria; continuo.'
 };
+
+export const fr: Record<keyof typeof en, string> = {
+	'barcodeScan.button': 'Scanner le code-barres',
+	'barcodeScan.title': 'Scanner le code-barres ISBN',
+	'barcodeScan.hint': 'Pointez la caméra vers le code-barres au dos du livre',
+	'barcodeScan.starting': 'Démarrage de la caméra...',
+	'barcodeScan.needsHttps': 'La caméra en direct nécessite HTTPS. Prenez plutôt une photo du code-barres.',
+	'barcodeScan.denied': "L'accès à la caméra a été refusé. Vous pouvez prendre une photo ou saisir l'ISBN.",
+	'barcodeScan.noCamera': "Aucune caméra trouvée. Vous pouvez prendre une photo ou saisir l'ISBN.",
+	'barcodeScan.cameraFailed': "La caméra n'a pas pu démarrer (une autre application l'utilise peut-être). Vous pouvez prendre une photo ou saisir l'ISBN.",
+	'barcodeScan.takePhoto': 'Prendre ou choisir une photo',
+	'barcodeScan.reading': 'Lecture du code-barres...',
+	'barcodeScan.notFound': 'Aucun code-barres ISBN trouvé sur la photo. Rapprochez-vous, cherchez plus de lumière ou saisissez-le.',
+	'barcodeScan.decoderFailed': "Le lecteur de code-barres n'a pas pu démarrer.",
+	'barcodeScan.typeIsbn': "Ou saisissez l'ISBN",
+	'barcodeScan.isbnPlaceholder': '978...',
+	'barcodeScan.use': 'Utiliser',
+	'barcodeScan.invalidIsbn': 'ISBN non valide',
+	'barcodeScan.alreadyInLibrary': '« {title} » est déjà dans BookShelf.',
+	'barcodeScan.open': 'Ouvrir',
+	'barcodeScan.addAnyway': 'Ajouter quand même',
+	'barcodeScan.lookupFailed': "Impossible de vérifier la bibliothèque ; l'ajout continue."
+};
+
+export const de: Record<keyof typeof en, string> = {
+	'barcodeScan.button': 'Barcode scannen',
+	'barcodeScan.title': 'ISBN-Barcode scannen',
+	'barcodeScan.hint': 'Richten Sie die Kamera auf den Barcode auf der Buchrückseite',
+	'barcodeScan.starting': 'Kamera wird gestartet...',
+	'barcodeScan.needsHttps': 'Die Live-Kamera erfordert HTTPS. Machen Sie stattdessen ein Foto des Barcodes.',
+	'barcodeScan.denied': 'Der Kamerazugriff wurde verweigert. Sie können ein Foto machen oder die ISBN eingeben.',
+	'barcodeScan.noCamera': 'Keine Kamera gefunden. Sie können ein Foto machen oder die ISBN eingeben.',
+	'barcodeScan.cameraFailed': 'Die Kamera konnte nicht gestartet werden (möglicherweise wird sie von einer anderen App verwendet). Sie können ein Foto machen oder die ISBN eingeben.',
+	'barcodeScan.takePhoto': 'Foto aufnehmen oder auswählen',
+	'barcodeScan.reading': 'Barcode wird gelesen...',
+	'barcodeScan.notFound': 'Kein ISBN-Barcode auf dem Foto gefunden. Versuchen Sie es näher und bei besserem Licht, oder geben Sie die ISBN ein.',
+	'barcodeScan.decoderFailed': 'Der Barcode-Leser konnte nicht gestartet werden.',
+	'barcodeScan.typeIsbn': 'Oder ISBN eingeben',
+	'barcodeScan.isbnPlaceholder': '978...',
+	'barcodeScan.use': 'Übernehmen',
+	'barcodeScan.invalidIsbn': 'Keine gültige ISBN',
+	'barcodeScan.alreadyInLibrary': '„{title}“ ist bereits in BookShelf.',
+	'barcodeScan.open': 'Öffnen',
+	'barcodeScan.addAnyway': 'Trotzdem hinzufügen',
+	'barcodeScan.lookupFailed': 'Die Bibliothek konnte nicht geprüft werden; es wird fortgefahren.'
+};

@@ -2,7 +2,7 @@
 	import { X, Tag, CheckCircle, Trash2, SquareCheck, Square, MoreHorizontal, Users, Mic, Library, Layers, BookOpen, Check, ChevronDown } from '@lucide/svelte';
 	import { selectedBooks, selectionCount, hasSelection, selectedIds } from '#lib/stores/selection.ts';
 	import { toasts } from '#lib/stores/toast.ts';
-	import { t, tp } from '#lib/i18n/index.ts';
+	import { t, tp, currentLocale } from '#lib/i18n/index.ts';
 
 	interface Option {
 		id: number;
@@ -55,6 +55,11 @@
 	);
 
 	// Get filtered options based on search
+	/** A field name inside a sentence: lowercase, except German, where nouns keep their capital */
+	function fieldWord(label: string): string {
+		return currentLocale() === 'de' ? label : label.toLowerCase();
+	}
+
 	function getFilteredOptions(options: Option[]): Option[] {
 		if (!searchQuery) return options;
 		const query = searchQuery.toLowerCase();
@@ -160,7 +165,7 @@
 
 			if (!response.ok) {
 				const err = await response.json();
-				throw new Error(err.message || t('bulk.fieldUpdateFailed', { field: label.toLowerCase() }));
+				throw new Error(err.message || t('bulk.fieldUpdateFailed', { field: fieldWord(label) }));
 			}
 
 			const result = await response.json();
@@ -169,7 +174,7 @@
 			closeDropdown();
 			onComplete?.();
 		} catch (err) {
-			toasts.error(err instanceof Error ? err.message : t('bulk.fieldUpdateFailed', { field: label.toLowerCase() }));
+			toasts.error(err instanceof Error ? err.message : t('bulk.fieldUpdateFailed', { field: fieldWord(label) }));
 		} finally {
 			saving = false;
 		}

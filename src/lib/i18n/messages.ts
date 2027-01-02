@@ -91,3 +91,45 @@ export const it: Record<MessageKey, string> = {
 	...adminSystem.it,
 	...adminMedia.it
 };
+
+export const fr: Record<MessageKey, string> = {
+	...shell.fr,
+	...common.fr,
+	...dashboard.fr,
+	...books.fr,
+	...bookDetail.fr,
+	...stats.fr,
+	...account.fr,
+	...whatsNew.fr,
+	...bookEdit.fr,
+	...series.fr,
+	...people.fr,
+	...lists.fr,
+	...barcodeScan.fr,
+	...adminUsers.fr,
+	...adminSettings.fr,
+	...adminOidc.fr,
+	...adminSystem.fr,
+	...adminMedia.fr
+};
+
+export const de: Record<MessageKey, string> = {
+	...shell.de,
+	...common.de,
+	...dashboard.de,
+	...books.de,
+	...bookDetail.de,
+	...stats.de,
+	...account.de,
+	...whatsNew.de,
+	...bookEdit.de,
+	...series.de,
+	...people.de,
+	...lists.de,
+	...barcodeScan.de,
+	...adminUsers.de,
+	...adminSettings.de,
+	...adminOidc.de,
+	...adminSystem.de,
+	...adminMedia.de
+};

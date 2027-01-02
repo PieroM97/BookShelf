@@ -1,7 +1,7 @@
-import { en, it, type MessageKey } from './messages.ts';
+import { en, it, fr, de, type MessageKey } from './messages.ts';
 import { DEFAULT_LOCALE, type Locale } from './locale.ts';
 
-const MESSAGES: Record<Locale, Record<MessageKey, string>> = { en, it };
+const MESSAGES: Record<Locale, Record<MessageKey, string>> = { en, it, fr, de };
 
 /** The text for a key in a language, with {name} placeholders filled; English when missing */
 export function translate(locale: Locale, key: MessageKey, params?: Record<string, string | number>): string {
