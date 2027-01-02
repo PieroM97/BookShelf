@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.79.0] - 2027-01-02
+
+### Added
+- **Reading activity from your books' dates** - the heatmap on *Statistics* now fills by itself from the days you were reading each book, not only from time spent in BookShelf's reader: books read on paper or on another device show up too. A book's pages are spread over its days, from its start date to its finish date (about 1.5 minutes a page), and the days of books read at the same time add up. Hover a day to see which books you were reading, marked *(estimate)*; a note under the heatmap says when estimates are included.
+- **Only a finish date** - a book with a finish date and no start date gets a start estimated from its pages and your usual pace (the median of your books with both dates, or 30 pages a day). A book you are reading counts up to today, for at most twice its expected reading time; an abandoned book counts up to its DNF date.
+- **Measured time first** - a book you read in BookShelf's reader during that time keeps its measured minutes and gets no estimate. In *All*, books linked to Audiobookshelf (and your own copies of them) count only their listening. Books marked Done in bulk on the same day (four or more with no start date of their own) are left out, as are finish dates with the year only.
+
 ## [2.78.1] - 2027-01-02
 
 ### Fixed

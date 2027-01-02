@@ -33,6 +33,8 @@ Statistics, the dashboard and the heatmap show only your own reading and your ow
 
 A contribution-style graph of your activity through the year. Each square is a day, coloured by minutes spent. An **All / Books / Listening** toggle switches between reading sessions, Audiobookshelf listening (once you've connected your own account), or both.
 
+The heatmap also fills from your books' reading dates, so books read on paper or elsewhere show up without a reader session. Each book's pages are spread over its days, from start to finish, at about 1.5 minutes a page. A book with only a finish date gets a start estimated from its pages and your usual pace; a book you are reading counts up to today, for at most twice its expected time. These days are marked *(estimate)* in the tooltip. Time measured in the reader or in Audiobookshelf always wins over an estimate, and books marked Done in bulk (four or more on one day, without a start date) are left out.
+
 ### Dashboard
 
 - **Sections** you can turn on, off and reorder with the gear icon: Reading Goal, Currently Reading, Up Next in Series, a Smart Shelf, Recently Added, Recently Completed, Where Your Authors Come From, When Your Books Were Published

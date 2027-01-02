@@ -140,6 +140,11 @@ export const en = {
 	'heatmap.loading': 'Loading activity…',
 	'heatmap.less': 'Less',
 	'heatmap.more': 'More',
+	'heatmap.estimatedBook': '{title} · ~{pages} pages (estimate)',
+	'heatmap.estimatedBookNoPages': '{title} (estimate)',
+	'heatmap.estimatesNote': "Includes estimates from your books' reading dates",
+	'heatmap.moreBooks.one': '+{count} more book',
+	'heatmap.moreBooks.other': '+{count} more books',
 
 	// Icon picker
 	'iconPicker.chooseIcon': 'Choose Icon',
@@ -287,6 +292,11 @@ export const it: Record<keyof typeof en, string> = {
 	'heatmap.loading': 'Caricamento attività…',
 	'heatmap.less': 'Meno',
 	'heatmap.more': 'Più',
+	'heatmap.estimatedBook': '{title} · ~{pages} pagine (stima)',
+	'heatmap.estimatedBookNoPages': '{title} (stima)',
+	'heatmap.estimatesNote': 'Include stime dalle date di lettura dei libri',
+	'heatmap.moreBooks.one': '+{count} altro libro',
+	'heatmap.moreBooks.other': '+{count} altri libri',
 
 	'iconPicker.chooseIcon': "Scegli un'icona",
 	'iconPicker.search': 'Cerca icone...',

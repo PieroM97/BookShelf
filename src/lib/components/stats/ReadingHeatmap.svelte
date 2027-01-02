@@ -11,6 +11,9 @@
 		booksRead: number[];
 		readingMinutes?: number;
 		listeningMinutes?: number;
+		/** Estimated from the books' reading dates: already in readingMinutes */
+		estimatedMinutes?: number;
+		estimatedBooks?: Array<{ bookId: number; title: string; pagesPerDay: number | null; minutes: number }>;
 	}
 
 	type HeatmapSource = 'all' | 'books' | 'listening';
@@ -24,9 +27,12 @@
 		source?: HeatmapSource;
 		listeningAvailable?: boolean;
 		listeningError?: string;
+		estimatedDays?: number;
 	}
 
 	const SOURCE_STORAGE_KEY = 'heatmapSource';
+	// Estimated books listed in a day's tooltip before "+N more books"
+	const TOOLTIP_BOOKS = 5;
 	const sourceOptions = $derived<Array<{ value: HeatmapSource; label: string }>>([
 		{ value: 'all', label: t('heatmap.all') },
 		{ value: 'books', label: t('heatmap.books') },
@@ -370,6 +376,9 @@
 
 	<!-- Legend -->
 	<div class="heatmap-legend">
+		{#if heatmapData?.estimatedDays}
+			<span class="estimates-note">{t('heatmap.estimatesNote')}</span>
+		{/if}
 		<span class="legend-label">{t('heatmap.less')}</span>
 		<div class="legend-cells">
 			<div class="legend-cell level-0"></div>
@@ -400,6 +409,16 @@
 					<span class="text-xs opacity-70">({tp('heatmap.sessions', hoveredDay.sessionCount)})</span>
 				{/if}
 			</div>
+			{#each (hoveredDay.estimatedBooks ?? []).slice(0, TOOLTIP_BOOKS) as book (book.bookId)}
+				<div class="tooltip-estimate">
+					{book.pagesPerDay === null
+						? t('heatmap.estimatedBookNoPages', { title: book.title })
+						: t('heatmap.estimatedBook', { title: book.title, pages: book.pagesPerDay })}
+				</div>
+			{/each}
+			{#if (hoveredDay.estimatedBooks?.length ?? 0) > TOOLTIP_BOOKS}
+				<div class="tooltip-estimate">{tp('heatmap.moreBooks', (hoveredDay.estimatedBooks?.length ?? 0) - TOOLTIP_BOOKS)}</div>
+			{/if}
 		</div>
 	{/if}
 </div>
@@ -629,6 +648,11 @@
 		font-size: 0.7rem;
 	}
 
+	.estimates-note {
+		margin-right: auto;
+		font-style: italic;
+	}
+
 	.tooltip {
 		position: fixed;
 		transform: translate(-50%, -100%);
@@ -651,6 +675,14 @@
 	.tooltip-stats {
 		font-size: 0.8rem;
 		color: var(--text-secondary, #6c757d);
+	}
+
+	.tooltip-estimate {
+		max-width: 20rem;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		font-size: 0.75rem;
+		color: var(--text-muted, #6c757d);
 	}
 
 	/* Responsive */

@@ -11,6 +11,7 @@ import { eq, and, gte, lt, lte, desc, sql, isNull } from 'drizzle-orm';
 import { getAbsListeningByDay } from './absService';
 import { readableConnection } from './absConnectionService';
 import { addDays, dateInAppTz, isDateOnlyString, startOfDayInAppTz, todayInAppTz } from '#lib/server/utils/appTime.ts';
+import { getEstimatedReadingDays, type EstimatedBook } from './readingPeriods';
 
 export interface ReadingSessionData {
 	id: number;
@@ -31,6 +32,9 @@ export interface DayActivity {
 	booksRead: number[];
 	readingMinutes?: number;
 	listeningMinutes?: number;
+	/** Minutes estimated from the books' reading dates (2.79.0), already in readingMinutes */
+	estimatedMinutes?: number;
+	estimatedBooks?: EstimatedBook[];
 }
 
 export type HeatmapSource = 'all' | 'books' | 'listening';
@@ -46,6 +50,8 @@ export interface HeatmapData {
 	listeningError?: string;
 	readingMinutes?: number;
 	listeningMinutes?: number;
+	/** Days that carry an estimate from the books' reading dates */
+	estimatedDays?: number;
 }
 
 /**
@@ -252,6 +258,21 @@ export async function getHeatmapDataForSource(
 	const dayMap = new Map<string, DayActivity>();
 	if (source !== 'listening' && reading) {
 		for (const day of reading.days) dayMap.set(day.date, { ...day, booksRead: [...day.booksRead] });
+
+		// Books read on paper or elsewhere: estimated days from their reading dates. A book with a
+		// reader session that day keeps its measured minutes; ABS-linked books are left to listening.
+		const estimates = await getEstimatedReadingDays(userId, year, { skipAbsLinked: source === 'all' && listening.available });
+		for (const [date, estimated] of estimates) {
+			const day = dayMap.get(date) ?? { date, totalMinutes: 0, sessionCount: 0, booksRead: [], readingMinutes: 0 };
+			const added = estimated.filter((b) => !day.booksRead.includes(b.bookId));
+			if (added.length === 0) continue;
+			const minutes = added.reduce((sum, b) => sum + b.minutes, 0);
+			day.estimatedBooks = added;
+			day.estimatedMinutes = minutes;
+			day.readingMinutes = (day.readingMinutes ?? 0) + minutes;
+			day.totalMinutes += minutes;
+			dayMap.set(date, day);
+		}
 	}
 
 	if (source !== 'books' && listening.available) {
@@ -285,7 +306,8 @@ export async function getHeatmapDataForSource(
 		listeningAvailable: listening.available,
 		...(listening.error ? { listeningError: listening.error } : {}),
 		readingMinutes: days.reduce((sum, d) => sum + (d.readingMinutes ?? 0), 0),
-		listeningMinutes: days.reduce((sum, d) => sum + (d.listeningMinutes ?? 0), 0)
+		listeningMinutes: days.reduce((sum, d) => sum + (d.listeningMinutes ?? 0), 0),
+		estimatedDays: days.filter((d) => d.estimatedBooks?.length).length
 	};
 }
 
