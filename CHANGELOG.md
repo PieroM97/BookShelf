@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.78.0] - 2027-01-02
+
+### Added
+- **This year or all time** - the figures at the top of the home page are now in two groups. **Reading** has a switch between this year and all time: books read, with how many you abandoned, pages read, average pages and average rating. In *This year*, the rating is the average of the books finished this year, and the abandoned books are those given up this year. The choice is remembered. **Library** shows what your library holds now, whatever the period: total books, currently reading, to be read, authors, series and narrators.
+
+### Changed
+- Pages read are written in full (12,345) rather than in thousands (12.3k), and the DNF rate now sits under *Books read*, as "1 abandoned (33%)".
+
+### Fixed
+- **Average pages** counts only the books that have a page count: books without one no longer pull the average down.
+
 ## [2.77.0] - 2027-01-02
 
 ### Added

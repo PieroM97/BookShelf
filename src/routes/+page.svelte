@@ -45,11 +45,23 @@
 	import { toasts } from '#lib/stores/toast.ts';
 	import { finishDateFor } from '#lib/stores/finishDate.ts';
 	import { t, tp, currentLocale } from '#lib/i18n/index.ts';
+	import { formatNumber, formatRating } from '#lib/i18n/numbers.ts';
+	import { statsPeriodCookie, type StatsPeriod } from '#lib/utils/statsPeriod.ts';
 
 	let { data } = $props();
 
 	// Dashboard settings modal state
 	let showSettingsModal = $state(false);
+
+	// Reading figures for this year or all time; the choice is kept in a cookie so the page renders with it
+	let chosenPeriod = $state<StatsPeriod | null>(null);
+	const statsPeriod = $derived(chosenPeriod ?? data.statsPeriod);
+	const periodStats = $derived(statsPeriod === 'all' ? data.stats.allTime : data.stats.thisYear);
+
+	function selectStatsPeriod(period: StatsPeriod) {
+		chosenPeriod = period;
+		document.cookie = statsPeriodCookie(period);
+	}
 
 	// Get enabled sections in order
 	const enabledSections = $derived(
@@ -194,95 +206,121 @@
 		</button>
 	</div>
 
-	<!-- Primary Stats (larger cards) -->
-	<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-		<div class="stat-card-lg">
-			<div class="stat-icon-lg" style="background-color: rgba(59, 130, 246, 0.1);">
-				<BookOpen class="w-6 h-6" style="color: #3b82f6;" />
-			</div>
-			<div class="stat-content-lg">
-				<p class="stat-value-lg">{data.stats.totalBooks}</p>
-				<p class="stat-label-lg">{t('dashboard.totalBooks')}</p>
-			</div>
-		</div>
-
-		<div class="stat-card-lg">
-			<div class="stat-icon-lg" style="background-color: rgba(34, 197, 94, 0.1);">
-				<TrendingUp class="w-6 h-6" style="color: #22c55e;" />
-			</div>
-			<div class="stat-content-lg">
-				<p class="stat-value-lg">{data.stats.readThisYear}</p>
-				<p class="stat-label-lg">{t('dashboard.readThisYear')}</p>
-			</div>
-		</div>
-
-		<div class="stat-card-lg">
-			<div class="stat-icon-lg" style="background-color: rgba(168, 85, 247, 0.1);">
-				<BookMarked class="w-6 h-6" style="color: #a855f7;" />
-			</div>
-			<div class="stat-content-lg">
-				<p class="stat-value-lg">{data.stats.currentlyReading}</p>
-				<p class="stat-label-lg">{t('dashboard.currentlyReading')}</p>
+	<!-- Reading: figures over the chosen period -->
+	<section class="mb-6" aria-labelledby="reading-stats-title">
+		<div class="stats-group-header">
+			<h2 id="reading-stats-title" class="stats-group-title">{t('dashboard.readingGroup')}</h2>
+			<div class="period-toggle" role="group" aria-label={t('dashboard.statsPeriod')}>
+				<button
+					type="button"
+					class="period-btn"
+					class:active={statsPeriod === 'year'}
+					aria-pressed={statsPeriod === 'year'}
+					title={String(data.stats.year)}
+					onclick={() => selectStatsPeriod('year')}
+				>
+					{t('dashboard.periodThisYear')}
+				</button>
+				<button
+					type="button"
+					class="period-btn"
+					class:active={statsPeriod === 'all'}
+					aria-pressed={statsPeriod === 'all'}
+					onclick={() => selectStatsPeriod('all')}
+				>
+					{t('dashboard.periodAllTime')}
+				</button>
 			</div>
 		</div>
-
-		<div class="stat-card-lg">
-			<div class="stat-icon-lg" style="background-color: rgba(249, 115, 22, 0.1);">
-				<Layers class="w-6 h-6" style="color: #f97316;" />
+		<div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+			<div class="stat-card-lg">
+				<div class="stat-icon-lg" style="background-color: rgba(34, 197, 94, 0.1);">
+					<TrendingUp class="w-6 h-6" style="color: #22c55e;" />
+				</div>
+				<div class="stat-content-lg">
+					<p class="stat-value-lg">{formatNumber(periodStats.booksRead)}</p>
+					<p class="stat-label-lg">{t('dashboard.booksRead')}</p>
+					{#if periodStats.dnfCount > 0}
+						<p class="stat-note-lg">{tp('dashboard.abandoned', periodStats.dnfCount, { rate: periodStats.dnfRate })}</p>
+					{/if}
+				</div>
 			</div>
-			<div class="stat-content-lg">
-				<p class="stat-value-lg">{data.stats.toBeRead}</p>
-				<p class="stat-label-lg">{t('dashboard.toBeRead')}</p>
+
+			<div class="stat-card-lg">
+				<div class="stat-icon-lg" style="background-color: rgba(99, 102, 241, 0.1);">
+					<BarChart3 class="w-6 h-6" style="color: #6366f1;" />
+				</div>
+				<div class="stat-content-lg">
+					<p class="stat-value-lg">{formatNumber(periodStats.pagesRead)}</p>
+					<p class="stat-label-lg">{t('dashboard.pagesRead')}</p>
+				</div>
+			</div>
+
+			<div class="stat-card-lg">
+				<div class="stat-icon-lg" style="background-color: rgba(20, 184, 166, 0.1);">
+					<FileText class="w-6 h-6" style="color: #14b8a6;" />
+				</div>
+				<div class="stat-content-lg">
+					<p class="stat-value-lg">{periodStats.avgPagesPerBook ? formatNumber(periodStats.avgPagesPerBook) : '-'}</p>
+					<p class="stat-label-lg">{t('dashboard.avgPages')}</p>
+				</div>
+			</div>
+
+			<div class="stat-card-lg">
+				<div class="stat-icon-lg" style="background-color: rgba(234, 179, 8, 0.1);">
+					<Star class="w-6 h-6" style="color: #eab308;" />
+				</div>
+				<div class="stat-content-lg">
+					<p class="stat-value-lg">{periodStats.avgRating ? formatRating(periodStats.avgRating) : '-'}</p>
+					<p class="stat-label-lg">{t('dashboard.avgRating')}</p>
+				</div>
 			</div>
 		</div>
-	</div>
+	</section>
 
-	<!-- Secondary Stats (smaller row) -->
-	<div class="grid grid-cols-4 md:grid-cols-8 gap-3 mb-6">
-		<div class="stat-card-sm">
-			<Users class="w-4 h-4" style="color: #ec4899;" />
-			<span class="stat-value-sm">{data.stats.totalAuthors}</span>
-			<span class="stat-label-sm">{t('dashboard.authors')}</span>
+	<!-- Library: what it holds now, whatever the period -->
+	<section class="mb-6" aria-labelledby="library-stats-title">
+		<div class="stats-group-header">
+			<h2 id="library-stats-title" class="stats-group-title">{t('dashboard.libraryGroup')}</h2>
 		</div>
+		<div class="grid grid-cols-3 md:grid-cols-6 gap-3">
+			<div class="stat-card-sm">
+				<BookOpen class="w-4 h-4" style="color: #3b82f6;" />
+				<span class="stat-value-sm">{formatNumber(data.stats.totalBooks)}</span>
+				<span class="stat-label-sm">{t('dashboard.totalBooks')}</span>
+			</div>
 
-		<div class="stat-card-sm">
-			<Library class="w-4 h-4" style="color: #0ea5e9;" />
-			<span class="stat-value-sm">{data.stats.totalSeries}</span>
-			<span class="stat-label-sm">{t('dashboard.series')}</span>
-		</div>
+			<div class="stat-card-sm">
+				<BookMarked class="w-4 h-4" style="color: #a855f7;" />
+				<span class="stat-value-sm">{formatNumber(data.stats.currentlyReading)}</span>
+				<span class="stat-label-sm">{t('dashboard.currentlyReading')}</span>
+			</div>
 
-		<div class="stat-card-sm">
-			<Star class="w-4 h-4" style="color: #eab308;" />
-			<span class="stat-value-sm">{data.stats.avgRating?.toFixed(1) || '-'}</span>
-			<span class="stat-label-sm">{t('dashboard.avgRating')}</span>
-		</div>
+			<div class="stat-card-sm">
+				<Layers class="w-4 h-4" style="color: #f97316;" />
+				<span class="stat-value-sm">{formatNumber(data.stats.toBeRead)}</span>
+				<span class="stat-label-sm">{t('dashboard.toBeRead')}</span>
+			</div>
 
-		<div class="stat-card-sm">
-			<BarChart3 class="w-4 h-4" style="color: #6366f1;" />
-			<span class="stat-value-sm">{(data.stats.pagesThisYear / 1000).toFixed(1)}k</span>
-			<span class="stat-label-sm">{t('dashboard.pagesRead')}</span>
-		</div>
+			<div class="stat-card-sm">
+				<Users class="w-4 h-4" style="color: #ec4899;" />
+				<span class="stat-value-sm">{formatNumber(data.stats.totalAuthors)}</span>
+				<span class="stat-label-sm">{t('dashboard.authors')}</span>
+			</div>
 
-		<div class="stat-card-sm">
-			<FileText class="w-4 h-4" style="color: #14b8a6;" />
-			<span class="stat-value-sm">{data.stats.avgPagesPerBook}</span>
-			<span class="stat-label-sm">{t('dashboard.avgPages')}</span>
-		</div>
+			<div class="stat-card-sm">
+				<Library class="w-4 h-4" style="color: #0ea5e9;" />
+				<span class="stat-value-sm">{formatNumber(data.stats.totalSeries)}</span>
+				<span class="stat-label-sm">{t('dashboard.series')}</span>
+			</div>
 
-		<div class="stat-card-sm">
-			<Mic2 class="w-4 h-4" style="color: #8b5cf6;" />
-			<span class="stat-value-sm">{data.stats.totalNarrators}</span>
-			<span class="stat-label-sm">{t('dashboard.narrators')}</span>
+			<div class="stat-card-sm">
+				<Mic2 class="w-4 h-4" style="color: #8b5cf6;" />
+				<span class="stat-value-sm">{formatNumber(data.stats.totalNarrators)}</span>
+				<span class="stat-label-sm">{t('dashboard.narrators')}</span>
+			</div>
 		</div>
-
-		{#if data.stats.dnfCount > 0}
-		<div class="stat-card-sm">
-			<BookX class="w-4 h-4" style="color: #ef4444;" />
-			<span class="stat-value-sm">{data.stats.dnfRate}%</span>
-			<span class="stat-label-sm">{t('dashboard.dnfRate')}</span>
-		</div>
-		{/if}
-	</div>
+	</section>
 
 	<!-- Main Grid -->
 	<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -899,11 +937,69 @@
 		margin-top: 0.125rem;
 	}
 
+	.stat-note-lg {
+		font-size: 0.75rem;
+		color: var(--text-muted);
+		margin-top: 0.125rem;
+	}
+
+	/* Stat group headings: Reading (with the period switch) and Library */
+	.stats-group-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		min-height: 1.875rem;
+		margin-bottom: 0.625rem;
+	}
+
+	.stats-group-title {
+		font-size: 0.75rem;
+		font-weight: 600;
+		letter-spacing: 0.05em;
+		text-transform: uppercase;
+		color: var(--text-muted);
+	}
+
+	.period-toggle {
+		display: flex;
+		align-items: center;
+		gap: 0.125rem;
+		padding: 0.125rem;
+		border-radius: 0.375rem;
+		background-color: var(--bg-tertiary);
+	}
+
+	.period-btn {
+		padding: 0.25rem 0.625rem;
+		border-radius: 0.25rem;
+		border: none;
+		background-color: transparent;
+		color: var(--text-muted);
+		font-size: 0.8125rem;
+		font-weight: 500;
+		white-space: nowrap;
+		cursor: pointer;
+		transition: background-color 0.15s, color 0.15s;
+	}
+
+	.period-btn.active {
+		background-color: var(--bg-secondary);
+		color: var(--text-primary);
+	}
+
+	.period-btn:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: 1px;
+	}
+
 	/* Secondary stat cards (smaller, compact row) */
 	.stat-card-sm {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.5rem;
+		column-gap: 0.5rem;
+		row-gap: 0.125rem;
 		padding: 0.625rem 0.875rem;
 		border-radius: 0.5rem;
 		background-color: var(--bg-secondary);
@@ -916,7 +1012,9 @@
 		color: var(--text-primary);
 	}
 
+	/* Label on its own line under the icon and figure */
 	.stat-label-sm {
+		flex-basis: 100%;
 		font-size: 0.75rem;
 		color: var(--text-muted);
 	}
@@ -955,6 +1053,7 @@
 		}
 
 		.stat-label-sm {
+			flex-basis: auto;
 			font-size: 0.625rem;
 		}
 	}

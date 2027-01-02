@@ -4,11 +4,11 @@
  */
 
 import { db, books, authors, series, statuses, bookAuthors, bookSeries, genres, formats, tags, bookTags, settings, userBooks, magicShelves } from '#lib/server/db/index.ts';
-import { eq, sql, desc, asc, and, isNotNull, isNull, ne, or, count, inArray, notInArray } from 'drizzle-orm';
+import { eq, sql, desc, asc, and, isNotNull, isNull, ne, or, count, inArray, notInArray, type SQL } from 'drizzle-orm';
 import { currentYearInAppTz } from '#lib/server/utils/appTime.ts';
 import { getBooksCardData } from './bookService';
 import { viewerBooks as vub } from './personalState';
-import { completedMonth } from './completedDateSql';
+import { completedMonth, completedInYear } from './completedDateSql';
 import { getGoalForDashboard } from './goalsService';
 import { getDashboardConfig, getEnabledSections, type DashboardConfig, type DashboardSection, type FilterConfig } from './userPreferencesService';
 import { getShelfBooks } from './magicShelfService';
@@ -88,27 +88,80 @@ async function getStatusId(key: string): Promise<number | null> {
 // ============================================
 // Stats Overview
 // ============================================
+/** Reading figures over one period: this year, or all time */
+export interface PeriodStats {
+	booksRead: number;
+	pagesRead: number;
+	/** Over the books that have a page count */
+	avgPagesPerBook: number;
+	avgRating: number | null;
+	dnfCount: number;
+	dnfRate: number; // Percentage
+}
+
 export interface StatsOverview {
 	totalBooks: number;
-	readThisYear: number;
 	currentlyReading: number;
 	toBeRead: number;
 	totalAuthors: number;
 	totalSeries: number;
-	avgRating: number | null;
-	totalPages: number;
-	pagesThisYear: number;
-	// New stats
-	avgPagesPerBook: number;
-	dnfCount: number;
-	dnfRate: number; // Percentage
 	totalNarrators: number;
+	/** The year thisYear covers */
+	year: number;
+	thisYear: PeriodStats;
+	allTime: PeriodStats;
+}
+
+const bookCount = sql<number>`COALESCE(SUM(COALESCE(${books.booksContained}, 1)), 0)`;
+
+/** Done books, pages, rating and DNF rate; within `year` when given, else all time */
+async function getPeriodStats(
+	userId: number | undefined,
+	libCond: SQL,
+	readStatusId: number | null,
+	dnfStatusId: number | null,
+	year?: number
+): Promise<PeriodStats> {
+	const readCond = readStatusId
+		? and(eq(vub.statusId, readStatusId), year ? completedInYear(vub.completedDate, year) : undefined, libCond)
+		: null;
+	// This year: ratings of the books finished this year. All time: every rated book.
+	const ratedCond = and(isNotNull(vub.rating), sql`${vub.rating} > 0`, year ? readCond ?? sql`1=0` : undefined, libCond);
+
+	const [readRes, ratingRes, dnfRes] = await Promise.all([
+		readCond
+			? db.select({
+				count: bookCount,
+				pages: sql<number>`COALESCE(SUM(${books.pageCount}), 0)`,
+				withPages: sql<number>`COALESCE(SUM(CASE WHEN ${books.pageCount} > 0 THEN COALESCE(${books.booksContained}, 1) ELSE 0 END), 0)`
+			}).from(books).leftJoin(vub, vubOn(userId)).where(readCond)
+			: Promise.resolve([{ count: 0, pages: 0, withPages: 0 }]),
+		db.select({ avg: sql<number | null>`avg(${vub.rating})` }).from(books).leftJoin(vub, vubOn(userId)).where(ratedCond),
+		dnfStatusId
+			? db.select({ count: bookCount }).from(books).leftJoin(vub, vubOn(userId))
+				.where(and(eq(vub.statusId, dnfStatusId), year ? completedInYear(vub.dnfDate, year) : undefined, libCond))
+			: Promise.resolve([{ count: 0 }])
+	]);
+
+	const booksRead = readRes[0]?.count ?? 0;
+	const pagesRead = readRes[0]?.pages ?? 0;
+	const withPages = readRes[0]?.withPages ?? 0;
+	const dnfCount = dnfRes[0]?.count ?? 0;
+	const avg = ratingRes[0]?.avg;
+
+	return {
+		booksRead,
+		pagesRead,
+		avgPagesPerBook: withPages > 0 ? Math.round(pagesRead / withPages) : 0,
+		avgRating: avg ? parseFloat(avg.toFixed(1)) : null,
+		dnfCount,
+		dnfRate: booksRead + dnfCount > 0 ? Math.round((dnfCount / (booksRead + dnfCount)) * 100) : 0
+	};
 }
 
 export async function getStatsOverview(viewer: Viewer): Promise<StatsOverview> {
 	const userId = viewer?.id;
-	const currentYear = currentYearInAppTz();
-	const yearPattern = `${currentYear}%`;
+	const year = currentYearInAppTz();
 	const libCond = getUserLibraryCondition(userId);
 
 	const [readStatusId, currentStatusId, nextStatusId, dnfStatusId] = await Promise.all([
@@ -123,73 +176,40 @@ export async function getStatsOverview(viewer: Viewer): Promise<StatsOverview> {
 
 	const [
 		totalBooksRes,
-		readThisYearRes,
 		currentlyReadingRes,
 		tbrRes,
 		totalAuthorsRes,
 		totalSeriesRes,
-		avgRatingRes,
-		totalPagesRes,
-		pagesThisYearRes,
-		// New stats
-		dnfCountRes,
 		totalNarratorsRes,
-		readBooksCountRes
+		thisYear,
+		allTime
 	] = await Promise.all([
-		db.select({ count: sql<number>`COALESCE(SUM(COALESCE(booksContained, 1)), 0)` }).from(books).where(libCond),
-		readStatusId ? db.select({ count: sql<number>`COALESCE(SUM(COALESCE(booksContained, 1)), 0)` }).from(books).leftJoin(vub, vubOn(userId))
-			.where(and(eq(vub.statusId, readStatusId), sql`${vub.completedDate} LIKE ${yearPattern}`, libCond))
-			: Promise.resolve([{ count: 0 }]),
-		currentStatusId ? db.select({ count: sql<number>`COALESCE(SUM(COALESCE(booksContained, 1)), 0)` }).from(books).leftJoin(vub, vubOn(userId))
+		db.select({ count: bookCount }).from(books).where(libCond),
+		currentStatusId ? db.select({ count: bookCount }).from(books).leftJoin(vub, vubOn(userId))
 			.where(and(eq(vub.statusId, currentStatusId), libCond))
 			: Promise.resolve([{ count: 0 }]),
 		// TBR = NEXT status
-		nextStatusId ? db.select({ count: sql<number>`COALESCE(SUM(COALESCE(booksContained, 1)), 0)` }).from(books).leftJoin(vub, vubOn(userId))
+		nextStatusId ? db.select({ count: bookCount }).from(books).leftJoin(vub, vubOn(userId))
 			.where(and(eq(vub.statusId, nextStatusId), libCond))
 			: Promise.resolve([{ count: 0 }]),
-		// Entity totals through the entity gate, so they equal the /authors and /series list totals
+		// Entity totals through the entity gate, so they equal the /authors, /series and /narrators list totals
 		db.select({ count: sql<number>`count(*)` }).from(authors).where(reachableEntityCond(viewer, 'author', sql`${authors.id}`)),
 		db.select({ count: sql<number>`count(*)` }).from(series).where(reachableEntityCond(viewer, 'series', sql`${series.id}`)),
-		db.select({ avg: sql<number>`avg(${vub.rating})` }).from(books).leftJoin(vub, vubOn(userId))
-			.where(and(isNotNull(vub.rating), sql`${vub.rating} > 0`, libCond)),
-		db.select({ total: sql<number>`coalesce(sum(pageCount), 0)` }).from(books).leftJoin(vub, vubOn(userId))
-			.where(and(readStatusId ? eq(vub.statusId, readStatusId) : sql`1=1`, libCond)),
-		readStatusId ? db.select({ total: sql<number>`coalesce(sum(pageCount), 0)` }).from(books).leftJoin(vub, vubOn(userId))
-			.where(and(eq(vub.statusId, readStatusId), sql`${vub.completedDate} LIKE ${yearPattern}`, libCond))
-			: Promise.resolve([{ total: 0 }]),
-		// DNF count
-		dnfStatusId ? db.select({ count: sql<number>`COALESCE(SUM(COALESCE(booksContained, 1)), 0)` }).from(books).leftJoin(vub, vubOn(userId))
-			.where(and(eq(vub.statusId, dnfStatusId), libCond))
-			: Promise.resolve([{ count: 0 }]),
-		// Total narrators (the /narrators list total)
 		db.select({ count: sql<number>`count(*)` }).from(narrators).where(reachableEntityCond(viewer, 'narrator', sql`${narrators.id}`)),
-		// Count of completed books (for DNF rate calculation)
-		readStatusId ? db.select({ count: sql<number>`COALESCE(SUM(COALESCE(booksContained, 1)), 0)` }).from(books).leftJoin(vub, vubOn(userId))
-			.where(and(eq(vub.statusId, readStatusId), libCond))
-			: Promise.resolve([{ count: 0 }])
+		getPeriodStats(userId, libCond, readStatusId, dnfStatusId, year),
+		getPeriodStats(userId, libCond, readStatusId, dnfStatusId)
 	]);
 
-	const totalBooks = totalBooksRes[0]?.count ?? 0;
-	const dnfCount = dnfCountRes[0]?.count ?? 0;
-	const readBooksCount = readBooksCountRes[0]?.count ?? 0;
-	const completedAndDnf = readBooksCount + dnfCount;
-	const totalPages = totalPagesRes[0]?.total ?? 0;
-
 	return {
-		totalBooks,
-		readThisYear: readThisYearRes[0]?.count ?? 0,
+		totalBooks: totalBooksRes[0]?.count ?? 0,
 		currentlyReading: currentlyReadingRes[0]?.count ?? 0,
 		toBeRead: tbrRes[0]?.count ?? 0,
 		totalAuthors: totalAuthorsRes[0]?.count ?? 0,
 		totalSeries: totalSeriesRes[0]?.count ?? 0,
-		avgRating: avgRatingRes[0]?.avg ? parseFloat(avgRatingRes[0].avg.toFixed(1)) : null,
-		totalPages,
-		pagesThisYear: pagesThisYearRes[0]?.total ?? 0,
-		// New stats
-		avgPagesPerBook: readBooksCount > 0 ? Math.round(totalPages / readBooksCount) : 0,
-		dnfCount,
-		dnfRate: completedAndDnf > 0 ? Math.round((dnfCount / completedAndDnf) * 100) : 0,
-		totalNarrators: totalNarratorsRes[0]?.count ?? 0
+		totalNarrators: totalNarratorsRes[0]?.count ?? 0,
+		year,
+		thisYear,
+		allTime
 	};
 }
 
