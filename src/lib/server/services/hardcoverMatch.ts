@@ -2,18 +2,18 @@
  * Hardcover library sync: which BookShelf book is which Hardcover book.
  *
  * Identifiers first (ISBN-13, ISBN-10 turned into its ISBN-13, ASIN), then title and author: a title
- * or an alternative title equal once case, accents and punctuation are ignored, and an author equal
- * by personNameKey. Anything short of one clear candidate is doubtful and waits in To match: a wrong
- * link would copy a status or a rating onto the wrong book in both apps.
+ * or an alternative title equal once case, accents and punctuation are ignored, and the same author
+ * however it is written ('Tolstoj, Lev' = 'Leo Tolstoy': hardcoverLookup.sameAuthor). Anything
+ * short of one clear candidate is doubtful and waits in To match: a wrong link would copy a status
+ * or a rating onto the wrong book in both apps.
  */
 
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '../db';
 import { authors, bookAuthors, books, statuses, userBooks } from '../db/schema';
-import { personNameKey } from '#lib/utils/nameNormalization.ts';
 import { reachableBookCond } from './libraryShareService';
 import { normalizeAsin, normalizeIsbn } from './absMatch';
-import { hcTitleKey } from './hardcoverSimilarClient';
+import { hcTitleKey, sharesAuthor } from './hardcoverLookup';
 import type { BsStatus } from './hardcoverSyncRules';
 import type { HcLibraryEntry } from './hardcoverLibrary';
 
@@ -42,8 +42,7 @@ export function titleAuthorMatch(bs: { title: string; authors: string[] }, hc: {
 	const hcKeys = [hc.title, ...hc.altTitles].map(hcTitleKey).filter(Boolean);
 	if (hcKeys.length === 0) return 'none';
 
-	const bsAuthors = new Set(bs.authors.map(personNameKey).filter(Boolean));
-	const authorMatch = hc.authors.some((a) => bsAuthors.has(personNameKey(a)));
+	const authorMatch = sharesAuthor(bs.authors, hc.authors);
 	const titleEqual = hcKeys.includes(bsKey);
 
 	if (titleEqual && authorMatch) return 'confident';

@@ -326,6 +326,44 @@ describe('stopping and failing', () => {
 		expect(fake.userBooks.get(10)).toMatchObject({ statusId: 2, editionId: 91 });
 	});
 
+	it('links an Italian title Hardcover files under the original work, the author spelled another way', async () => {
+		const u = await connectedUser('hc-run-edition-title');
+		const tolstoj = await createAuthor('Lev Tolstoj');
+		const b = await addBook({ title: 'Guerra e pace', ownerId: u, authorIds: [tolstoj] });
+		await setState(u, b, { status: 'READ' });
+		const fake = new FakeHardcover().book(30, { title: 'War and Peace', authors: ['Leo Tolstoy'], editions: [{ id: 301 }, { id: 302, title: 'Guerra e pace' }] });
+		await run(u, fake);
+		expect((await linksOf(u))[0]).toMatchObject({ bookId: b, hcBookId: 30, state: 'linked', matchedBy: 'title' });
+	});
+
+	it('looks a book up with all its authors, not only the first', async () => {
+		const u = await connectedUser('hc-run-all-authors');
+		const fruttero = await createAuthor('Carlo Fruttero');
+		const lucentini = await createAuthor('Franco Lucentini');
+		const b = await addBook({ title: 'La donna della domenica', ownerId: u, authorIds: [fruttero, lucentini] });
+		await setState(u, b, { status: 'READ' });
+		// Hardcover credits only the second author
+		const fake = new FakeHardcover().book(31, { title: 'The Sunday Woman', authors: ['Franco Lucentini'], editions: [{ id: 311, title: 'La donna della domenica' }] });
+		await run(u, fake);
+		expect(fake.searchAuthors).toEqual([['Carlo Fruttero', 'Franco Lucentini']]);
+		expect((await linksOf(u))[0]).toMatchObject({ bookId: b, hcBookId: 31, state: 'linked' });
+	});
+
+	it('searches a book left in To match again once the matching has improved, then not again', async () => {
+		const u = await connectedUser('hc-run-matcher-version');
+		const tolstoj = await createAuthor('Lev Tolstoj');
+		const b = await addBook({ title: 'Guerra e pace', ownerId: u, authorIds: [tolstoj] });
+		await setState(u, b, { status: 'READ' });
+		const now = new Date().toISOString();
+		// Left in To match by the earlier matching, with the search key it saved (identifiers, title, authors)
+		await db.insert(hardcoverLinks).values({ userId: u, bookId: b, state: 'unmatched_bs', candidates: '[]', searchKey: '[[],"guerraepace",["lev tolstoj"]]', createdAt: now, updatedAt: now });
+		const lost = new FakeHardcover();
+		await run(u, lost);
+		expect(lost.searches).toEqual(['Guerra e pace']);
+		await run(u, lost);
+		expect(lost.searches).toEqual(['Guerra e pace']);
+	});
+
 	it('sends a completion notification only when the pulled finish date is today', async () => {
 		const { u, b, fake } = await linkedPair('hc-run-notify', { status: 'CURRENT', rating: null });
 		const ub = fake.userBooks.get(10)!;

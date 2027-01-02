@@ -36,6 +36,15 @@ describe('titleAuthorMatch', () => {
 	it('matches an author written surname first', () => {
 		expect(titleAuthorMatch({ title: 'The Name of the Rose', authors: ['Eco, Umberto'] }, { title: 'The Name of the Rose', altTitles: [], authors: ['Umberto Eco'] })).toBe('confident');
 	});
+	it('matches an author whose name is transliterated another way', () => {
+		expect(titleAuthorMatch({ title: 'Guerra e pace', authors: ['Lev Tolstoj'] }, { title: 'War and Peace', altTitles: ['Guerra e pace'], authors: ['Leo Tolstoy'] })).toBe('confident');
+	});
+	it('matches an author whose name Hardcover writes with a second surname', () => {
+		expect(titleAuthorMatch({ title: 'Don Chisciotte della Mancia', authors: ['Miguel de Cervantes'] }, { title: 'Don Quixote', altTitles: ['Don Chisciotte della Mancia'], authors: ['Miguel de Cervantes Saavedra'] })).toBe('confident');
+	});
+	it('is doubtful on the same title by an author who only shares a first name', () => {
+		expect(titleAuthorMatch({ title: 'I miserabili', authors: ['Victor Hugo'] }, { title: 'I miserabili', altTitles: [], authors: ['Victor Serge'] })).toBe('doubtful');
+	});
 	it('is doubtful on the same title by another author', () => {
 		expect(titleAuthorMatch({ title: 'Emma', authors: ['Jane Austen'] }, { title: 'Emma', altTitles: [], authors: ['Someone Else'] })).toBe('doubtful');
 	});
@@ -80,6 +89,10 @@ describe('matchHcEntry', () => {
 	});
 	it('links by title and author', () => {
 		const res = matchHcEntry(entry(), [ref({ bookId: 6, title: 'Il nome della rosa', authors: ['Umberto Eco'] })], new Set());
+		expect(res).toMatchObject({ kind: 'link', by: 'title' });
+	});
+	it('links by title when Hardcover spells the author another way', () => {
+		const res = matchHcEntry(entry({ title: 'War and Peace', altTitles: ['Guerra e pace'], authors: ['Leo Tolstoy'] }), [ref({ bookId: 10, title: 'Guerra e pace', authors: ['Lev Tolstoj'] })], new Set());
 		expect(res).toMatchObject({ kind: 'link', by: 'title' });
 	});
 	it('is doubtful with two confident candidates', () => {

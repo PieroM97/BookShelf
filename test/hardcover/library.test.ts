@@ -100,14 +100,6 @@ describe('lookups', () => {
 		expect(hc.sent).toHaveLength(0);
 	});
 
-	it('searches "<title> <author>" among books, 5 per page', async () => {
-		const hc = fakeHardcover(() => ({ search: { results: { hits: [{ document: { id: '365331', title: 'The Name of the Rose', alternative_titles: ['Il nome della rosa'], author_names: ['Umberto Eco'] } }] } } }));
-		const hits = await createHardcoverLibrary(TOKEN, { fetchImpl: hc.impl, sleep: noSleep }).search('Il nome della rosa', 'Umberto Eco');
-		expect(hc.sent[0].variables).toMatchObject({ q: 'Il nome della rosa Umberto Eco', perPage: 5 });
-		expect(hc.sent[0].query).toContain('query_type: "Book"');
-		expect(hits).toEqual([{ hcBookId: 365331, title: 'The Name of the Rose', altTitles: ['Il nome della rosa'], authors: ['Umberto Eco'] }]);
-	});
-
 	it('reads book details with the default edition', async () => {
 		const hc = fakeHardcover(() => ({ books: [{ id: 365331, slug: 'the-name-of-the-rose', title: 'The Name of the Rose', alternative_titles: ['Il nome della rosa'], description: 'A mystery', release_year: 1980, cached_image: { url: 'https://img/x.jpg' }, contributions: [{ contribution: null, author: { name: 'Umberto Eco' } }], default_physical_edition_id: 9226998, default_ebook_edition_id: null, default_audio_edition_id: null, pages: 556, default_physical_edition: { isbn_13: '9780156001311', isbn_10: '0156001314', asin: null, pages: 502 }, featured_book_series: null }] }));
 		const [b] = await createHardcoverLibrary(TOKEN, { fetchImpl: hc.impl, sleep: noSleep }).books([365331]);
@@ -119,6 +111,79 @@ describe('lookups', () => {
 		const [b] = await createHardcoverLibrary(TOKEN, { fetchImpl: hc.impl, sleep: noSleep }).books([7]);
 		expect(b.pages).toBe(240);
 		expect(hc.sent[0].query).toMatch(/\bpages\b/);
+	});
+});
+
+describe('search', () => {
+	/** An edition the editions lookup answers with, and the titles, readers and authors of its work */
+	const edition = (bookId: number, o: { title: string; work?: string; alt?: string[]; users?: number; authors?: string[] }) => ({
+		book_id: bookId,
+		title: o.title,
+		isbn_13: null,
+		isbn_10: null,
+		book: { title: o.work ?? o.title, alternative_titles: o.alt ?? [], users_count: o.users ?? 0, contributions: (o.authors ?? []).map((name) => ({ contribution: 'Author', author: { name } })) }
+	});
+	/** Hardcover answering the editions lookup with `eds` and a search with `docs` */
+	const answering = (eds: ReturnType<typeof edition>[], docs: Record<string, unknown>[] = []) =>
+		fakeHardcover((q) => (q.query.includes('search(') ? { search: { results: { hits: docs.map((document) => ({ document })) } } } : { editions: eds }));
+	const search = (hc: ReturnType<typeof fakeHardcover>, title: string, authors: string[]) =>
+		createHardcoverLibrary(TOKEN, { fetchImpl: hc.impl, sleep: noSleep }).search(title, authors);
+
+	it('finds the work an edition with our title belongs to, the one with the most readers, in one request', async () => {
+		// Hardcover keeps Italian editions of Les Misérables under the French work, and a few loose copies as works of their own
+		const hc = answering([
+			edition(3142946, { title: 'I miserabili', users: 5, authors: ['Victor Hugo'] }),
+			edition(370972, { title: 'I Miserabili', work: 'Les Misérables', alt: ['Los miserables'], users: 3505, authors: ['Victor Hugo'] })
+		]);
+		const hits = await search(hc, 'I miserabili', ['Victor Hugo']);
+		expect(hits).toEqual([{ hcBookId: 370972, title: 'Les Misérables', altTitles: ['Los miserables', 'I Miserabili'], authors: ['Victor Hugo'] }]);
+		expect(hc.sent).toHaveLength(1);
+		expect(hc.sent[0].variables.where).toEqual({ _or: [{ title: { _in: expect.arrayContaining(['I miserabili', 'I Miserabili']) } }], book_id: { _is_null: false } });
+		expect(hc.sent[0].query).toMatch(/order_by: \{book: \{users_count: desc\}\}, limit: 20/);
+	});
+
+	it('matches an author whose name is transliterated another way', async () => {
+		const hc = answering([edition(1973931, { title: 'Guerra e pace', work: 'War and Peace', users: 3680, authors: ['Leo Tolstoy'] })]);
+		expect((await search(hc, 'Guerra e pace', ['Lev Tolstoj'])).map((h) => h.hcBookId)).toEqual([1973931]);
+	});
+
+	it('takes the most-read work with our title over a lone copy filed with the author\'s shorter name', async () => {
+		const hc = answering([
+			edition(748391, { title: 'Don Chisciotte della Mancia', work: 'Don Quixote', users: 3343, authors: ['Miguel de Cervantes Saavedra'] }),
+			edition(3008597, { title: 'Don Chisciotte della Mancia', users: 1, authors: ['Miguel de Cervantes'] })
+		]);
+		expect((await search(hc, 'Don Chisciotte della Mancia', ['Miguel de Cervantes'])).map((h) => h.hcBookId)).toEqual([748391]);
+	});
+
+	it('skips a popular work that holds only a stray edition with our title', async () => {
+		// One "L'Assommoir" edition is filed under Germinal; the others are under the work itself
+		const assommoir = () => edition(660657, { title: "L'Assommoir", users: 61, authors: ['Émile Zola'] });
+		const hc = answering([edition(341667, { title: "L'Assommoir", work: 'Germinal', users: 439, authors: ['Émile Zola'] }), ...[1, 2, 3, 4, 5].map(assommoir)]);
+		expect((await search(hc, "L'Assommoir", ['Émile Zola'])).map((h) => h.hcBookId)).toEqual([660657]);
+	});
+
+	it('takes an edition credited to any one of our authors', async () => {
+		const hc = answering([edition(31, { title: 'La donna della domenica', work: 'The Sunday Woman', users: 40, authors: ['Franco Lucentini'] })]);
+		expect((await search(hc, 'La donna della domenica', ['Carlo Fruttero', 'Franco Lucentini'])).map((h) => h.hcBookId)).toEqual([31]);
+	});
+
+	it('searches "<title> <author>" among books, 5 per page, when no edition with our title has our author', async () => {
+		const hc = answering(
+			[edition(5, { title: 'Il nome della rosa', users: 50, authors: ['Umberto Saba'] })],
+			[{ id: '365331', title: 'The Name of the Rose', alternative_titles: ['Il nome della rosa'], author_names: ['Umberto Eco'] }]
+		);
+		const hits = await search(hc, 'Il nome della rosa', ['Umberto Eco']);
+		expect(hc.sent).toHaveLength(2);
+		expect(hc.sent[1].variables).toMatchObject({ q: 'Il nome della rosa Umberto Eco', perPage: 5 });
+		expect(hc.sent[1].query).toContain('query_type: "Book"');
+		expect(hits).toEqual([{ hcBookId: 365331, title: 'The Name of the Rose', altTitles: ['Il nome della rosa'], authors: ['Umberto Eco'] }]);
+	});
+
+	it('looks a book without an author up by search alone: a bare title would take whichever book is most read', async () => {
+		const hc = answering([edition(9, { title: 'Poems', users: 9000, authors: ['Someone'] })]);
+		await search(hc, 'Poems', []);
+		expect(hc.sent).toHaveLength(1);
+		expect(hc.sent[0].query).toContain('search(');
 	});
 });
 

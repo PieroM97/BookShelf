@@ -81,10 +81,17 @@ function emptySummary(kind: 'sync' | 'preview'): RunSummary {
 	return { kind, outcome: 'ok', addedToHc: 0, updatedOnHc: 0, addedToBs: 0, createdInBs: 0, updatedInBs: 0, toMatch: 0, leftAsIs: 0, errors: 0, stoppedFor: null, activitiesLeft: 0, samples: [] };
 }
 
+/**
+ * The matching the search keys were saved with (v2: editions by title, authors across
+ * transliterations). Raise it after the next improvement: every book left in To match is then
+ * searched once more, on the next sync.
+ */
+const MATCHER_VERSION = 2;
+
 /** Matching fingerprint of a BookShelf book: a book left in To match is searched again only when this changes */
 function searchKeyOf(ref: BsBookRef): string {
 	const title = hcTitleKey(ref.title);
-	return JSON.stringify([identifierKeys(ref).sort(), title, ref.authors.map(personNameKey).sort()]);
+	return JSON.stringify([`v${MATCHER_VERSION}`, identifierKeys(ref).sort(), title, ref.authors.map(personNameKey).sort()]);
 }
 
 const fullOrNull = (v: string | null | undefined): string | null => (isFullDate(v) ? v : null);
@@ -443,7 +450,7 @@ class Run {
 			}
 			let found;
 			try {
-				found = await this.lib.search(ref.title, ref.authors[0] ?? null);
+				found = await this.lib.search(ref.title, ref.authors);
 				this.failStreak = 0;
 			} catch (err) {
 				this.bookFailed(err, { bookId: ref.bookId, step: 'search' });

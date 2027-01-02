@@ -5,10 +5,12 @@ import { hardcoverConnections, hardcoverLinks, statuses, userBooks, users } from
 import { HardcoverQueryError, HardcoverQuotaLow, HardcoverScopeMissing, HardcoverTokenRejected } from '#lib/server/services/hardcoverApi.ts';
 import type { HardcoverLibraryApi, HcBookDetails, HcEditionHit, HcLibraryEntry, HcSearchHit } from '#lib/server/services/hardcoverLibrary.ts';
 import type { HcStatusId } from '#lib/server/services/hardcoverSyncRules.ts';
+import { hcTitleKey, sharesAuthor } from '#lib/server/services/hardcoverLookup.ts';
 import { sealSecret } from '#lib/server/services/secretBox.ts';
 import { createUser } from '../helpers/fixtures';
 
-export interface CatalogBook { title: string; altTitles?: string[]; authors: string[]; editions: { id: number; isbn13?: string; isbn10?: string }[]; year?: number; pages?: number }
+/** editions[].title: an edition filed under the work with a title of its own ('Guerra e pace' under War and Peace) */
+export interface CatalogBook { title: string; altTitles?: string[]; authors: string[]; editions: { id: number; isbn13?: string; isbn10?: string; title?: string }[]; year?: number; pages?: number }
 interface UserBook { id: number; statusId: HcStatusId; rating: number | null; updatedAt: string; editionId: number | null; reads: { startedAt: string | null; finishedAt: string | null }[]; imported: boolean }
 
 export class FakeHardcover implements HardcoverLibraryApi {
@@ -18,6 +20,8 @@ export class FakeHardcover implements HardcoverLibraryApi {
 	activities: { id: number; bookId: number; createdAt: string }[] = [];
 	mutations: string[] = [];
 	searches: string[] = [];
+	/** the authors each search was asked with */
+	searchAuthors: string[][] = [];
 	activityQueries = 0;
 	activityDeletes = 0;
 	nextId = 1000;
@@ -101,12 +105,20 @@ export class FakeHardcover implements HardcoverLibraryApi {
 		}
 		return hits;
 	}
-	async search(title: string, author: string | null): Promise<HcSearchHit[]> {
+	async search(title: string, authors: string[]): Promise<HcSearchHit[]> {
 		this.gate();
 		this.searches.push(title);
+		this.searchAuthors.push(authors);
+		// Like the real one: first the work an edition with our title and one of our authors is filed under
+		if (authors.length > 0) {
+			for (const [id, b] of this.catalog) {
+				const ed = b.editions.find((e) => e.title && hcTitleKey(e.title) === hcTitleKey(title));
+				if (ed?.title && sharesAuthor(authors, b.authors)) return [{ hcBookId: id, title: b.title, altTitles: [...(b.altTitles ?? []), ed.title], authors: b.authors }];
+			}
+		}
 		const key = (s: string) => s.toLowerCase();
 		return [...this.catalog.entries()]
-			.filter(([, b]) => [b.title, ...(b.altTitles ?? [])].some((t) => key(t) === key(title)) && (!author || b.authors.length > 0))
+			.filter(([, b]) => [b.title, ...(b.altTitles ?? [])].some((t) => key(t) === key(title)) && (authors.length === 0 || b.authors.length > 0))
 			.map(([id, b]) => ({ hcBookId: id, title: b.title, altTitles: b.altTitles ?? [], authors: b.authors }));
 	}
 	async books(ids: number[]): Promise<HcBookDetails[]> {

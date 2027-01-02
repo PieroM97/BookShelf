@@ -7,6 +7,7 @@
  */
 
 import { hcPost, HardcoverQueryError, HardcoverUnavailable, type HcCallOptions } from './hardcoverApi';
+import { authorsOf, EDITIONS_QUERY, editionsWhere, pickWork, type HcLookup, type RawContribution, type RawEditionHit } from './hardcoverLookup';
 import type { HcSide, HcStatusId } from './hardcoverSyncRules';
 
 /** A mutation Hardcover answered with an error (or nothing): about this book, not the connection */
@@ -81,7 +82,12 @@ export interface HardcoverLibraryApi {
 	checkScopes(): Promise<string[]>;
 	library(hcUserId: number): Promise<HcLibraryEntry[]>;
 	editionsByIdentifiers(ids: HcIdentifiers): Promise<HcEditionHit[]>;
-	search(title: string, author: string | null): Promise<HcSearchHit[]>;
+	/**
+	 * The work an edition with this title and one of these authors is filed under (most read wins, a
+	 * stray filing skipped: hardcoverLookup.pickWork), as the one hit; else a search for "<title>
+	 * <first author>", 5 hits.
+	 */
+	search(title: string, authors: string[]): Promise<HcSearchHit[]>;
 	books(ids: number[]): Promise<HcBookDetails[]>;
 	bookIdBySlug(slug: string): Promise<number | null>;
 	insertUserBook(o: { hcBookId: number; editionId: number | null; statusId: WritableStatus; rating: number | null; imported: boolean; firstStartedReadingDate?: string | null; lastReadDate?: string | null }): Promise<{ userBookId: number; updatedAt: string | null }>;
@@ -95,7 +101,6 @@ export interface HardcoverLibraryApi {
 }
 
 // ----- raw shapes (only the fields asked for) -----
-interface RawContribution { contribution?: string | null; author?: { name?: string | null } | null }
 interface RawBookRef { title?: string | null; alternative_titles?: string[] | null; contributions?: RawContribution[] | null }
 interface RawEdition { isbn_13?: string | null; isbn_10?: string | null; asin?: string | null; pages?: number | null }
 interface RawUserBook {
@@ -143,16 +148,6 @@ const OWNED_QUERY = `query Owned($u: Int!, $limit: Int!, $offset: Int!) {
 		list_books(order_by: {id: asc}, limit: $limit, offset: $offset) { book_id edition_id book { ${BOOK_REF} } edition { ${EDITION_IDS} } }
 	}
 }`;
-
-function authorsOf(contributions: RawContribution[] | null | undefined): string[] {
-	const names: string[] = [];
-	for (const c of contributions ?? []) {
-		if (c.contribution != null && c.contribution !== 'Author') continue;
-		const name = c.author?.name?.trim();
-		if (name && !names.includes(name)) names.push(name);
-	}
-	return names;
-}
 
 /** A page count above zero; anything else null */
 function pageCountOf(value: number | null | undefined): number | null {
@@ -303,8 +298,16 @@ export function createHardcoverLibrary(token: string, opts: HcCallOptions = {}):
 			return hits;
 		},
 
-		async search(title, author) {
-			const q = [title, author].filter(Boolean).join(' ');
+		async search(title, authors) {
+			// Italian editions are filed under the original work, which a search for the Italian title misses
+			const lookup: HcLookup = { isbn13: null, isbn10: null, title, authors };
+			const where = editionsWhere(lookup);
+			if (where) {
+				const found = await call<{ editions?: RawEditionHit[] }>(EDITIONS_QUERY, { where });
+				const work = pickWork(found.editions ?? [], lookup);
+				if (work) return [{ hcBookId: work.id, title: work.title, altTitles: work.altTitles, authors: work.authors }];
+			}
+			const q = [title, authors[0]].filter(Boolean).join(' ');
 			const data = await call<{ search?: { results?: { hits?: { document: { id: string | number; title?: string; alternative_titles?: string[]; author_names?: string[] } }[] } } }>(
 				'query Search($q: String!, $perPage: Int!) { search(query: $q, query_type: "Book", per_page: $perPage, page: 1) { results } }',
 				{ q, perPage: 5 }

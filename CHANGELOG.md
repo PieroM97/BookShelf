@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **You might also like** shows Hardcover books for many more books of an Italian library. A book is now looked up by the Hardcover editions that carry its title, since Hardcover files most Italian editions under the original work (*Guerra e pace* under *War and Peace*, *I miserabili* under *Les Misérables*, *Don Chisciotte della Mancia* under *Don Quixote*); authors match however their name is transliterated (*Lev Tolstoj* and *Leo Tolstoy*); and a lone edition filed under another book by the same author is not taken for the book. Books that had no Hardcover suggestions are looked up again once.
+- **Hardcover sync** links Italian editions and transliterated authors the same way, and looks a book up with all its authors, not only the first. Books waiting in *To match* are searched again once, on the next sync.
 
 ## [2.84.0] - 2027-01-02
 
