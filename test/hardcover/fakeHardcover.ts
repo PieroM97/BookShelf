@@ -8,7 +8,7 @@ import type { HcStatusId } from '#lib/server/services/hardcoverSyncRules.ts';
 import { sealSecret } from '#lib/server/services/secretBox.ts';
 import { createUser } from '../helpers/fixtures';
 
-export interface CatalogBook { title: string; altTitles?: string[]; authors: string[]; editions: { id: number; isbn13?: string; isbn10?: string }[]; year?: number }
+export interface CatalogBook { title: string; altTitles?: string[]; authors: string[]; editions: { id: number; isbn13?: string; isbn10?: string }[]; year?: number; pages?: number }
 interface UserBook { id: number; statusId: HcStatusId; rating: number | null; updatedAt: string; editionId: number | null; reads: { startedAt: string | null; finishedAt: string | null }[]; imported: boolean }
 
 export class FakeHardcover implements HardcoverLibraryApi {
@@ -113,7 +113,7 @@ export class FakeHardcover implements HardcoverLibraryApi {
 		this.gate();
 		return ids.filter((id) => this.catalog.has(id)).map((id) => {
 			const b = this.catalog.get(id)!;
-			return { hcBookId: id, editionId: b.editions[0]?.id ?? null, title: b.title, altTitles: b.altTitles ?? [], authors: b.authors, description: null, year: b.year ?? null, isbn13: b.editions[0]?.isbn13 ?? null, isbn10: b.editions[0]?.isbn10 ?? null, asin: null, coverUrl: null, series: null, slug: `b-${id}` };
+			return { hcBookId: id, editionId: b.editions[0]?.id ?? null, title: b.title, altTitles: b.altTitles ?? [], authors: b.authors, description: null, year: b.year ?? null, isbn13: b.editions[0]?.isbn13 ?? null, isbn10: b.editions[0]?.isbn10 ?? null, asin: null, coverUrl: null, series: null, slug: `b-${id}`, pages: b.pages ?? null };
 		});
 	}
 	async bookIdBySlug(slug: string) {

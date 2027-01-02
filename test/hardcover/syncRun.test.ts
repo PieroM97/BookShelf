@@ -89,6 +89,14 @@ describe('first sync', () => {
 		expect((await linksOf(u))[0]).toMatchObject({ bookId: created.id, hcBookId: 20, matchedBy: 'created', state: 'linked' });
 	});
 
+	it('gives a book it creates the page count Hardcover has', async () => {
+		const u = await connectedUser('hc-run-create-pages');
+		const fake = new FakeHardcover().book(21, { title: 'Fiasco', authors: ['Stanisław Lem'], editions: [{ id: 211 }], pages: 322 }).hold(21, { statusId: 3 });
+		await run(u, fake);
+		const [created] = await db.select().from(books).where(and(eq(books.title, 'Fiasco'), eq(books.ownerId, u)));
+		expect(created.pageCount).toBe(322);
+	});
+
 	it('sends a Hardcover-only book to To match for a user without ADD_BOOKS', async () => {
 		const u = await connectedUser('hc-run-viewer', { role: 'viewer' });
 		const fake = new FakeHardcover().book(21, { title: 'Ubik', authors: ['Philip K. Dick'], editions: [{ id: 211 }] }).hold(21);
@@ -123,6 +131,35 @@ async function linkedPair(name: string, o: { status?: 'READ' | 'CURRENT' | 'UNRE
 }
 
 describe('later runs', () => {
+	it('fills the page count of a book it created without one, and leaves a page count already there', async () => {
+		const u = await connectedUser('hc-run-backfill-pages');
+		const fake = new FakeHardcover()
+			.book(22, { title: 'Eden', authors: ['Stanisław Lem'], editions: [{ id: 221 }] }).hold(22, { statusId: 3 })
+			.book(23, { title: 'Golem XIV', authors: ['Stanisław Lem'], editions: [{ id: 231 }] }).hold(23, { statusId: 3 });
+		await run(u, fake);
+		const created = async (title: string) => (await db.select().from(books).where(and(eq(books.title, title), eq(books.ownerId, u))))[0];
+		expect((await created('Eden')).pageCount).toBeNull();
+		await db.update(books).set({ pageCount: 150 }).where(eq(books.id, (await created('Golem XIV')).id));
+
+		fake.catalog.get(22)!.pages = 265;
+		fake.catalog.get(23)!.pages = 200;
+		const summary = await run(u, fake);
+		expect((await created('Eden')).pageCount).toBe(265);
+		expect((await created('Golem XIV')).pageCount).toBe(150);
+		expect(fake.mutations).toEqual([]);
+		expect(summary.outcome).toBe('ok');
+	});
+
+	it('fills no page count in a preview', async () => {
+		const u = await connectedUser('hc-run-backfill-preview');
+		const fake = new FakeHardcover().book(24, { title: 'Pirx', authors: ['Stanisław Lem'], editions: [{ id: 241 }] }).hold(24, { statusId: 3 });
+		await run(u, fake);
+		fake.catalog.get(24)!.pages = 300;
+		await run(u, fake, { preview: true });
+		const [b] = await db.select().from(books).where(and(eq(books.title, 'Pirx'), eq(books.ownerId, u)));
+		expect(b.pageCount).toBeNull();
+	});
+
 	it('makes no write at a second run with no changes', async () => {
 		const { u, fake } = await linkedPair('hc-run-idle');
 		const summary = await run(u, fake);

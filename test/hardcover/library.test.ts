@@ -109,9 +109,16 @@ describe('lookups', () => {
 	});
 
 	it('reads book details with the default edition', async () => {
-		const hc = fakeHardcover(() => ({ books: [{ id: 365331, slug: 'the-name-of-the-rose', title: 'The Name of the Rose', alternative_titles: ['Il nome della rosa'], description: 'A mystery', release_year: 1980, cached_image: { url: 'https://img/x.jpg' }, contributions: [{ contribution: null, author: { name: 'Umberto Eco' } }], default_physical_edition_id: 9226998, default_ebook_edition_id: null, default_audio_edition_id: null, default_physical_edition: { isbn_13: '9780156001311', isbn_10: '0156001314', asin: null }, featured_book_series: null }] }));
+		const hc = fakeHardcover(() => ({ books: [{ id: 365331, slug: 'the-name-of-the-rose', title: 'The Name of the Rose', alternative_titles: ['Il nome della rosa'], description: 'A mystery', release_year: 1980, cached_image: { url: 'https://img/x.jpg' }, contributions: [{ contribution: null, author: { name: 'Umberto Eco' } }], default_physical_edition_id: 9226998, default_ebook_edition_id: null, default_audio_edition_id: null, pages: 556, default_physical_edition: { isbn_13: '9780156001311', isbn_10: '0156001314', asin: null, pages: 502 }, featured_book_series: null }] }));
 		const [b] = await createHardcoverLibrary(TOKEN, { fetchImpl: hc.impl, sleep: noSleep }).books([365331]);
-		expect(b).toEqual({ hcBookId: 365331, editionId: 9226998, title: 'The Name of the Rose', altTitles: ['Il nome della rosa'], authors: ['Umberto Eco'], description: 'A mystery', year: 1980, isbn13: '9780156001311', isbn10: '0156001314', asin: null, coverUrl: 'https://img/x.jpg', series: null, slug: 'the-name-of-the-rose' });
+		expect(b).toEqual({ hcBookId: 365331, editionId: 9226998, title: 'The Name of the Rose', altTitles: ['Il nome della rosa'], authors: ['Umberto Eco'], description: 'A mystery', year: 1980, isbn13: '9780156001311', isbn10: '0156001314', asin: null, coverUrl: 'https://img/x.jpg', series: null, slug: 'the-name-of-the-rose', pages: 556 });
+	});
+
+	it('takes the page count of the default physical edition when the book has none', async () => {
+		const hc = fakeHardcover(() => ({ books: [{ id: 7, slug: 'b', title: 'B', description: null, release_year: null, cached_image: null, contributions: [], default_physical_edition_id: 70, default_physical_edition: { isbn_13: null, isbn_10: null, asin: null, pages: 240 }, featured_book_series: null }] }));
+		const [b] = await createHardcoverLibrary(TOKEN, { fetchImpl: hc.impl, sleep: noSleep }).books([7]);
+		expect(b.pages).toBe(240);
+		expect(hc.sent[0].query).toMatch(/\bpages\b/);
 	});
 });
 

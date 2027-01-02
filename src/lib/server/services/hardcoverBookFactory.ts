@@ -40,6 +40,7 @@ export async function createBookFromHardcover(
 		asin: hc.asin,
 		summary: hc.description || null,
 		publishYear: hc.year,
+		pageCount: hc.pages,
 		coverImageUrl,
 		originalCoverUrl: hc.coverUrl,
 		authors: authorIds.map((id, i) => ({ id, role: 'Author', isPrimary: i === 0 })),

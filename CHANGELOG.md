@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.78.1] - 2027-01-02
+
+### Fixed
+- **Pages read and average pages** were 0 and empty for books the Hardcover sync had created: the sync never asked Hardcover for their page count. Books it creates now get it, and at the next sync the books it created before take the page count Hardcover has. A page count you typed is never changed.
+
 ## [2.78.0] - 2027-01-02
 
 ### Added

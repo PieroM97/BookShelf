@@ -21,6 +21,7 @@ function details(o: Partial<HcBookDetails> = {}): HcBookDetails {
 		coverUrl: 'https://assets.hardcover.app/x.jpg',
 		series: null,
 		slug: 'the-name-of-the-rose',
+		pages: 556,
 		...o
 	};
 }
@@ -37,7 +38,7 @@ describe('createBookFromHardcover', () => {
 	it('creates a personal book owned by the user with title, authors in order, identifiers, summary and year', async () => {
 		const id = await createBookFromHardcover(user, details(), { downloadCover: async () => 'covers/x.jpg' });
 		const [b] = await db.select().from(books).where(eq(books.id, id));
-		expect(b).toMatchObject({ title: 'The Name of the Rose', ownerId: user, libraryType: 'personal', isbn13: '9780156001311', isbn10: '0156001314', summary: 'The year is 1327.', publishYear: 1980, coverImageUrl: 'covers/x.jpg', originalCoverUrl: 'https://assets.hardcover.app/x.jpg' });
+		expect(b).toMatchObject({ title: 'The Name of the Rose', ownerId: user, libraryType: 'personal', isbn13: '9780156001311', isbn10: '0156001314', summary: 'The year is 1327.', publishYear: 1980, pageCount: 556, coverImageUrl: 'covers/x.jpg', originalCoverUrl: 'https://assets.hardcover.app/x.jpg' });
 		const names = await db.select({ name: authors.name }).from(bookAuthors).innerJoin(authors, eq(authors.id, bookAuthors.authorId)).where(eq(bookAuthors.bookId, id)).orderBy(bookAuthors.displayOrder);
 		expect(names.map((n) => n.name)).toEqual(['Umberto Eco', 'William Weaver']);
 	});
@@ -72,9 +73,9 @@ describe('createBookFromHardcover', () => {
 		expect(row).toMatchObject({ statusId: null, rating: null });
 	});
 
-	it('keeps an empty description and a missing year empty', async () => {
-		const id = await createBookFromHardcover(user, details({ hcBookId: 4, title: 'Bare', description: null, year: null, isbn13: null, isbn10: null, coverUrl: null }), { downloadCover: noCover });
+	it('keeps an empty description, a missing year and a missing page count empty', async () => {
+		const id = await createBookFromHardcover(user, details({ hcBookId: 4, title: 'Bare', description: null, year: null, isbn13: null, isbn10: null, coverUrl: null, pages: null }), { downloadCover: noCover });
 		const [b] = await db.select().from(books).where(eq(books.id, id));
-		expect(b).toMatchObject({ summary: null, publishYear: null, coverImageUrl: null });
+		expect(b).toMatchObject({ summary: null, publishYear: null, pageCount: null, coverImageUrl: null });
 	});
 });

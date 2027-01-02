@@ -10,9 +10,9 @@
  * The sync never deletes a user_book, a BookShelf book or a user_books row.
  */
 
-import { eq } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.ts';
-import { hardcoverConnections, hardcoverLinks, statuses, userBooks, users, HARDCOVER_ADD_NEW, type HardcoverConnection, type HardcoverLink, type HardcoverLinkState } from '#lib/server/db/schema.ts';
+import { books, hardcoverConnections, hardcoverLinks, statuses, userBooks, users, HARDCOVER_ADD_NEW, type HardcoverConnection, type HardcoverLink, type HardcoverLinkState } from '#lib/server/db/schema.ts';
 import { todayInAppTz } from '#lib/server/utils/appTime.ts';
 import { personNameKey } from '#lib/utils/nameNormalization.ts';
 import {
@@ -354,6 +354,38 @@ class Run {
 				this.bookFailed(err, { bookId: pairs[i].ref.bookId, hcBookId: pairs[i].hcBookId });
 			}
 			markRunProgress(this.userId, i + 1);
+		}
+
+		if (!this.preview) await this.fillMissingPageCounts(pairs);
+	}
+
+	/**
+	 * Books this sync created before it asked Hardcover for page counts have none, so the home page's
+	 * pages read and average pages leave them out. An empty page count takes the linked Hardcover
+	 * book's; one already there is never changed. A failure leaves it for the next run.
+	 */
+	private async fillMissingPageCounts(pairs: Pair[]): Promise<void> {
+		// A book created in this run already has whatever Hardcover holds
+		const created = pairs.filter((p) => p.matchedBy === 'created' && !p.created);
+		if (created.length === 0) return;
+		const empty = new Set(
+			(await db.select({ id: books.id }).from(books).where(and(inArray(books.id, created.map((p) => p.ref.bookId)), isNull(books.pageCount)))).map((b) => b.id)
+		);
+		const wanted = created.filter((p) => empty.has(p.ref.bookId));
+		if (wanted.length === 0) return;
+		try {
+			const pagesByHc = new Map((await this.lib.books(wanted.map((p) => p.hcBookId))).map((d) => [d.hcBookId, d.pages]));
+			const now = new Date().toISOString();
+			let filled = 0;
+			for (const p of wanted) {
+				const pages = pagesByHc.get(p.hcBookId);
+				if (!pages) continue;
+				await db.update(books).set({ pageCount: pages, updatedAt: now }).where(and(eq(books.id, p.ref.bookId), isNull(books.pageCount)));
+				filled++;
+			}
+			if (filled > 0) log.info('Hardcover sync filled missing page counts', { userId: this.userId, books: filled });
+		} catch (err) {
+			log.warn('Hardcover sync could not fill page counts', { userId: this.userId, error: err instanceof Error ? err.message : String(err) });
 		}
 	}
 

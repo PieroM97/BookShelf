@@ -54,6 +54,8 @@ export interface HcBookDetails {
 	coverUrl: string | null;
 	series: { name: string; position: number | null } | null;
 	slug: string;
+	/** The book's page count, else its default physical edition's */
+	pages: number | null;
 }
 
 export interface HcEditionHit {
@@ -95,7 +97,7 @@ export interface HardcoverLibraryApi {
 // ----- raw shapes (only the fields asked for) -----
 interface RawContribution { contribution?: string | null; author?: { name?: string | null } | null }
 interface RawBookRef { title?: string | null; alternative_titles?: string[] | null; contributions?: RawContribution[] | null }
-interface RawEdition { isbn_13?: string | null; isbn_10?: string | null; asin?: string | null }
+interface RawEdition { isbn_13?: string | null; isbn_10?: string | null; asin?: string | null; pages?: number | null }
 interface RawUserBook {
 	id: number;
 	book_id: number;
@@ -115,6 +117,7 @@ interface RawBook extends RawBookRef {
 	slug?: string | null;
 	description?: string | null;
 	release_year?: number | null;
+	pages?: number | null;
 	cached_image?: { url?: string | null } | null;
 	default_physical_edition_id?: number | null;
 	default_ebook_edition_id?: number | null;
@@ -149,6 +152,11 @@ function authorsOf(contributions: RawContribution[] | null | undefined): string[
 		if (name && !names.includes(name)) names.push(name);
 	}
 	return names;
+}
+
+/** A page count above zero; anything else null */
+function pageCountOf(value: number | null | undefined): number | null {
+	return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : null;
 }
 
 /** A Hardcover date or timestamp as YYYY-MM-DD; anything else null */
@@ -312,9 +320,9 @@ export function createHardcoverLibrary(token: string, opts: HcCallOptions = {}):
 				const data = await call<{ books?: RawBook[] }>(
 					`query Books($ids: [Int!]) {
 						books(where: {id: {_in: $ids}}) {
-							id slug ${BOOK_REF} description release_year cached_image
+							id slug ${BOOK_REF} description release_year pages cached_image
 							default_physical_edition_id default_ebook_edition_id default_audio_edition_id
-							default_physical_edition { ${EDITION_IDS} }
+							default_physical_edition { ${EDITION_IDS} pages }
 							featured_book_series { position series { name } }
 						}
 					}`,
@@ -335,7 +343,8 @@ export function createHardcoverLibrary(token: string, opts: HcCallOptions = {}):
 						asin: b.default_physical_edition?.asin ?? null,
 						coverUrl: b.cached_image?.url ?? null,
 						series: seriesName ? { name: seriesName, position: b.featured_book_series?.position ?? null } : null,
-						slug: b.slug ?? ''
+						slug: b.slug ?? '',
+						pages: pageCountOf(b.pages) ?? pageCountOf(b.default_physical_edition?.pages)
 					});
 				}
 			}
