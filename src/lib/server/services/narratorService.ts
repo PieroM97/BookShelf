@@ -1,5 +1,6 @@
 import { db, narrators, books, narratorTags, tags } from '#lib/server/db/index.ts';
-import { eq, like, asc, desc, sql, and, inArray, getTableColumns, type SQL } from 'drizzle-orm';
+import { eq, asc, desc, sql, and, inArray, getTableColumns, type SQL } from 'drizzle-orm';
+import { containsText } from '#lib/server/db/textFold.ts';
 import { viewerBooks as vub } from './personalState';
 import { reachableBookCond, reachableEntityCond, canReachEntity, type Viewer } from './libraryShareService';
 import { repointAndConcatEntityNotes } from './entityNotesService';
@@ -66,7 +67,7 @@ export async function getNarrators(options: GetNarratorsOptions = {}): Promise<{
 	// Only narrators with at least one book the viewer can see
 	const conditions: SQL[] = [reachableEntityCond(viewer, 'narrator', sql`narrators.id`)];
 	if (search) {
-		conditions.push(like(narrators.name, `%${search}%`));
+		conditions.push(containsText(narrators.name, search));
 	}
 	if (tagId) {
 		conditions.push(

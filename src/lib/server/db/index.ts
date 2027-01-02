@@ -2,6 +2,7 @@ import { drizzle } from 'drizzle-orm/better-sqlite3';
 import Database from 'better-sqlite3';
 import * as schema from './schema';
 import { applyPendingRestoreAtBoot } from '#lib/server/services/pendingRestore.ts';
+import { registerTextFold } from './textFold';
 const env = process.env as Record<string, string | undefined>;
 
 const databasePath = env.DATABASE_PATH || './data/database.sqlite';
@@ -69,6 +70,8 @@ const sqlite = new Database(databasePath);
 sqlite.pragma('journal_mode = WAL');
 // NORMAL is safe with WAL and faster than FULL (default)
 sqlite.pragma('synchronous = NORMAL');
+// fold_text(): accent- and case-insensitive searches (see textFold.ts)
+registerTextFold(sqlite);
 
 // ============================================================================
 // SCHEMA MIGRATION - Ensures all required tables and columns exist

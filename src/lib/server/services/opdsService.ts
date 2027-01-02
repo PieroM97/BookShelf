@@ -1,5 +1,6 @@
 import { db, books, authors, series, genres, bookAuthors, bookSeries } from '#lib/server/db/index.ts';
-import { eq, desc, asc, like, sql, and, or, type SQL } from 'drizzle-orm';
+import { eq, desc, asc, sql, and, or, type SQL } from 'drizzle-orm';
+import { containsText } from '#lib/server/db/textFold.ts';
 import { readableBookCond, type Viewer } from './libraryShareService';
 
 // OPDS 1.2 Catalog Service
@@ -519,7 +520,7 @@ export async function generateSearchFeed(config: OPDSConfig, viewer: Viewer, que
 		return generateErrorFeed(config, 'Search query too short');
 	}
 
-	const searchTerm = `%${query.trim()}%`;
+	const searchTerm = query.trim();
 
 	// Search books by title and author
 	const bookResults = await db
@@ -546,9 +547,9 @@ export async function generateSearchFeed(config: OPDSConfig, viewer: Viewer, que
 		.where(and(
 			readableEbook(viewer),
 			or(
-				like(books.title, searchTerm),
-				like(authors.name, searchTerm),
-				like(series.title, searchTerm)
+				containsText(books.title, searchTerm),
+				containsText(authors.name, searchTerm),
+				containsText(series.title, searchTerm)
 			)
 		))
 		.orderBy(asc(books.title))

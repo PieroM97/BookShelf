@@ -1,5 +1,6 @@
 import { db, series, bookSeries, books, seriesStatuses, genres, statuses, bookAuthors, authors, bookTags, tags } from '#lib/server/db/index.ts';
-import { eq, like, sql, desc, asc, and, isNotNull, ne, inArray, or, getTableColumns, type SQL } from 'drizzle-orm';
+import { eq, sql, desc, asc, and, isNotNull, ne, inArray, or, getTableColumns, type SQL } from 'drizzle-orm';
+import { containsText } from '#lib/server/db/textFold.ts';
 import type { BookCardData } from '#lib/types/index.ts';
 import type { Series, NewSeries } from '#lib/server/db/schema.ts';
 import { getBooksCardData } from './bookService';
@@ -122,7 +123,7 @@ export async function getAllSeries(options: GetSeriesOptions = {}): Promise<{
 
 	// Only series with at least one book the viewer can see
 	const hasReachableBooks = reachableEntityCond(viewer, 'series', sql`series.id`);
-	const whereClause = search ? and(like(series.title, `%${search}%`), hasReachableBooks) : hasReachableBooks;
+	const whereClause = search ? and(containsText(series.title, search), hasReachableBooks) : hasReachableBooks;
 
 	// Get total count (same gate as the list)
 	const countResult = await db

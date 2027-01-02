@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.84.2] - 2027-01-02
+
+### Fixed
+- **Search ignores accents**: "les miserables" finds *Les Misérables*, "emile zola" finds *Émile Zola* and "l'etranger" finds *L’Étranger*. Searches treated accented letters as different letters (é ≠ e, and even É ≠ é), so a word typed without its accents found nothing; now accents, case, ligatures (œ, æ, ß) and curly apostrophes are ignored. This holds for Advanced Search, the quick search, My Books, the Authors, Series, Narrators, Tags, Genres and Formats lists, the Public Library, the OPDS catalog, the API, the Users list and the *contains* rules of magic shelves.
+
 ## [2.84.1] - 2027-01-02
 
 ### Fixed

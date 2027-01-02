@@ -1,5 +1,6 @@
 import { db, books, bookAuthors, bookSeries, bookTags, authors, series, statuses, genres, formats, narrators, tags, userBooks, userBookTags, metadataSuggestions, readingSessions, bookdropQueue, absSyncAttention, hardcoverSimilar, hardcoverLinks } from '#lib/server/db/index.ts';
-import { eq, like, sql, desc, asc, and, or, inArray, isNull, ne, type SQL } from 'drizzle-orm';
+import { eq, sql, desc, asc, and, or, inArray, isNull, ne, type SQL } from 'drizzle-orm';
+import { containsText } from '#lib/server/db/textFold.ts';
 import type { Book, NewBook } from '#lib/server/db/schema.ts';
 import { applyAbsTagParity } from './absService';
 import { carryEbookHashes } from './ebookHashService';
@@ -162,7 +163,7 @@ export async function getBooks(options: GetBooksOptions = {}): Promise<{
 
 	// Search always uses AND with other filters
 	if (search) {
-		baseConditions.push(like(books.title, `%${search}%`));
+		baseConditions.push(containsText(books.title, search));
 	}
 
 	// Audiobookshelf link filter always uses AND (used by the ABS sync pipeline)

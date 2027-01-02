@@ -1,6 +1,7 @@
 import type { PageServerLoad } from './$types';
 import { db, books, authors, bookAuthors, bookSeries, series, genres, statuses, userBooks } from '#lib/server/db/index.ts';
-import { eq, sql, and, desc, asc, or, like } from 'drizzle-orm';
+import { eq, sql, and, desc, asc, or } from 'drizzle-orm';
+import { containsText } from '#lib/server/db/textFold.ts';
 import { getLibraryOverview } from '#lib/server/services/statsService.ts';
 import { createLogger } from '#lib/server/services/loggerService.ts';
 import { getSettingAs } from '#lib/server/services/settingsService.ts';
@@ -60,11 +61,11 @@ export const load: PageServerLoad = async ({ url, locals }) => {
 	if (search) {
 		conditions.push(
 			or(
-				like(books.title, `%${search}%`),
+				containsText(books.title, search),
 				sql`EXISTS (
 					SELECT 1 FROM bookauthors ba
 					JOIN authors a ON ba.authorId = a.id
-					WHERE ba.bookId = books.id AND a.name LIKE ${'%' + search + '%'}
+					WHERE ba.bookId = books.id AND ${containsText(sql`a.name`, search)}
 				)`
 			)
 		);

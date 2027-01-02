@@ -4,7 +4,8 @@
  */
 
 import { db, users, userPreferences, widgetInstances, readingGoals } from '#lib/server/db/index.ts';
-import { eq, desc, asc, like, or, count } from 'drizzle-orm';
+import { eq, desc, asc, or, count } from 'drizzle-orm';
+import { containsText } from '#lib/server/db/textFold.ts';
 import { hashPassword, deleteUserSessions } from './authService';
 import { getSetting, setSetting } from './settingsService';
 import { deleteAvatarFile } from './avatarService';
@@ -78,12 +79,11 @@ export async function getUsers(options: {
 	// Build search condition
 	let whereCondition;
 	if (search) {
-		const searchTerm = `%${search}%`;
 		whereCondition = or(
-			like(users.username, searchTerm),
-			like(users.email, searchTerm),
-			like(users.firstName, searchTerm),
-			like(users.lastName, searchTerm)
+			containsText(users.username, search),
+			containsText(users.email, search),
+			containsText(users.firstName, search),
+			containsText(users.lastName, search)
 		);
 	}
 

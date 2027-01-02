@@ -10,6 +10,7 @@ import { createBook, AbsItemAlreadyLinkedError, type CreateBookData } from '#lib
 import { findOrCreateNarratorByName } from '#lib/server/services/narratorService.ts';
 import { db, books, authors, series, bookAuthors, bookSeries, bookTags, tags, statuses, genres, formats, narrators, users } from '#lib/server/db/index.ts';
 import { eq, sql, desc, asc, and, inArray, isNull } from 'drizzle-orm';
+import { containsText } from '#lib/server/db/textFold.ts';
 import { personalCols, overlayPersonal } from '#lib/server/services/personalState.ts';
 import { isSafeCoverUrl } from '#lib/server/utils/safePath.ts';
 import { limitParam } from '#lib/server/utils/queryParams.ts';
@@ -66,7 +67,7 @@ export const GET: RequestHandler = async ({ url }) => {
 
 		// Search by title
 		if (search) {
-			conditions.push(sql`LOWER(${books.title}) LIKE LOWER(${'%' + search + '%'})`);
+			conditions.push(containsText(books.title, search));
 		}
 
 		if (absLinked === false) {

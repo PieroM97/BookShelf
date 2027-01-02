@@ -9,6 +9,7 @@ import { validateWidgetToken, isApiEnabled } from '#lib/server/services/widgetSe
 import { createGenre } from '#lib/server/services/genreService.ts';
 import { db, genres, books } from '#lib/server/db/index.ts';
 import { sql, desc } from 'drizzle-orm';
+import { containsText } from '#lib/server/db/textFold.ts';
 import { limitParam } from '#lib/server/utils/queryParams.ts';
 
 // Helper to validate token and check API enabled
@@ -36,7 +37,7 @@ export const GET: RequestHandler = async ({ url }) => {
 	try {
 		// Build where condition for search
 		const whereCondition = search
-			? sql`LOWER(${genres.name}) LIKE LOWER(${'%' + search + '%'})`
+			? containsText(genres.name, search)
 			: undefined;
 
 		// Get total count

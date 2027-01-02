@@ -1,5 +1,6 @@
 import { db, formats, books } from '#lib/server/db/index.ts';
-import { eq, like, asc, desc, sql, and } from 'drizzle-orm';
+import { eq, asc, desc, sql, and } from 'drizzle-orm';
+import { containsText } from '#lib/server/db/textFold.ts';
 import type { Format } from '#lib/server/db/schema.ts';
 import { reachableBookCond, type Viewer } from './libraryShareService';
 
@@ -28,7 +29,7 @@ export async function getFormats(options: GetFormatsOptions = {}): Promise<{
 	const { page = 1, limit = 50, search, sort = 'name', order = 'asc', viewer } = options;
 	const offset = (page - 1) * limit;
 
-	const whereClause = search ? like(formats.name, `%${search}%`) : undefined;
+	const whereClause = search ? containsText(formats.name, search) : undefined;
 
 	// Get total count
 	const countResult = await db

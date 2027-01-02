@@ -1,5 +1,6 @@
 import { db, authors, bookAuthors, books, statuses, genres, bookSeries, series, authorTags, tags } from '#lib/server/db/index.ts';
-import { eq, like, sql, desc, asc, and, inArray, or, getTableColumns, type SQL } from 'drizzle-orm';
+import { eq, sql, desc, asc, and, inArray, or, getTableColumns, type SQL } from 'drizzle-orm';
+import { containsText } from '#lib/server/db/textFold.ts';
 import type { Author, NewAuthor } from '#lib/server/db/schema.ts';
 import { getBooksCardData } from './bookService';
 import { viewerBooks as vub } from './personalState';
@@ -113,7 +114,7 @@ export async function getAuthors(options: GetAuthorsOptions = {}): Promise<{
 	const hasLibraryBooks = reachableEntityCond(viewer, 'author', sql`authors.id`);
 
 	const whereClause = search
-		? and(like(authors.name, `%${search}%`), hasLibraryBooks)
+		? and(containsText(authors.name, search), hasLibraryBooks)
 		: hasLibraryBooks;
 
 	// Get total count (same gate as the list)

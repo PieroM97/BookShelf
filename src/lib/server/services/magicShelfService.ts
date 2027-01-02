@@ -1,6 +1,7 @@
 import { db, magicShelves, books, bookAuthors, bookSeries, bookTags, authors, series, tags, statuses, genres, formats, narrators } from '#lib/server/db/index.ts';
 import type { MagicShelf, NewMagicShelf, Book } from '#lib/server/db/schema.ts';
-import { eq, and, or, like, gt, lt, gte, lte, isNull, isNotNull, inArray, notInArray, sql, desc, asc, type SQL } from 'drizzle-orm';
+import { eq, and, or, gt, lt, gte, lte, isNull, isNotNull, inArray, notInArray, sql, desc, asc, type SQL } from 'drizzle-orm';
+import { containsText, notContainsText } from '#lib/server/db/textFold.ts';
 import { todayInAppTz } from '#lib/server/utils/appTime.ts';
 import { personalCols, overlayPersonal, viewerBooks } from './personalState';
 import { partialDateFromFirstDay, releaseDateFromFirstDay } from './releaseDateSql';
@@ -252,9 +253,9 @@ function buildCondition(rule: FilterRule): SQL<unknown> | null {
 		case 'not_equals':
 			return sql`${column} != ${value}`;
 		case 'contains':
-			return sql`${column} LIKE ${'%' + value + '%'}`;
+			return containsText(column, String(value));
 		case 'not_contains':
-			return sql`${column} NOT LIKE ${'%' + value + '%'}`;
+			return notContainsText(column, String(value));
 		case 'greater_than':
 			return sql`${ordered} > ${value}`;
 		case 'less_than':

@@ -1,5 +1,6 @@
 import { db, genres, books } from '#lib/server/db/index.ts';
-import { eq, like, asc, desc, sql, and, inArray } from 'drizzle-orm';
+import { eq, asc, desc, sql, and, inArray } from 'drizzle-orm';
+import { containsText } from '#lib/server/db/textFold.ts';
 import { viewerBooks as vub } from './personalState';
 import { reachableBookCond, type Viewer } from './libraryShareService';
 import type { Genre } from '#lib/server/db/schema.ts';
@@ -30,7 +31,7 @@ export async function getGenres(options: GetGenresOptions = {}): Promise<{
 	const userLibraryCondition = reachableBookCond(viewer);
 
 	// Build where conditions
-	const whereClause = search ? like(genres.name, `%${search}%`) : undefined;
+	const whereClause = search ? containsText(genres.name, search) : undefined;
 
 	// Get total count
 	const countResult = await db

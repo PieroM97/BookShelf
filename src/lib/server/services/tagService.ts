@@ -1,5 +1,6 @@
 import { db, tags, bookTags, seriesTags, authorTags, narratorTags, books, series, authors, narrators } from '#lib/server/db/index.ts';
-import { eq, like, asc, desc, sql, and, inArray } from 'drizzle-orm';
+import { eq, asc, desc, sql, and, inArray } from 'drizzle-orm';
+import { containsText } from '#lib/server/db/textFold.ts';
 import type { Tag } from '#lib/server/db/schema.ts';
 import { reachableBookCond, reachableEntityCond, type Viewer } from './libraryShareService';
 
@@ -48,7 +49,7 @@ export async function getTags(options: GetTagsOptions = {}): Promise<{
 	const offset = (page - 1) * limit;
 
 	// Build where conditions
-	const whereClause = search ? like(tags.name, `%${search}%`) : undefined;
+	const whereClause = search ? containsText(tags.name, search) : undefined;
 
 	// Get total count
 	const countResult = await db

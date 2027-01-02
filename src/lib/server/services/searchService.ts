@@ -1,9 +1,10 @@
 import { db, books, authors, series, narrators, bookAuthors, bookSeries, statuses, genres, formats, tags, bookTags, userBooks } from '#lib/server/db/index.ts';
-import { like, eq, sql, asc, desc, and, or, gte, lte, ne, isNull, isNotNull, inArray } from 'drizzle-orm';
+import { eq, sql, asc, desc, and, or, gte, lte, ne, isNull, isNotNull, inArray } from 'drizzle-orm';
 import { personalCols, overlayPersonal, viewerBooks as vub } from './personalState';
 import { reachableBookCond, reachableEntityCond, type Viewer } from './libraryShareService';
 import { partialDateFromFirstDay, releaseDateFromFirstDay } from './releaseDateSql';
 import { distinctIds, groupByBook, byId } from '#lib/server/utils/batch.ts';
+import { containsText } from '#lib/server/db/textFold.ts';
 
 export interface AutocompleteResult {
 	books: {
@@ -41,8 +42,6 @@ export async function autocomplete(query: string, viewer: Viewer): Promise<Autoc
 		return { books: [], authors: [], series: [], narrators: [] };
 	}
 
-	const searchTerm = `%${query}%`;
-
 	// Run all searches in parallel
 	const [booksResult, authorsResult, seriesResult, narratorsResult] = await Promise.all([
 		// Search books by title (the ones the viewer can see)
@@ -52,7 +51,7 @@ export async function autocomplete(query: string, viewer: Viewer): Promise<Autoc
 			coverImageUrl: books.coverImageUrl
 		})
 			.from(books)
-			.where(and(like(books.title, searchTerm), reachableBookCond(viewer)))
+			.where(and(containsText(books.title, query), reachableBookCond(viewer)))
 			.orderBy(asc(books.title))
 			.limit(5),
 
@@ -62,7 +61,7 @@ export async function autocomplete(query: string, viewer: Viewer): Promise<Autoc
 			name: authors.name
 		})
 			.from(authors)
-			.where(and(like(authors.name, searchTerm), reachableEntityCond(viewer, 'author', sql`${authors.id}`)))
+			.where(and(containsText(authors.name, query), reachableEntityCond(viewer, 'author', sql`${authors.id}`)))
 			.orderBy(asc(authors.name))
 			.limit(5),
 
@@ -72,7 +71,7 @@ export async function autocomplete(query: string, viewer: Viewer): Promise<Autoc
 			title: series.title
 		})
 			.from(series)
-			.where(and(like(series.title, searchTerm), reachableEntityCond(viewer, 'series', sql`${series.id}`)))
+			.where(and(containsText(series.title, query), reachableEntityCond(viewer, 'series', sql`${series.id}`)))
 			.orderBy(asc(series.title))
 			.limit(5),
 
@@ -82,7 +81,7 @@ export async function autocomplete(query: string, viewer: Viewer): Promise<Autoc
 			name: narrators.name
 		})
 			.from(narrators)
-			.where(and(like(narrators.name, searchTerm), reachableEntityCond(viewer, 'narrator', sql`${narrators.id}`)))
+			.where(and(containsText(narrators.name, query), reachableEntityCond(viewer, 'narrator', sql`${narrators.id}`)))
 			.orderBy(asc(narrators.name))
 			.limit(5)
 	]);
@@ -219,16 +218,15 @@ export async function advancedSearch(filters: AdvancedSearchFilters, viewer: Vie
 
 	// Title search
 	if (filters.title) {
-		conditions.push(like(books.title, `%${filters.title}%`));
+		conditions.push(containsText(books.title, filters.title));
 	}
 
 	// Summary/Comments search
 	if (filters.summaryComments) {
-		const term = `%${filters.summaryComments}%`;
 		conditions.push(
 			or(
-				like(books.summary, term),
-				like(vub.comments, term)
+				containsText(books.summary, filters.summaryComments),
+				containsText(vub.comments, filters.summaryComments)
 			)!
 		);
 	}
@@ -301,7 +299,7 @@ export async function advancedSearch(filters: AdvancedSearchFilters, viewer: Vie
 			.selectDistinct({ bookId: bookAuthors.bookId })
 			.from(bookAuthors)
 			.innerJoin(authors, eq(bookAuthors.authorId, authors.id))
-			.where(like(authors.name, `%${filters.authorName}%`));
+			.where(containsText(authors.name, filters.authorName));
 
 		if (authorBookIds.length > 0) {
 			conditions.push(inArray(books.id, authorBookIds.map(b => b.bookId)));
@@ -317,7 +315,7 @@ export async function advancedSearch(filters: AdvancedSearchFilters, viewer: Vie
 			.selectDistinct({ bookId: bookSeries.bookId })
 			.from(bookSeries)
 			.innerJoin(series, eq(bookSeries.seriesId, series.id))
-			.where(like(series.title, `%${filters.seriesTitle}%`));
+			.where(containsText(series.title, filters.seriesTitle));
 
 		if (seriesBookIds.length > 0) {
 			conditions.push(inArray(books.id, seriesBookIds.map(b => b.bookId)));
