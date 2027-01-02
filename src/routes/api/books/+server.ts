@@ -7,6 +7,7 @@ import { downloadCoverImage } from '#lib/server/services/coverService.ts';
 import { getAuthorById } from '#lib/server/services/authorService.ts';
 import { canManagePublicLibrary, hasPermission, Permission } from '#lib/server/services/permissionService.ts';
 import { parseReleaseDateInput } from '#lib/utils/date.ts';
+import { languageFromIsbn, normalizeLanguage } from '#lib/utils/languages.ts';
 import { isSafeCoverUrl } from '#lib/server/utils/safePath.ts';
 import { limitParam, pageParam } from '#lib/server/utils/queryParams.ts';
 
@@ -18,6 +19,7 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 	const genreId = url.searchParams.get('genre') ? parseInt(url.searchParams.get('genre')!) : undefined;
 	const authorId = url.searchParams.get('author') ? parseInt(url.searchParams.get('author')!) : undefined;
 	const seriesId = url.searchParams.get('series') ? parseInt(url.searchParams.get('series')!) : undefined;
+	const language = url.searchParams.get('language') || undefined;
 	const sort = (url.searchParams.get('sort') as 'title' | 'createdAt' | 'rating' | 'completedDate') || 'createdAt';
 	const order = (url.searchParams.get('order') as 'asc' | 'desc') || 'desc';
 	// absLinked=false returns only books not yet linked to an Audiobookshelf item
@@ -25,7 +27,7 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 
 	// Pass userId for per-user library filtering
 	const userId = locals.user?.id;
-	const result = await getBooks({ page, limit, search, statusId, genreId, authorId, seriesId, sort, order, userId, absLinked });
+	const result = await getBooks({ page, limit, search, statusId, genreId, authorId, seriesId, language, sort, order, userId, absLinked });
 	return json(result);
 };
 
@@ -98,7 +100,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 			booksContained: data.booksContained || 1,
 			publisher: data.publisher?.trim() || null,
 			publishYear: data.publishYear || null,
-			language: data.language?.trim() || 'English',
+			// A client that sends no language gets the ISBN group's before the English default
+			language: normalizeLanguage(data.language) ?? languageFromIsbn(data.isbn13 || data.isbn10) ?? 'English',
 			edition: data.edition?.trim() || null,
 			authors: data.authors || [],
 			series: data.series || [],

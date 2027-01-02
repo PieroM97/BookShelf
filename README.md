@@ -61,6 +61,7 @@ and discover patterns in their reading habits. Think of it as your cozy digital 
 ### 📖 Organize Your Collection
 - Add books manually, by **scanning the ISBN barcode** with a phone or webcam, or import from **Goodreads**, **Audible**, or **CSV**
 - Organize with **tags**, **genres**, and **series** tracking
+- Browse by **language**: a page per language, and a list of books whose EPUB or ISBN points to another language to fix in one go
 - Create **Smart Collections** (Magic Shelves) that auto-populate based on rules
 - **Collapsible sidebar** for a cleaner, focused interface
 

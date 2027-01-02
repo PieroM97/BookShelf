@@ -19,6 +19,7 @@ import { findOrCreateAuthorSync } from '#lib/server/services/authorService.ts';
 import { db } from '#lib/server/db/index.ts';
 import { books, bookAuthors, formats, statuses, genres, series, bookSeries } from '#lib/server/db/schema.ts';
 import { eq, like } from 'drizzle-orm';
+import { languageFromIsbn } from '#lib/utils/languages.ts';
 
 // Store pending imports in memory (in production, use Redis or similar)
 const pendingImports = new Map<string, ExtractedEbook[]>();
@@ -270,6 +271,8 @@ export const PUT: RequestHandler = async ({ request, locals }) => {
 					ebookMd5, // For KOReader sync matching
 					isbn13: isbn && isbn.length === 13 ? isbn : null,
 					isbn10: isbn && isbn.length === 10 ? isbn : null,
+					// The file's own dc:language, else the ISBN group's; before, every import read 'English'
+					language: extracted.metadata.language ?? languageFromIsbn(isbn) ?? 'English',
 					publisher: customData.publisher || extracted.metadata.publisher,
 					summary: customData.description || extracted.metadata.description,
 					ownerId: userId,

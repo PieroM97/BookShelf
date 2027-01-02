@@ -3,6 +3,8 @@
  * Common interfaces for all book metadata providers
  */
 
+import { LANGUAGE_CODE_NAMES, normalizeLanguage } from '#lib/utils/languages.ts';
+
 export type MetadataProvider = 'openlibrary' | 'googlebooks' | 'hardcover' | 'comicvine' | 'audible';
 
 export interface BookMetadataResult {
@@ -123,43 +125,12 @@ export function extractYear(dateStr: string | undefined): number | undefined {
 	return match ? parseInt(match[1], 10) : undefined;
 }
 
-/**
- * Map language codes to full names
- */
-export const languageMap: Record<string, string> = {
-	'en': 'English',
-	'eng': 'English',
-	'es': 'Spanish',
-	'spa': 'Spanish',
-	'fr': 'French',
-	'fra': 'French',
-	'de': 'German',
-	'deu': 'German',
-	'it': 'Italian',
-	'ita': 'Italian',
-	'pt': 'Portuguese',
-	'por': 'Portuguese',
-	'ru': 'Russian',
-	'rus': 'Russian',
-	'ja': 'Japanese',
-	'jpn': 'Japanese',
-	'zh': 'Chinese',
-	'chi': 'Chinese',
-	'ko': 'Korean',
-	'kor': 'Korean',
-	'ar': 'Arabic',
-	'ara': 'Arabic',
-	'nl': 'Dutch',
-	'dut': 'Dutch',
-	'sv': 'Swedish',
-	'swe': 'Swedish',
-	'pl': 'Polish',
-	'pol': 'Polish'
-};
+/** Language codes → stored names (shared with the client's normalizeLanguage) */
+export const languageMap = LANGUAGE_CODE_NAMES;
 
+/** A provider's language code or name as the stored name ('it', 'italian' → 'Italian') */
 export function mapLanguageCode(code: string | undefined): string | undefined {
-	if (!code) return undefined;
-	return languageMap[code.toLowerCase()] || code;
+	return normalizeLanguage(code) ?? undefined;
 }
 
 /**

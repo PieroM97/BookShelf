@@ -10,6 +10,7 @@ import type { Executor } from '#lib/server/db/tx.ts';
 import { nudgeEnrichment } from './enrichmentService';
 import { removeOrphanedBookFiles } from './bookFiles';
 import { distinctIds, groupByBook, byId } from '#lib/server/utils/batch.ts';
+import { storedLanguageValues } from './languageService';
 
 /** One Audiobookshelf item links to at most one book */
 export class AbsItemAlreadyLinkedError extends Error {
@@ -55,6 +56,8 @@ export interface GetBooksOptions {
 	tagId?: number;
 	authorId?: number;
 	seriesId?: number;
+	/** A language name, code or NO_LANGUAGE; matches every stored value of that language */
+	language?: string;
 	sort?: BookSort;
 	order?: 'asc' | 'desc';
 	libraryType?: 'personal' | 'public' | 'all';
@@ -131,7 +134,7 @@ export async function getBooks(options: GetBooksOptions = {}): Promise<{
 	page: number;
 	limit: number;
 }> {
-	const { page = 1, limit = 24, search, statusId, genreId, formatId, tagId, authorId, seriesId, sort = 'createdAt', order = 'desc', libraryType = 'personal', userId, filterMode = 'and', absLinked } = options;
+	const { page = 1, limit = 24, search, statusId, genreId, formatId, tagId, authorId, seriesId, language, sort = 'createdAt', order = 'desc', libraryType = 'personal', userId, filterMode = 'and', absLinked } = options;
 	const offset = (page - 1) * limit;
 
 	// Build where conditions
@@ -208,6 +211,16 @@ export async function getBooks(options: GetBooksOptions = {}): Promise<{
 			.where(eq(bookSeries.seriesId, seriesId));
 		if (bookIds.length > 0) {
 			filterConditions.push(inArray(books.id, bookIds.map(b => b.bookId)));
+		} else if (filterMode === 'and') {
+			return { items: [], total: 0, page, limit };
+		}
+	}
+	if (language) {
+		const values = await storedLanguageValues(language);
+		const named = values.filter((v): v is string => v !== null);
+		const matches = [...(named.length > 0 ? [inArray(books.language, named)] : []), ...(values.includes(null) ? [isNull(books.language)] : [])];
+		if (matches.length > 0) {
+			filterConditions.push(matches.length === 1 ? matches[0] : or(...matches)!);
 		} else if (filterMode === 'and') {
 			return { items: [], total: 0, page, limit };
 		}

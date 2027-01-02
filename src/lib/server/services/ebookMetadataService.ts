@@ -8,6 +8,7 @@ import { constants as fsConstants } from 'fs';
 import { getStoragePaths, resolvePathPattern, type PathPatternContext } from './settingsService';
 import { koreaderMd5OfFile } from './ebookService';
 import { createLogger } from './loggerService';
+import { normalizeLanguage } from '#lib/utils/languages.ts';
 import { resolveInside } from '#lib/server/utils/safePath.ts';
 import type AdmZip from 'adm-zip';
 
@@ -83,7 +84,8 @@ function parseOPF(opfContent: string): EbookMetadata {
 	// Extract language
 	const langMatch = opfContent.match(/<dc:language[^>]*>([^<]+)<\/dc:language>/i);
 	if (langMatch) {
-		metadata.language = langMatch[1].trim();
+		// 'it', 'ita', 'it-IT' → 'Italian', as the forms store it
+		metadata.language = normalizeLanguage(langMatch[1]);
 	}
 
 	// Extract description
@@ -282,6 +284,9 @@ async function extractCbzMetadata(filePath: string, filename: string): Promise<E
 
 			const summaryMatch = xml.match(/<Summary>([^<]+)<\/Summary>/i);
 			if (summaryMatch) metadata.description = decodeXmlEntities(summaryMatch[1]);
+
+			const languageMatch = xml.match(/<LanguageISO>([^<]+)<\/LanguageISO>/i);
+			if (languageMatch) metadata.language = normalizeLanguage(languageMatch[1]);
 		}
 
 		// Get first image as cover

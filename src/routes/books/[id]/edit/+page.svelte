@@ -42,6 +42,7 @@
 	import LucideIcon from '#lib/components/ui/LucideIcon.svelte';
 	import { t, currentLocale } from '#lib/i18n/index.ts';
 	import { AUTHOR_ROLES, BOOK_LANGUAGES, roleLabel, languageLabel } from '#lib/i18n/bookLabels.ts';
+	import { normalizeLanguage } from '#lib/utils/languages.ts';
 
 	let { data } = $props();
 	const book = data.book;
@@ -103,7 +104,8 @@
 	let publisher = $state(book.publisher || '');
 	let publishYear = $state(book.publishYear?.toString() || '');
 	let edition = $state(book.edition || '');
-	let language = $state(book.language || 'English');
+	// 'it' or 'italiano' from a file or an import selects Italian
+	let language = $state(normalizeLanguage(book.language) || 'English');
 	let ebookPath = $state(book.ebookPath || '');
 
 	// Cover/lookup state
@@ -1309,6 +1311,10 @@
 											{#each BOOK_LANGUAGES as lang}
 												<option value={lang}>{languageLabel(lang)}</option>
 											{/each}
+											<!-- A stored language outside the list stays selectable, so saving keeps it -->
+											{#if language && !(BOOK_LANGUAGES as readonly string[]).includes(language)}
+												<option value={language}>{language}</option>
+											{/if}
 										</select>
 									</div>
 								</div>

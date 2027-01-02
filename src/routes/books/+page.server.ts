@@ -3,6 +3,7 @@ import { redirect } from '@sveltejs/kit';
 import { getBooks, type BookSort, getStatuses, getGenres, getFormats, getNarrators, getTags, getAllAuthors, getAllSeries } from '#lib/server/services/bookService.ts';
 import { getAbsLinkBaseUrl } from '#lib/server/services/absService.ts';
 import { catalogEditableBookIds } from '#lib/server/services/libraryShareService.ts';
+import { getLanguageCounts } from '#lib/server/services/languageService.ts';
 import { browseCookieName, pastEndRedirect, resolveBrowse } from '#lib/utils/browse.ts';
 
 export const load: PageServerLoad = async ({ url, locals, cookies }) => {
@@ -15,13 +16,14 @@ export const load: PageServerLoad = async ({ url, locals, cookies }) => {
 	const tagId = url.searchParams.get('tag') ? parseInt(url.searchParams.get('tag')!) : undefined;
 	const authorId = url.searchParams.get('author') ? parseInt(url.searchParams.get('author')!) : undefined;
 	const seriesId = url.searchParams.get('series') ? parseInt(url.searchParams.get('series')!) : undefined;
+	const language = url.searchParams.get('language') || undefined;
 	const filterMode = (url.searchParams.get('filterMode') as 'and' | 'or') || 'and';
 
 	// Pass userId to include books from public library that user has added to their library
 	const userId = locals.user?.id;
 
-	const [booksResult, statuses, genres, formats, narrators, tags, authors, series, absBaseUrl] = await Promise.all([
-		getBooks({ page, limit, search, statusId, genreId, formatId, tagId, authorId, seriesId, sort: sort as BookSort, order, userId, filterMode }),
+	const [booksResult, statuses, genres, formats, narrators, tags, authors, series, languages, absBaseUrl] = await Promise.all([
+		getBooks({ page, limit, search, statusId, genreId, formatId, tagId, authorId, seriesId, language, sort: sort as BookSort, order, userId, filterMode }),
 		getStatuses(),
 		getGenres(),
 		getFormats(),
@@ -29,6 +31,7 @@ export const load: PageServerLoad = async ({ url, locals, cookies }) => {
 		getTags(),
 		getAllAuthors(locals.user),
 		getAllSeries(locals.user),
+		getLanguageCounts(userId),
 		getAbsLinkBaseUrl()
 	]);
 
@@ -52,6 +55,7 @@ export const load: PageServerLoad = async ({ url, locals, cookies }) => {
 		tagId,
 		authorId,
 		seriesId,
+		language,
 		absBaseUrl,
 		catalogEditableIds,
 		isAdmin: locals.user?.role === 'admin',
@@ -62,7 +66,8 @@ export const load: PageServerLoad = async ({ url, locals, cookies }) => {
 			narrators,
 			tags,
 			authors,
-			series
+			series,
+			languages
 		}
 	};
 };

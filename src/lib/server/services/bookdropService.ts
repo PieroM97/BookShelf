@@ -11,6 +11,7 @@ import { unlink, rename, mkdir, stat } from 'fs/promises';
 import { existsSync, createReadStream } from 'fs';
 import path from 'path';
 import type { BookdropQueueItem, BookdropSettings, LibraryType } from '#lib/server/db/schema.ts';
+import { languageFromIsbn } from '#lib/utils/languages.ts';
 
 // Types for BookDrop
 export interface QueueItemWithMetadata extends BookdropQueueItem {
@@ -357,7 +358,7 @@ export async function importQueueItem(
 					isbn13: metadata.isbn?.length === 13 ? metadata.isbn : null,
 					isbn10: metadata.isbn?.length === 10 ? metadata.isbn : null,
 					publisher: metadata.publisher || null,
-					language: metadata.language || 'English',
+					language: metadata.language || languageFromIsbn(metadata.isbn) || 'English',
 					libraryType, // 'personal' or 'public'
 					ownerId: libraryType === 'personal' ? importerId : null,
 					createdAt: now,

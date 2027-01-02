@@ -26,6 +26,7 @@
 		Upload,
 		Download,
 		Layers,
+		Languages,
 		ListChecks,
 		Wand2,
 		Lightbulb,
@@ -282,6 +283,10 @@
 				<a href="/formats" class="sidebar-item text-sm" class:active={isActive('/formats')}>
 					<Layers class="w-4 h-4" />
 					<span>{t('nav.formats')}</span>
+				</a>
+				<a href="/languages" class="sidebar-item text-sm" class:active={isActive('/languages')}>
+					<Languages class="w-4 h-4" />
+					<span>{t('nav.languages')}</span>
 				</a>
 				<a href="/statuses" class="sidebar-item text-sm" class:active={isActive('/statuses')}>
 					<ListChecks class="w-4 h-4" />

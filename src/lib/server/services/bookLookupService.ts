@@ -5,6 +5,8 @@
  * Ported from BookShelfV1
  */
 
+import { normalizeLanguage } from '#lib/utils/languages.ts';
+
 // Simple in-memory cache (15 min TTL)
 const cache = new Map<string, { data: unknown; timestamp: number }>();
 const CACHE_TTL = 15 * 60 * 1000;
@@ -95,43 +97,9 @@ function decodeHtmlEntities(text: string | null | undefined): string | undefined
 	return decoded;
 }
 
-/**
- * Map language codes to full names
- */
-const languageMap: Record<string, string> = {
-	'en': 'English',
-	'eng': 'English',
-	'es': 'Spanish',
-	'spa': 'Spanish',
-	'fr': 'French',
-	'fra': 'French',
-	'de': 'German',
-	'deu': 'German',
-	'it': 'Italian',
-	'ita': 'Italian',
-	'pt': 'Portuguese',
-	'por': 'Portuguese',
-	'ru': 'Russian',
-	'rus': 'Russian',
-	'ja': 'Japanese',
-	'jpn': 'Japanese',
-	'zh': 'Chinese',
-	'chi': 'Chinese',
-	'ko': 'Korean',
-	'kor': 'Korean',
-	'ar': 'Arabic',
-	'ara': 'Arabic',
-	'nl': 'Dutch',
-	'dut': 'Dutch',
-	'sv': 'Swedish',
-	'swe': 'Swedish',
-	'pl': 'Polish',
-	'pol': 'Polish'
-};
-
+/** A provider's language code or name as the stored name ('it', 'italian' → 'Italian') */
 function mapLanguageCode(code: string | undefined): string | undefined {
-	if (!code) return undefined;
-	return languageMap[code.toLowerCase()] || code;
+	return normalizeLanguage(code) ?? undefined;
 }
 
 /**

@@ -98,11 +98,12 @@
 		data.formatId !== undefined ||
 		data.tagId !== undefined ||
 		data.authorId !== undefined ||
-		data.seriesId !== undefined
+		data.seriesId !== undefined ||
+		data.language !== undefined
 	);
 
 	let activeFilterCount = $derived(
-		[data.statusId, data.genreId, data.formatId, data.tagId, data.authorId, data.seriesId]
+		[data.statusId, data.genreId, data.formatId, data.tagId, data.authorId, data.seriesId, data.language]
 			.filter(f => f !== undefined).length
 	);
 
@@ -348,12 +349,14 @@
 			tags={data.options.tags}
 			authors={data.options.authors}
 			series={data.options.series.map(s => ({ id: s.id, name: s.title }))}
+			languages={data.options.languages}
 			selectedStatus={data.statusId}
 			selectedGenre={data.genreId}
 			selectedFormat={data.formatId}
 			selectedTag={data.tagId}
 			selectedAuthor={data.authorId}
 			selectedSeries={data.seriesId}
+			selectedLanguage={data.language}
 			filterMode={data.filterMode}
 		/>
 	{/if}

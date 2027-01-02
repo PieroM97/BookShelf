@@ -1,14 +1,22 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { ChevronDown, ChevronRight, X, Filter } from '@lucide/svelte';
 	import { t } from '#lib/i18n/index.ts';
+	import { languageLabel } from '#lib/i18n/bookLabels.ts';
+	import { normalizeLanguage, NO_LANGUAGE } from '#lib/utils/languages.ts';
 
 	interface FilterOption {
 		id: number;
 		name: string;
 		color?: string | null;
 		bookCount?: number;
+	}
+
+	interface LanguageOption {
+		language: string | null;
+		bookCount: number;
 	}
 
 	let {
@@ -18,12 +26,14 @@
 		tags = [],
 		authors = [],
 		series = [],
+		languages = [],
 		selectedStatus,
 		selectedGenre,
 		selectedFormat,
 		selectedTag,
 		selectedAuthor,
 		selectedSeries,
+		selectedLanguage,
 		filterMode = 'and'
 	}: {
 		statuses?: FilterOption[];
@@ -32,12 +42,14 @@
 		tags?: FilterOption[];
 		authors?: FilterOption[];
 		series?: FilterOption[];
+		languages?: LanguageOption[];
 		selectedStatus?: number;
 		selectedGenre?: number;
 		selectedFormat?: number;
 		selectedTag?: number;
 		selectedAuthor?: number;
 		selectedSeries?: number;
+		selectedLanguage?: string;
 		filterMode?: 'and' | 'or';
 	} = $props();
 
@@ -46,6 +58,8 @@
 		status: true,
 		genre: true,
 		format: false,
+		// Open on arrival from the Languages page, so the picked language is in sight
+		language: untrack(() => selectedLanguage !== undefined),
 		tags: false,
 		authors: false,
 		series: false
@@ -55,7 +69,7 @@
 		expandedSections[section] = !expandedSections[section];
 	}
 
-	function applyFilter(key: string, value: number | undefined) {
+	function applyFilter(key: string, value: number | string | undefined) {
 		const params = new URLSearchParams(page.url.searchParams.toString());
 		if (value !== undefined) {
 			params.set(key, value.toString());
@@ -90,7 +104,14 @@
 		selectedFormat !== undefined ||
 		selectedTag !== undefined ||
 		selectedAuthor !== undefined ||
-		selectedSeries !== undefined
+		selectedSeries !== undefined ||
+		selectedLanguage !== undefined
+	);
+
+	/** The filter value of a language option: its name, or NO_LANGUAGE for books with none */
+	const languageValue = (language: string | null) => language ?? NO_LANGUAGE;
+	const selectedLanguageValue = $derived(
+		selectedLanguage === undefined ? undefined : selectedLanguage === NO_LANGUAGE ? NO_LANGUAGE : normalizeLanguage(selectedLanguage)
 	);
 
 	function FilterSection({
@@ -285,6 +306,48 @@
 				</div>
 			{/if}
 		</div>
+
+		<!-- Language Section -->
+		{#if languages.length > 0}
+		<div class="mb-3">
+			<button
+				type="button"
+				class="w-full flex items-center justify-between py-2 text-sm font-medium"
+				style="color: var(--text-primary);"
+				onclick={() => toggleSection('language')}
+			>
+				<span>{t('bookFilters.language')}</span>
+				{#if expandedSections.language}
+					<ChevronDown class="w-4 h-4" style="color: var(--text-muted);" />
+				{:else}
+					<ChevronRight class="w-4 h-4" style="color: var(--text-muted);" />
+				{/if}
+			</button>
+			{#if expandedSections.language}
+				<div class="space-y-1 mt-1">
+					<button
+						type="button"
+						class="w-full text-left px-2 py-1.5 rounded text-sm transition-colors"
+						style="color: {selectedLanguage === undefined ? 'var(--accent)' : 'var(--text-secondary)'}; background-color: {selectedLanguage === undefined ? 'var(--bg-hover)' : 'transparent'};"
+						onclick={() => applyFilter('language', undefined)}
+					>
+						{t('bookFilters.all')}
+					</button>
+					{#each languages as option (option.language)}
+						{@const value = languageValue(option.language)}
+						<button
+							type="button"
+							class="w-full text-left px-2 py-1.5 rounded text-sm transition-colors"
+							style="color: {selectedLanguageValue === value ? 'var(--accent)' : 'var(--text-secondary)'}; background-color: {selectedLanguageValue === value ? 'var(--bg-hover)' : 'transparent'};"
+							onclick={() => applyFilter('language', value)}
+						>
+							{option.language === null ? t('languages.notSet') : languageLabel(option.language)}
+						</button>
+					{/each}
+				</div>
+			{/if}
+		</div>
+		{/if}
 
 		<!-- Tags Section -->
 		<div class="mb-3">

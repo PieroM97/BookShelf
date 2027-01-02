@@ -34,6 +34,7 @@
 	import { formatDate, isYearOnly } from '#lib/utils/date.ts';
 	import { t, tp, currentLocale } from '#lib/i18n/index.ts';
 	import { roleLabel, languageLabel } from '#lib/i18n/bookLabels.ts';
+	import { normalizeLanguage } from '#lib/utils/languages.ts';
 	import { applyMetadataResult, metadataApplyToast, parseSeriesNumber, type MetadataResult } from '#lib/utils/bookMetadataApply.ts';
 	import { confirmDiscard, guardNavigation } from '#lib/utils/unsavedChanges.ts';
 	import { readPastedCover, storePastedCover, isTextEntryTarget, pasteShortcut } from '#lib/utils/coverPaste.ts';
@@ -96,12 +97,13 @@
 	// The Details card: only the fields the book has
 	const bookDetails = $derived.by(() => {
 		const b = data.book;
-		const rows: { label: string; value: string; mono?: boolean }[] = [];
+		const rows: { label: string; value: string; mono?: boolean; href?: string }[] = [];
 		if (b.pageCount) rows.push({ label: t('bookDetail.pages'), value: String(b.pageCount) });
 		if (b.releaseDate) rows.push({ label: t('bookDetail.published'), value: formatDate(b.releaseDate, 'long', currentLocale()) });
 		if (b.publisher) rows.push({ label: t('bookDetail.publisher'), value: b.publisher });
 		if (b.edition) rows.push({ label: t('bookDetail.edition'), value: b.edition });
-		if (b.language) rows.push({ label: t('bookDetail.language'), value: languageLabel(b.language) });
+		const language = normalizeLanguage(b.language);
+		if (language) rows.push({ label: t('bookDetail.language'), value: languageLabel(language), href: `/books?language=${encodeURIComponent(language)}` });
 		if (b.isbn13 || b.isbn10) rows.push({ label: 'ISBN', value: (b.isbn13 || b.isbn10) as string, mono: true });
 		if (b.asin) rows.push({ label: 'ASIN', value: b.asin, mono: true });
 		if (b.purchasePrice !== null && b.purchasePrice !== undefined) {
@@ -1353,7 +1355,9 @@
 						{#each bookDetails as detail (detail.label)}
 							<div class="min-w-0">
 								<dt style="color: var(--text-muted);">{detail.label}</dt>
-								<dd class="truncate {detail.mono ? 'font-mono' : ''}" style="color: var(--text-primary);" title={detail.value}>{detail.value}</dd>
+								<dd class="truncate {detail.mono ? 'font-mono' : ''}" style="color: var(--text-primary);" title={detail.value}>
+									{#if detail.href}<a href={detail.href} class="hover:underline">{detail.value}</a>{:else}{detail.value}{/if}
+								</dd>
 							</div>
 						{/each}
 					</dl>

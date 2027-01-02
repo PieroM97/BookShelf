@@ -17,6 +17,8 @@
 	import { isReleaseDate, isCompletedDate } from '#lib/utils/date.ts';
 	import { applyMetadataResult, metadataApplyToast, type MetadataResult } from '#lib/utils/bookMetadataApply.ts';
 	import { findByNameKey, nameMatchesSearch } from '#lib/utils/nameNormalization.ts';
+	import { languageFromIsbn } from '#lib/utils/languages.ts';
+	import { BOOK_LANGUAGES } from '#lib/i18n/bookLabels.ts';
 	import { pushLayer } from '#lib/utils/layers.ts';
 	import { confirmDiscard, guardNavigation, sortedIds, trackDirty } from '#lib/utils/unsavedChanges.ts';
 
@@ -102,6 +104,12 @@
 	let publishYear = $state('');
 	let pageCount = $state('');
 	let language = $state('English');
+	// Until a language is picked or comes with the metadata, it follows the ISBN's group (978-88 → Italian)
+	let languageTouched = $state(false);
+	$effect(() => {
+		if (languageTouched) return;
+		language = languageFromIsbn(isbn13.trim() || isbn10.trim()) ?? 'English';
+	});
 
 	// Dates
 	let releaseDate = $state('');
@@ -217,7 +225,7 @@
 	);
 
 	const authorRoles = ['Author', 'Co-Author', 'Editor', 'Translator', 'Illustrator', 'Contributor', 'Foreword By', 'Afterword By'];
-	const languages = ['English', 'Spanish', 'French', 'German', 'Italian', 'Portuguese', 'Russian', 'Japanese', 'Chinese', 'Korean', 'Dutch', 'Swedish', 'Polish', 'Other'];
+	const languages = BOOK_LANGUAGES;
 
 	function getFileExtension(filename: string): string {
 		return filename.slice(filename.lastIndexOf('.')).toLowerCase();
@@ -339,7 +347,10 @@
 		if (metadata.isbn10) isbn10 = metadata.isbn10;
 		if (metadata.publisher) publisher = metadata.publisher;
 		if (metadata.publishYear) publishYear = metadata.publishYear.toString();
-		if (metadata.language) language = metadata.language;
+		if (metadata.language) {
+			language = metadata.language;
+			languageTouched = true;
+		}
 	}
 
 	// Create form: the cover URL is recorded and downloaded once the book exists
@@ -365,7 +376,10 @@
 		if (f.publisher !== undefined) publisher = f.publisher;
 		if (f.publishYear !== undefined) publishYear = f.publishYear.toString();
 		if (f.pageCount !== undefined) pageCount = f.pageCount.toString();
-		if (f.language !== undefined) language = f.language;
+		if (f.language !== undefined) {
+			language = f.language;
+			languageTouched = true;
+		}
 		if (f.providerRating !== undefined) providerRating = f.providerRating.toString();
 		if (f.providerRatingSource !== undefined) providerRatingSource = f.providerRatingSource;
 		if (f.providerRatingCount !== undefined) providerRatingCount = f.providerRatingCount.toString();
@@ -451,6 +465,7 @@
 		publishYear = '';
 		pageCount = '';
 		language = 'English';
+		languageTouched = false;
 		releaseDate = '';
 		startReadingDate = '';
 		completedDate = '';
@@ -1683,7 +1698,7 @@
 							</div>
 							<div>
 								<label for="add-language" class="block text-xs mb-1" style="color: var(--text-muted);">Language</label>
-								<select id="add-language" bind:value={language} class="w-full px-3 py-2 rounded-lg border text-sm" style="background: var(--bg-primary); border-color: var(--border-color); color: var(--text-primary);">
+								<select id="add-language" bind:value={language} onchange={() => (languageTouched = true)} class="w-full px-3 py-2 rounded-lg border text-sm" style="background: var(--bg-primary); border-color: var(--border-color); color: var(--text-primary);">
 									{#each languages as lang}
 										<option value={lang}>{lang}</option>
 									{/each}
