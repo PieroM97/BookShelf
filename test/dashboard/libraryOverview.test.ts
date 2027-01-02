@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { db, authors, books, bookAuthors, userPreferences } from '#lib/server/db/index.ts';
-import { bookYear, getAuthorCountries, getPublicationYears } from '#lib/server/services/libraryOverviewService.ts';
+import { bookYear, getAuthorCountries, getAuthorCountryRow, getBooksByAuthorCountry, getPublicationYears } from '#lib/server/services/libraryOverviewService.ts';
 import { getDashboardConfig, DEFAULT_DASHBOARD_CONFIG } from '#lib/server/services/userPreferencesService.ts';
-import { seedDefaults, createUser, createAuthor, addBook } from '../helpers/fixtures';
+import { seedDefaults, createUser, createAuthor, addBook, setState, statusIdByKey } from '../helpers/fixtures';
 
 let reader: number;
 let other: number;
@@ -132,6 +132,109 @@ describe('getAuthorCountries', () => {
 		const result = await getAuthorCountries(reader);
 
 		expect(result.countries).toEqual([{ code: 'ES', count: 1 }]);
+	});
+});
+
+async function titles(ids: number[]): Promise<string[]> {
+	const rows = ids.length === 0 ? [] : await db.select({ id: books.id, title: books.title }).from(books).where(inArray(books.id, ids));
+	const byId = new Map(rows.map((r) => [r.id, r.title]));
+	return ids.map((id) => byId.get(id) ?? `#${id}`);
+}
+
+async function withRole(bookId: number, authorId: number, role: string) {
+	await db.update(bookAuthors).set({ role }).where(and(eq(bookAuthors.bookId, bookId), eq(bookAuthors.authorId, authorId)));
+}
+
+describe('getBooksByAuthorCountry', () => {
+	it('lists the viewer books from the country by surname, then title', async () => {
+		const eco = await authorFrom('Umberto Eco', 'IT');
+		const calvino = await authorFrom('Italo Calvino', 'IT');
+		await addBook({ title: 'Il nome della rosa', ownerId: reader, authorIds: [eco] });
+		await addBook({ title: 'Le città invisibili', ownerId: reader, authorIds: [calvino] });
+		await addBook({ title: 'Il barone rampante', ownerId: reader, authorIds: [calvino] });
+
+		expect(await titles(await getBooksByAuthorCountry(reader, 'IT'))).toEqual(['Il barone rampante', 'Le città invisibili', 'Il nome della rosa']);
+	});
+
+	it('accepts a lower-case code and gives nothing for an unknown one', async () => {
+		const eco = await authorFrom('Umberto Eco', 'IT');
+		await addBook({ title: 'Il nome della rosa', ownerId: reader, authorIds: [eco] });
+
+		expect(await titles(await getBooksByAuthorCountry(reader, 'it'))).toEqual(['Il nome della rosa']);
+		expect(await getBooksByAuthorCountry(reader, 'ZZ')).toEqual([]);
+	});
+
+	async function mixedLibrary() {
+		const writerFr = await authorFrom('Writer Dubois', 'FR');
+		const translatorIt = await authorFrom('Translator Rossi', 'IT');
+		const legacyEs = await authorFrom('Legacy Garcia', 'ES');
+		const italianA = await authorFrom('Anna Bianchi', 'IT');
+		const italianB = await authorFrom('Bruno Verdi', 'IT');
+		const american = await authorFrom('Carl Smith', 'US');
+
+		const translated = await addBook({ title: 'Translated', ownerId: reader, authorIds: [writerFr, translatorIt] });
+		await withRole(translated, translatorIt, 'Translator');
+		const old = await addBook({ title: 'Old book', ownerId: reader });
+		await db.update(books).set({ authorId: legacyEs }).where(eq(books.id, old));
+		await addBook({ title: 'Not mine', ownerId: other, authorIds: [italianA] });
+		await addBook({ title: 'Duo', ownerId: reader, authorIds: [italianA, american] });
+		await addBook({ title: 'Italian pair', ownerId: reader, authorIds: [italianA, italianB] });
+	}
+
+	it('follows the map rules', async () => {
+		await mixedLibrary();
+
+		expect(await titles(await getBooksByAuthorCountry(reader, 'IT'))).toEqual(['Duo', 'Italian pair']);
+		expect(await titles(await getBooksByAuthorCountry(reader, 'FR'))).toEqual(['Translated']);
+		expect(await titles(await getBooksByAuthorCountry(reader, 'ES'))).toEqual(['Old book']);
+		expect(await titles(await getBooksByAuthorCountry(reader, 'US'))).toEqual(['Duo']);
+	});
+
+	it('matches the map count for every country', async () => {
+		await mixedLibrary();
+
+		const { countries } = await getAuthorCountries(reader);
+
+		expect(countries.length).toBeGreaterThan(0);
+		for (const { code, count } of countries) {
+			expect((await getBooksByAuthorCountry(reader, code)).length, code).toBe(count);
+		}
+	});
+});
+
+describe('getAuthorCountryRow', () => {
+	const title = (i: number) => `Book ${String(i).padStart(2, '0')}`;
+
+	it('gives the first ten and the total', async () => {
+		const a = await authorFrom('Author A', 'IT');
+		for (let i = 10; i >= 0; i--) await addBook({ title: title(i), ownerId: reader, authorIds: [a] });
+
+		const row = await getAuthorCountryRow(reader, 'IT');
+
+		expect(row.total).toBe(11);
+		expect(row.books.map((b) => b.title)).toEqual(Array.from({ length: 10 }, (_, i) => title(i)));
+		expect(row.books.every((b) => b.isDone === false && b.authorName === 'Author A')).toBe(true);
+	});
+
+	it('has everything and nothing more when there are ten', async () => {
+		const a = await authorFrom('Author A', 'IT');
+		for (let i = 0; i < 10; i++) await addBook({ title: title(i), ownerId: reader, authorIds: [a] });
+
+		const row = await getAuthorCountryRow(reader, 'IT');
+
+		expect(row.total).toBe(10);
+		expect(row.books).toHaveLength(10);
+	});
+
+	it('shows the viewer status without dimming read books', async () => {
+		const a = await authorFrom('Author A', 'IT');
+		const bookId = await addBook({ title: 'Read one', ownerId: reader, authorIds: [a] });
+		await setState(reader, bookId, { status: 'READ' });
+
+		const row = await getAuthorCountryRow(reader, 'IT');
+
+		expect(row.books[0].status?.id).toBe(await statusIdByKey('READ'));
+		expect(row.books[0].isDone).toBe(false);
 	});
 });
 

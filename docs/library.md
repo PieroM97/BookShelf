@@ -106,6 +106,7 @@ Moving a book to Current fills in the start date if it is empty, using today's d
 - Books can have several authors with roles (Author, Co-Author, Editor, Translator, Illustrator), with one primary
 - Author and narrator pages have photos, bios (fetched from Wikipedia), dates and tags
 - An author's **country** (for the home map) is looked up in the background from Wikipedia and Wikidata; set or correct it on the author's edit page, and a country set by hand is never replaced
+- Click a country on the home map (or its name in the top five) to see your books by an author from there under the map; past ten, **⋯** opens a page with all of them (`/countries/IT`)
 - **Narrator pages** list every book a narrator reads that you can see
 - **Personal notes** on any series, author or narrator you can see; only you can read your note
 

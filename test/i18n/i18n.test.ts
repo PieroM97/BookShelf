@@ -37,6 +37,12 @@ describe('translate', () => {
 		expect(translate('it', 'login.signInWith', { provider: 'Authentik' })).toBe('Accedi con Authentik');
 	});
 
+	it('names a country without an Italian preposition it cannot inflect', () => {
+		// "da Italia" is wrong Italian ("dall'Italia", "dagli Stati Uniti"): the country goes first
+		expect(translate('it', 'dashboard.countryBooksAll', { country: 'Italia' })).toBe('Italia: tutti i libri');
+		expect(translate('it', 'dashboard.countryBooksAll', { country: 'Stati Uniti' })).toBe('Stati Uniti: tutti i libri');
+	});
+
 	it('leaves unknown placeholders as they are', () => {
 		expect(translate('en', 'login.signInWith', {})).toBe('Sign in with {provider}');
 	});

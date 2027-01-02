@@ -4,10 +4,14 @@
  */
 import { eq } from 'drizzle-orm';
 import { db, books, authors, bookAuthors, userBooks } from '#lib/server/db/index.ts';
+import { getBooksCardData } from './bookService';
+import type { StripBook } from '#lib/types/index.ts';
 
 /** Roles that do not make someone an author of the book for the map (AUTHOR_ROLES ids, lower case) */
 const NOT_AUTHOR_ROLES = new Set(['translator', 'illustrator', 'editor', 'foreword by', 'afterword by']);
 const TITLES_PER_YEAR = 3;
+/** Books in the row under the map; the rest are on the country's page */
+export const COUNTRY_ROW_LIMIT = 10;
 
 export interface AuthorCountries {
 	/** Most books first, then by code */
@@ -34,20 +38,29 @@ export function bookYear(releaseDate: string | null, publishYear: number | null)
 interface AuthorOfBook {
 	bookId: number;
 	authorId: number;
+	name: string;
 	countryCode: string | null;
 	countryLookupStatus: string | null;
 }
 
 const authorOfBookColumns = {
 	authorId: authors.id,
+	name: authors.name,
 	countryCode: authors.countryCode,
 	countryLookupStatus: authors.countryLookupStatus
 };
 
-export async function getAuthorCountries(userId: number): Promise<AuthorCountries> {
+/**
+ * The viewer's books and, for each, the authors the map counts: its links (translators and the
+ * like aside); the legacy single author only for a book without links
+ */
+async function libraryAuthors(userId: number): Promise<{
+	libraryBooks: { bookId: number; title: string }[];
+	authorsByBook: Map<number, AuthorOfBook[]>;
+}> {
 	const inLibrary = eq(userBooks.userId, userId);
 	const [libraryBooks, links, legacy] = await Promise.all([
-		db.select({ bookId: userBooks.bookId }).from(userBooks).where(inLibrary),
+		db.select({ bookId: userBooks.bookId, title: books.title }).from(userBooks).innerJoin(books, eq(books.id, userBooks.bookId)).where(inLibrary),
 		db
 			.select({ bookId: bookAuthors.bookId, role: bookAuthors.role, ...authorOfBookColumns })
 			.from(userBooks)
@@ -62,7 +75,6 @@ export async function getAuthorCountries(userId: number): Promise<AuthorCountrie
 			.where(inLibrary)
 	]);
 
-	// A book's authors: its links (translators and the like aside); the legacy single author only without links
 	const authorsByBook = new Map<number, AuthorOfBook[]>();
 	const linkedBooks = new Set(links.map((l) => l.bookId));
 	for (const link of links) {
@@ -74,6 +86,11 @@ export async function getAuthorCountries(userId: number): Promise<AuthorCountrie
 	for (const row of legacy) {
 		if (!linkedBooks.has(row.bookId)) authorsByBook.set(row.bookId, [row]);
 	}
+	return { libraryBooks, authorsByBook };
+}
+
+export async function getAuthorCountries(userId: number): Promise<AuthorCountries> {
+	const { libraryBooks, authorsByBook } = await libraryAuthors(userId);
 
 	const counts = new Map<string, number>();
 	const pending = new Set<number>();
@@ -93,6 +110,53 @@ export async function getAuthorCountries(userId: number): Promise<AuthorCountrie
 		.map(([code, count]) => ({ code, count }))
 		.sort((x, y) => y.count - x.count || x.code.localeCompare(y.code));
 	return { countries, withoutCountry, pendingAuthors: pending.size };
+}
+
+function surname(name: string): string {
+	return name.trim().split(/\s+/).at(-1) ?? '';
+}
+
+/**
+ * The viewer's books the map counts for a country (ISO code, any case), by the surname of their
+ * author from it (with several, the surname that sorts first), then title
+ */
+export async function getBooksByAuthorCountry(userId: number, code: string): Promise<number[]> {
+	const country = code.trim().toUpperCase();
+	const { libraryBooks, authorsByBook } = await libraryAuthors(userId);
+
+	const found: { bookId: number; surname: string; title: string }[] = [];
+	for (const { bookId, title } of libraryBooks) {
+		const surnames = (authorsByBook.get(bookId) ?? [])
+			.filter((a) => a.countryCode === country)
+			.map((a) => surname(a.name))
+			.sort((x, y) => x.localeCompare(y));
+		if (surnames.length > 0) found.push({ bookId, surname: surnames[0], title });
+	}
+	return found
+		.sort((x, y) => x.surname.localeCompare(y.surname) || x.title.localeCompare(y.title) || x.bookId - y.bookId)
+		.map((b) => b.bookId);
+}
+
+/** The row under the map: the country's first books and how many there are */
+export async function getAuthorCountryRow(
+	userId: number,
+	code: string,
+	limit: number = COUNTRY_ROW_LIMIT
+): Promise<{ total: number; books: StripBook[] }> {
+	const ids = await getBooksByAuthorCountry(userId, code);
+	const cards = await getBooksCardData(ids.slice(0, limit), userId);
+	return {
+		total: ids.length,
+		// Read books are not dimmed: every book here answers "what do I have from this country"
+		books: cards.map((b) => ({
+			id: b.id,
+			title: b.title,
+			coverImageUrl: b.coverImageUrl ?? b.originalCoverUrl ?? null,
+			authorName: b.authorName,
+			status: b.status,
+			isDone: false
+		}))
+	};
 }
 
 export async function getPublicationYears(userId: number): Promise<PublicationYears> {

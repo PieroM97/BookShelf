@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.80.0] - 2027-01-02
+
+### Added
+- **A country's books** - click a country on the home map *Where your authors come from*, or its name in the top five, to see your books by an author from there, right under the map: up to ten covers, by the author's surname, then title. The country stays outlined while the others fade; click it again or **×** to close, or click another country to switch. The books come from the same rule as the map, so the count always matches.
+- **All of a country's books** - past ten, the row ends with **⋯ +N more**, which opens a page of the country's own (`/countries/IT`) with all of them as book cards, in the same order.
+
 ## [2.79.0] - 2027-01-02
 
 ### Added
